@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { label } from './kit.ts';
+import { label, LABEL_K } from './kit.ts';
 
 /** 力や目印の色(全映像で共通。座屈ラボと同じ意味) */
 export const C = {
@@ -33,7 +33,7 @@ export function retag(s: THREE.Sprite, text: string, color: string, size = 0.5) 
   old.map?.dispose();
   old.dispose();
   s.material = n.material;
-  s.scale.set(1.5 * w * size, 0.375 * size, 1);
+  s.scale.set(1.5 * w * size * LABEL_K, 0.375 * size * LABEL_K, 1);
 }
 
 /** 物の透け具合を変える(0 で消す)。中の材質をすべて透明にする */

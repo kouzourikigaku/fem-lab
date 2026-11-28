@@ -102,3 +102,40 @@ input[type='range']::-moz-range-thumb {
   word-break: auto-phrase;
   text-wrap: balance;
 }
+
+/* キーワード(見出し・説明文の「」)は蛍光ペンの印。括弧は外して言葉だけを目立たせる */
+mark.key {
+  background: linear-gradient(transparent 55%, rgb(250 204 21 / 0.6) 55%);
+  color: inherit;
+  padding: 0 0.1em;
+  border-radius: 2px;
+}
+
+/* 映像の枠と横の欄の、小さすぎる文字の下限(スマホでも読める大きさに)。
+   sm: の大きさを持つものは PC ではそちらに任せる */
+[data-shell] :is(.text-\[9px\], .text-\[10px\]):not([class*='sm:text']) { font-size: 11.5px; }
+[data-shell] :is(.text-\[10\.5px\], .text-\[11px\]):not([class*='sm:text']) { font-size: 12.5px; }
+[data-shell] :is(.text-\[11\.5px\], .text-\[12px\], .text-xs):not([class*='sm:text']) { font-size: 13px; }
+@media (max-width: 639px) {
+  [data-shell] :is(.text-\[9px\], .text-\[10px\]) { font-size: 11.5px; }
+  [data-shell] :is(.text-\[10\.5px\], .text-\[11px\]) { font-size: 12.5px; }
+  [data-shell] :is(.text-\[11\.5px\], .text-\[12px\], .text-xs) { font-size: 13px; }
+}
+
+/* スマホ: 映像に重ねるカードは映像の下に並べる(3D を隠さない) */
+@media (max-width: 639px) {
+  [data-ov] {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    border-top: 1px solid rgb(0 0 0 / 0.06);
+  }
+  [data-ov]:empty { display: none; }
+  [data-ov] [class*='top-[var(--hdr'] {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    transform: none !important;
+  }
+}

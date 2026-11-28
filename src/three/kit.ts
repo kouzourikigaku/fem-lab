@@ -41,6 +41,8 @@ export function tintArrow(g: THREE.Group, color: string) {
 }
 
 /** 文字の札(常にカメラを向く)。wide は長い文用 */
+/** 3D の札の大きさの倍率(読みやすさのため全体を大きめに) */
+export const LABEL_K = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.45 : 1.2;
 export function label(text: string, color: string, wide = 1): THREE.Sprite {
   const cv = document.createElement('canvas');
   cv.width = 512 * wide;
@@ -49,12 +51,18 @@ export function label(text: string, color: string, wide = 1): THREE.Sprite {
   g.font = 'bold 76px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  // 白い縁取り(テロップのように、どの背景の上でも読めるように)
+  g.lineJoin = 'round';
+  g.lineWidth = 16;
+  g.strokeStyle = 'rgba(255,255,255,0.92)';
+  g.strokeText(text, cv.width / 2, 68);
   g.fillStyle = color;
   g.fillText(text, cv.width / 2, 68);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false, fog: false }));
-  sp.scale.set(1.5 * wide, 0.375, 1);
+  sp.scale.set(1.5 * wide * LABEL_K, 0.375 * LABEL_K, 1);
+  sp.userData.label = true;
   return sp;
 }
 
@@ -263,7 +271,30 @@ export abstract class ShowBase {
     const tz = vw.tz + c.cz;
     this.camera.position.set(vw.tx + dist * Math.sin(az) * Math.cos(el), vw.ty + dist * Math.sin(el), tz + dist * Math.cos(az) * Math.cos(el));
     this.camera.lookAt(vw.tx, vw.ty, tz);
+    if (h) this.minLabels(h, tan);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * 札(文字の Sprite)が画面で小さく映りすぎないよう、最小の高さ(px)まで大きくする。
+   * 札の元の大きさは userData.base に覚え、ほかのコードが大きさを変えたらそれを新しい元にする。
+   */
+  private minLabels(h: number, tan: number) {
+    const MIN = h < 520 ? 24 : 21;
+    const wp = new THREE.Vector3();
+    this.scene.traverseVisible((o) => {
+      const ud = o.userData;
+      if (!ud.label || !(o as THREE.Sprite).isSprite) return;
+      if (!ud.base || (ud.last && !o.scale.equals(ud.last))) ud.base = o.scale.clone();
+      o.getWorldPosition(wp);
+      const d = Math.max(0.1, wp.distanceTo(this.camera.position));
+      const ws = new THREE.Vector3();
+      o.parent?.getWorldScale(ws);
+      const px = (ud.base.y * (ws.y || 1) * h) / (2 * tan * d);
+      const k = px < MIN ? Math.min(2.4, MIN / px) : 1;
+      o.scale.copy(ud.base).multiplyScalar(k);
+      ud.last = o.scale.clone();
+    });
   }
 
   dispose() {
