@@ -110,7 +110,7 @@ export class Stage6Show extends ShowBase {
 
   private lookT(narrow: boolean, wide = false) {
     if (narrow) this.look(0.0, 2.2, wide ? 3.2 : 2.6, 2.6, 16, 10);
-    else this.look(wide ? -1.6 : -1.3, 2.1, wide ? 4.4 : 3.6, 2.3, 16, 10);
+    else this.look(wide ? -0.6 : -0.4, 2.1, wide ? 4.0 : 3.3, 2.3, 16, 10);
   }
 
   private hide() {

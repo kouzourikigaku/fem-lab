@@ -1314,7 +1314,7 @@ export class Stage1Show extends ShowBase {
   /** 板の構図。カードを避けて少し右を見せる(cx を負へ) */
   private lookPlate(narrow: boolean, az = 8, el = 40, zoom = 1) {
     if (narrow) this.look(-0.4, 0.7, 3.1 * zoom, 2.1 * zoom, az, el);
-    else this.look(-0.55, 0.75, 3.6 * zoom, 1.8 * zoom, az, el);
+    else this.look(-0.15, 0.75, 3.2 * zoom, 1.8 * zoom, az, el);
   }
 
   // 0 なぜ FEM か
@@ -1446,7 +1446,7 @@ export class Stage1Show extends ShowBase {
       if (narrow) this.look(-0.45, 1.3, 2.75, 1.95, 0, 36, 0.3);
       else this.look(0.4, 1.4, 3.1, 1.5, 0, 36, 0.3);
     } else if (narrow) this.look(0.2, BY + cyOff + 0.2, 3.7, 2.2, 8, 16);
-    else this.look(-0.75, BY + cyOff, 5.0, 1.7, 8, 16);
+    else this.look(0.35, BY + cyOff, 3.5, 1.7, 8, 16);
   }
 
   // 2 要素 = バネ
@@ -1567,7 +1567,7 @@ export class Stage1Show extends ShowBase {
               : '人が入れるのはこの4つ。バネの硬さは入れない';
     // 棒に寄る(札が読めるように)
     if (narrow) this.look(0.25, BY + 0.55, 3.4, 2.0, 8, 14);
-    else this.look(-0.2, BY + 0.35, 3.9, 1.45, 8, 14);
+    else this.look(0.2, BY + 0.35, 3.4, 1.45, 8, 14);
   }
 
   // ② 切る: つなぎ目が節点。要素どうしは節点を共有してつながる
@@ -1751,7 +1751,7 @@ export class Stage1Show extends ShowBase {
                   ? '両方動いたら、2つの実験を足すだけ'
                   : 'この 2×2 の表が、バネ1本の硬さの表';
     if (narrow) this.look(0.15, BY + 0.62, 2.75, 1.75, 6, 14);
-    else this.look(-0.7, BY + 0.25, 3.3, 1.3, 6, 14);
+    else this.look(-0.1, BY + 0.25, 2.8, 1.3, 6, 14);
   }
 
   // 4 全体の表 K: 節点を1つずつ「それだけ 1 動かす」実験で、K の列を埋める

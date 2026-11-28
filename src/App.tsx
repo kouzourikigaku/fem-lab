@@ -11,6 +11,7 @@ import Stage7 from './stages/Stage7.tsx';
 import Stage8 from './stages/Stage8.tsx';
 import StageName from './stages/StageName.tsx';
 import StageBC from './stages/StageBC.tsx';
+import { OverviewMap } from './ui/Series.tsx';
 
 /**
  * 映像の並び: 原理 → 解析の名前を読む(6項目)→ 項目ごとの対比(材料・形・要素・初期不整と座屈・荷重と時間)
@@ -108,6 +109,24 @@ export default function App() {
     return () => window.removeEventListener('scene-change', on);
   }, []);
 
+  // 入口の全体の地図: 初めて来た人には開いて見せ、閉じたら次からは閉じたまま
+  const [mapOpen, setMapOpen] = useState(() => {
+    try {
+      return !localStorage.getItem('fem-lab-map-closed');
+    } catch {
+      return true;
+    }
+  });
+  const toggleMap = (open: boolean) => {
+    setMapOpen(open);
+    try {
+      if (open) localStorage.removeItem('fem-lab-map-closed');
+      else localStorage.setItem('fem-lab-map-closed', '1');
+    } catch {
+      /* 保存できなくても動く */
+    }
+  };
+
   const movie = view === 'movie';
   const all = STAGES.reduce((a, s) => a + (best[s.no] ?? 0), 0) / STAGES.length;
   const st = STAGES[stage - 1];
@@ -162,6 +181,27 @@ export default function App() {
               );
             })}
           </nav>
+        )}
+        {movie && (
+          <details
+            open={mapOpen}
+            onToggle={(e) => {
+              const o = (e.currentTarget as HTMLDetailsElement).open;
+              if (o !== mapOpen) toggleMap(o);
+            }}
+            className="mt-1.5 rounded-xl border border-studio-600 bg-studio-800/60 px-3 py-1.5"
+          >
+            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 10本で FEM 解析の全体像をつかむ</summary>
+            <div className="mt-1.5 pb-1.5">
+              <OverviewMap
+                cur={stage}
+                onStage={(n) => {
+                  toggleMap(false);
+                  openStage(n);
+                }}
+              />
+            </div>
+          </details>
         )}
       </header>
       <div hidden={!movie}>

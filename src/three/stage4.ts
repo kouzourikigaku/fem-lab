@@ -227,7 +227,7 @@ export class Stage4Show extends ShowBase {
   private lookBoth(narrow: boolean, az = 8, el = 10) {
     // スマホは左上のカードを避けて、柱を画面の下寄りに
     if (narrow) this.look(0, 3.5, 3.6, 4.1, az, el);
-    else this.look(-1.3, 2.9, 5.2, 3.2, az, el);
+    else this.look(-0.3, 2.9, 4.1, 3.2, az, el);
   }
 
   protected tick() {
@@ -397,7 +397,7 @@ export class Stage4Show extends ShowBase {
           ? '部材そのものがたわむ分は P-δ。部材を細かく分けないと入らないことがある'
           : 'どちらも形の非線形。ただし材料は弾性のままなので、降伏は出ない';
     if (narrow) this.look(-0.6, 2.6, 3.8, 3.3, 8, 10);
-    else this.look(-1.4, 2.6, 5.0, 2.9, 8, 10);
+    else this.look(-0.4, 2.6, 4.0, 2.9, 8, 10);
   }
 
   // 6 実験室

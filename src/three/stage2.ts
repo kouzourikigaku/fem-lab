@@ -958,7 +958,7 @@ export class Stage2Show extends ShowBase {
   /** 梁1本の構図(カードを避けて右寄り) */
   private lookBeam(narrow: boolean, az = 34, el = 18, cy = 0.15) {
     if (narrow) this.look(0.15, cy + 0.3, 3.3, 1.6, az, el);
-    else this.look(-0.4, cy + 0.15, 3.8, 1.3, az, el);
+    else this.look(0, cy + 0.15, 3.3, 1.3, az, el);
   }
 
   /** ビームの塗りつぶしの断面と、ファイバーの市松の断面を、線に沿って置く */
@@ -1079,7 +1079,7 @@ export class Stage2Show extends ShowBase {
             : '降伏の見え方が違う: ビームは要素まるごと、ほかは断面・面・立体の中で';
     if (split < 0.5) this.lookBeam(narrow, 34, 22);
     else if (narrow) this.look(-0.2, 0.1, 4.4, 2.8, 34 + 6 * split, 22 + 8 * split);
-    else this.look(-0.6, 0.0, 4.9, 2.3, 34 + 6 * split, 22 + 8 * split);
+    else this.look(-0.35, 0.0, 4.6, 2.3, 34 + 6 * split, 22 + 8 * split);
   }
 
   // 1 ビーム
@@ -1156,7 +1156,7 @@ export class Stage2Show extends ShowBase {
             : 'ファイバーは貼り合わせの方。区画は自分では動かない';
     // 端が見えるよう、少し右から
     if (narrow) this.look(0.25, 0.45, 2.7, 2.2, 30, 12);
-    else this.look(-0.4, 0.4, 3.1, 1.85, 30, 12);
+    else this.look(0, 0.4, 2.8, 1.85, 30, 12);
   }
 
   // 2 ファイバー
@@ -1303,7 +1303,7 @@ export class Stage2Show extends ShowBase {
       this.look(base.cx + (xe - base.cx) * k, base.cy + (ty - base.cy) * k, base.hw + (0.16 - base.hw) * k, base.hh + (0.11 - base.hh) * k, 34 - 20 * k, 18 + 4 * k, ze * k);
     } else if (lug > 0.01) {
       if (narrow) this.look(0.6, 0.2, 2.6, 1.6, 25, 18, 0.6);
-      else this.look(-0.2, 0.15, 3.4, 1.4, 25, 18, 0.6);
+      else this.look(0.1, 0.15, 3.0, 1.4, 25, 18, 0.6);
     } else if (up > 0.01) {
       if (narrow) this.look(-0.1, 0.2, 2.2 - 0.3 * up, 1.4, 20 + 25 * up, 14 + 22 * up);
       else this.look(-0.9 + 0.5 * up, 0.15, 3.6 - 1.2 * up, 1.3, 20 + 25 * up, 14 + 22 * up);
@@ -1336,7 +1336,7 @@ export class Stage2Show extends ShowBase {
     this.info.phase = t < 12 ? 0 : 1;
     this.caption = t < 12 ? '同じ梁、同じ荷重。見えるものと計算の重さが違う' : '要素は形の表し方。弾性か弾塑性かは、別に選ぶ';
     if (narrow) this.look(-0.2, 0.1, 4.4, 2.8, 40, 30);
-    else this.look(-0.6, 0.0, 4.9, 2.3, 40, 30);
+    else this.look(-0.35, 0.0, 4.6, 2.3, 40, 30);
   }
 
   // 6 全体と部分
@@ -1413,9 +1413,9 @@ export class Stage2Show extends ShowBase {
     this.caption = '';
     if (lab.type === 'fiber') {
       if (narrow) this.look(-0.2, 0.75, 3.5, 2.0, 16, 14);
-      else this.look(-0.6, 0.7, 4.3, 1.75, 16, 14);
+      else this.look(-0.1, 0.7, 3.7, 1.75, 16, 14);
     } else if (narrow) this.look(0, 0.2, 3.6, 1.7, 22, 20);
-    else this.look(-0.4, 0.1, 4.0, 1.45, 22, 20);
+    else this.look(0, 0.1, 3.6, 1.45, 22, 20);
   }
 }
 

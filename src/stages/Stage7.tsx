@@ -9,27 +9,27 @@ import type { SceneText } from '../ui/Story.tsx';
 const ALL_SCENES: SceneText[] = [
   {
     kicker: 'メッシュ',
-    head: '要素の細かさで、答えは変わる',
+    head: '要素の「細かさ」で、答えは変わる',
     body: '要素を細かくしていくと、答えは変わり、やがて落ち着きます。報告書の値が落ち着いた値かは、細かさを変えて比べた記録で確かめます。',
   },
   {
     kicker: '特異点',
-    head: '細かくするほど増え続ける場所がある',
+    head: '細かくするほど「増え続ける」場所がある',
     body: '内側に折れた鋭い角では、細かくするほど値が増え続けます(特異点)。ここの最大値は、そのまま使えません。決まった読み方をします。',
   },
   {
     kicker: '支え方',
-    head: '支えの入れ方で、答えは何倍も変わる',
+    head: '支えの入れ方で、答えは「何倍も」変わる',
     body: '支え方で、答えは何倍も変わります。どう仮定したかを確かめます。',
   },
   {
     kicker: '荷重のかけ方',
-    head: '1点に集めた荷重も、特異点になる',
+    head: '1点に集めた荷重も、「特異点」になる',
     body: '荷重を1つの節点に集めると、その真下も値が増え続けます。荷重は幅に広げてかけるか、真下の値は読みません。',
   },
   {
     kicker: '手計算',
-    head: '最後は、手計算と桁が合うかを見る',
+    head: '最後は、手計算と「桁が合うか」を見る',
     body: '反力の合計や、簡単な所のたわみを、手計算と比べます。桁が合わなければ、入力を疑います。',
   },
   {
@@ -188,7 +188,8 @@ function Overlay({ scene, info, hole }: { scene: number; info: Stage7Show['info'
 function More() {
   return (
     <button onClick={() => openDerivation('mx-check')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-      ▶ 答えの確かめ方をくわしく(補足): 収束の確かめ方・特異点の読み方・支えと荷重のモデル化
+      ▶ 補足: 答えの確かめ方をくわしく
+      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">収束の確かめ方・特異点の読み方・支えと荷重のモデル化</span>
     </button>
   );
 }

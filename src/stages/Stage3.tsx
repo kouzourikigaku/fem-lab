@@ -11,7 +11,7 @@ import type { SceneText } from '../ui/Story.tsx';
 const SCENES: SceneText[] = [
   {
     kicker: '線形の限界',
-    head: '線形の解析は、降伏を知らない',
+    head: '線形の解析は、「降伏」を知らない',
     body: '同じ梁を、線形の材料(奥)と、実際の鋼と同じ弾塑性の材料(手前)で押し比べます。降伏までは同じ答え。その先、線形は「応力 200% でも持つ」と答えますが、実際の鋼は真ん中が折れ曲がって壊れます。',
   },
   {
@@ -21,22 +21,22 @@ const SCENES: SceneText[] = [
   },
   {
     kicker: '力が回る',
-    head: '1か所が降伏しても、まだ壊れない',
+    head: '1か所が降伏しても、「まだ壊れない」',
     body: '真ん中だけ硬いバネを3本並べて引きます。硬い真ん中が先に限界になりますが、まだ壊れません。増えた分は、残りのバネが受け持ちます。',
   },
   {
     kicker: '梁でも同じ',
-    head: '初めての降伏と、耐力は違う',
+    head: '初めての降伏と、「耐力」は違う',
     body: '梁を押すと、外側から降伏が始まり、内側へ広がります。断面の全部が降伏した所が耐力です。その後は、力は増えずに曲がりだけが増えます。',
   },
   {
     kicker: '解き方',
-    head: '荷重を刻んで、釣り合うまで繰り返す',
+    head: '荷重を「刻んで」、釣り合うまで繰り返す',
     body: '降伏すると硬さが変わるので、一度では解けません。荷重を少しずつ増やし、そのたびに「解く → 直す」を繰り返します。紫の点が1回の計算です。',
   },
   {
     kicker: '注意',
-    head: '弾塑性だけでは、座屈は出てこない',
+    head: '弾塑性だけでは、「座屈」は出てこない',
     body: '弾塑性だけで細長い柱を押すと、「つぶれるまで真っすぐ」という答えが出ます。実際は、もっと手前で曲がって壊れます(座屈)。これには形の非線形も要ります。',
   },
   {
@@ -381,7 +381,8 @@ const SIDE: Record<number, ReactNode> = {
 function More() {
   return (
     <button onClick={() => openDerivation('mx-pl')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-      ▶ 弾塑性の中身をくわしく(補足): 降伏の判定・硬化・収束・報告書で見る所
+      ▶ 補足: 弾塑性の中身をくわしく
+      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">降伏の判定・硬化・収束・報告書で見る所</span>
     </button>
   );
 }

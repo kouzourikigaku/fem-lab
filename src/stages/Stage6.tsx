@@ -9,12 +9,12 @@ import type { SceneText } from '../ui/Story.tsx';
 const SCENES: SceneText[] = [
   {
     kicker: '静的と動的',
-    head: '揺れでは、重さが力を生む',
+    head: '揺れでは、「重さが力を生む」',
     body: 'ゆっくり押すなら、力をかけた分だけ動いて止まります。地面が揺れると、重さが揺れについていけず、それが力になります。揺れの解析は、重さと時間を入れて解きます。',
   },
   {
     kicker: '固有周期',
-    head: '揺れやすい形と周期は、建物ごとに決まっている',
+    head: '揺れやすい形と「周期」は、構造ごとに決まっている',
     body: 'どの構造物にも、揺れやすい形と、1往復の時間(固有周期)があります。固有値解析で、これを求めます。地震の解析の出発点です。',
   },
   {
@@ -24,17 +24,17 @@ const SCENES: SceneText[] = [
   },
   {
     kicker: '時刻歴',
-    head: '揺れの記録を、時間ごとに追う',
+    head: '揺れの記録を、「時間ごとに」追う',
     body: '時刻歴応答解析は、地震の記録に合わせて、少しずつ時間を進めて解きます。いつ、どこが、どう揺れたかまで分かります。そのかわり計算は重くなります。',
   },
   {
     kicker: '降伏まで',
-    head: '降伏まで追うなら、非線形の時刻歴',
+    head: '降伏まで追うなら、「非線形の時刻歴」',
     body: '大地震で部材が降伏するなら、降伏を入れた時刻歴が要ります。揺れのエネルギーを吸う様子や、揺れた後に残る傾きが分かります。',
   },
   {
     kicker: '水と揺れる',
-    head: '水の中では、重さが増えたように揺れる',
+    head: '水の中では、「重さが増えた」ように揺れる',
     body: '水に接するゲートは、揺れると水も一緒に動き、重くなったように揺れます。周期が長くなり、水の圧力も加わります。',
   },
   {
@@ -193,7 +193,8 @@ function Overlay({ scene, info }: { scene: number; info: Stage6Show['info'] }) {
 function More() {
   return (
     <button onClick={() => openDerivation('mx-dyn')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-      ▶ 揺れの解析をくわしく(補足): 減衰・組み合わせ方・記録の選び方・動水圧
+      ▶ 補足: 揺れの解析をくわしく
+      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">減衰・組み合わせ方・記録の選び方・動水圧</span>
     </button>
   );
 }

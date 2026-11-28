@@ -136,6 +136,18 @@ mark.key {
     position: static !important;
     width: 100% !important;
     max-width: none !important;
+    /* Tailwind v4 の -translate-x-* は transform ではなく translate で書かれる */
     transform: none !important;
+    translate: none !important;
   }
+}
+
+/* PC の横の欄の表は 13px 以上(比べる表・手順の表が小さすぎないように) */
+@media (min-width: 640px) {
+  [data-shell] [data-side] :is(td, th) { font-size: max(13px, 1em); }
+}
+
+/* スマホ: カードの欄の高さを確保して、カードの行数が変わっても下の語りが上下に動かないように */
+@media (max-width: 639px) {
+  [data-ov]:not(:empty) { min-height: 8.5rem; }
 }

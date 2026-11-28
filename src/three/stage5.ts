@@ -185,7 +185,7 @@ export class Stage5Show extends ShowBase {
 
   private lookCol(narrow: boolean, cx = 0) {
     if (narrow) this.look(cx + 0.6, 3.3, 2.8, 4.0, 12, 8);
-    else this.look(cx - 1.9, 3.3, 4.6, 3.7, 12, 8);
+    else this.look(cx - 0.3, 3.3, 3.4, 3.7, 12, 8);
   }
 
   protected tick() {
@@ -254,7 +254,8 @@ export class Stage5Show extends ShowBase {
     fade(this.mode, 0.85 * m);
     this.loadTag.visible = true;
     retag(this.loadTag, grow < 0.5 ? '基準の荷重 P' : `P × α_cr(= ${(peOf(1) / ref).toFixed(1)})`, C.load, 0.6);
-    this.loadTag.position.set(1.15, LW + 1.0, 0);
+    // 長い札(P × α_cr)は、押す力の矢印にかからないよう右へ
+    this.loadTag.position.set(grow < 0.5 ? 1.15 : 1.75, LW + 1.0, 0);
     this.info.phase = t < 4 ? 0 : t < 9 ? 1 : t < 15 ? 2 : 3;
     this.info.mode = m;
     this.caption =
@@ -362,7 +363,7 @@ export class Stage5Show extends ShowBase {
 
   private lookRoutes(narrow: boolean) {
     if (narrow) this.look(0.4, 3.0, 4.8, 4.6, 8, 8);
-    else this.look(-1.6, 3.3, 6.6, 4.0, 8, 8);
+    else this.look(0.2, 3.3, 4.6, 4.0, 8, 8);
   }
 
   // 7 3つの道(6項目の「座屈の評価」)

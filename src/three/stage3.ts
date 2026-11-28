@@ -180,7 +180,8 @@ class SpringRig {
       const g = this.gauges[i];
       g.group.position.set(xr + 0.75, this.ys[i], 0);
       g.set(f[i], labels[i]);
-      this.names[i].position.set((SpringRig.XW + xr) / 2, this.ys[i] + r * 0.5 + 0.16, 0.3);
+      // 名前はバネに重ならないよう、壁の左に並べる
+      this.names[i].position.set(SpringRig.XW - 0.75, this.ys[i], 0.3);
     });
     this.pull.rotation.set(0, 0, 0);
     placeArrow(this.pull, xr + 0.13, -0.25 - 0.3 * (this.ys.length - 1), 0, 0.5 * P, 0);
@@ -284,7 +285,7 @@ export class Stage3Show extends ShowBase {
 
   private lookBeam(narrow: boolean, az = 30, el = 16) {
     if (narrow) this.look(0.2, 0.7, 3.3, 2.0, az, el);
-    else this.look(-0.6, 0.65, 3.9, 1.7, az, el);
+    else this.look(-0.2, 0.65, 3.5, 1.7, az, el);
   }
 
   protected tick() {
@@ -333,7 +334,7 @@ export class Stage3Show extends ShowBase {
               ? '荷重 200% へ。実際の鋼は耐力を超え、真ん中が折れ曲がって止まらない'
               : '線形の答えは、壊れる荷重でも「応力 200% で持つ」と言ってしまう';
     if (narrow) this.look(0.2, 0.55, 3.4, 2.3, 26, 24);
-    else this.look(-0.6, 0.5, 4.1, 1.9, 26, 24);
+    else this.look(-0.2, 0.5, 3.7, 1.9, 26, 24);
   }
 
   // 1 鋼の性質: バネが「伸びるだけで力が増えない」に変わる。力を抜くと伸びが残る
@@ -459,7 +460,7 @@ export class Stage3Show extends ShowBase {
           ? '実際は、少し曲がると曲げが生まれ、もっと手前で座屈する'
           : '形が変わる効果は、材料の非線形とは別。映像4・6 へ';
     if (narrow) this.look(0.3, 1.75, 2.8, 4.3, 20, 10);
-    else this.look(-1.0, 1.75, 4.2, 3.9, 20, 10);
+    else this.look(-0.3, 1.75, 3.6, 3.9, 20, 10);
   }
 
   // 6 実験室

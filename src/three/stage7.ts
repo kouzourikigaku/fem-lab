@@ -209,7 +209,7 @@ export class Stage7Show extends ShowBase {
 
   private lookPlate(narrow: boolean) {
     if (narrow) this.look(-0.3, 0.8, 3.2, 2.2, 44, 32);
-    else this.look(-0.7, 0.8, 3.9, 1.9, 44, 32);
+    else this.look(-0.2, 0.8, 3.4, 1.9, 44, 32);
   }
 
   // 0 メッシュで値が変わる(穴の縁)
@@ -241,7 +241,7 @@ export class Stage7Show extends ShowBase {
 
   private lookCorner(narrow: boolean) {
     if (narrow) this.look(-0.3, 0.9, 2.6, 2.2, 24, 58);
-    else this.look(-0.9, 0.9, 3.2, 1.8, 24, 58);
+    else this.look(-0.3, 0.9, 2.7, 1.8, 24, 58);
   }
 
   // 2 支え方
@@ -261,7 +261,7 @@ export class Stage7Show extends ShowBase {
     this.info.phase = t < 9 ? 0 : 1;
     this.caption = t < 9 ? '同じ梁・同じ荷重。支え方だけを変えると、たわみは 4 倍違う' : '曲げの分布も変わる。支えの入れ方で、答えは大きく変わる';
     if (narrow) this.look(0.3, 0.55, 2.9, 3.4, 4, 8);
-    else this.look(-1.1, 0.6, 4.4, 3.4, 4, 8);
+    else this.look(-0.3, 0.6, 3.6, 3.4, 4, 8);
   }
 
   // 3 荷重のかけ方
@@ -282,7 +282,7 @@ export class Stage7Show extends ShowBase {
     this.info.m = m;
     this.caption = t < 16 ? '1点に集めた荷重の下も、細かくするほど値が増える' : '実際の当たる幅に広げてかける。読むのは少し離れた所の値';
     if (narrow) this.look(0, 0.8, 3.0, 1.9, 20, 22);
-    else this.look(-0.6, 0.8, 3.6, 1.6, 20, 22);
+    else this.look(-0.15, 0.8, 3.2, 1.6, 20, 22);
   }
 
   // 4 手計算で確かめる
@@ -297,7 +297,7 @@ export class Stage7Show extends ShowBase {
     this.info.phase = t < 10 ? 0 : t < 16 ? 1 : 2;
     this.caption = t < 10 ? '反力の合計は、荷重の合計と同じか' : t < 16 ? '単純な所は、梁の式などの手計算と桁が合うか' : '合わなければ、入力(単位・支え・荷重)から疑う';
     if (narrow) this.look(0, 0, 3.4, 2.0, 6, 8);
-    else this.look(-0.9, 0, 4.2, 1.7, 6, 8);
+    else this.look(-0.2, 0, 3.5, 1.7, 6, 8);
   }
 
   // 5 実験室

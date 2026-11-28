@@ -14,7 +14,7 @@ export function ViewControls() {
   const [open, setOpen] = useState(false);
   const btn = 'flex h-9 w-9 items-center justify-center rounded-lg border border-studio-600 bg-studio-950/90 text-base font-bold text-ink active:bg-studio-800';
   return (
-    <div className="absolute bottom-10 left-2 z-10 flex flex-col items-start gap-1.5">
+    <div className="absolute bottom-10 right-2 z-10 flex flex-col items-end gap-1.5 opacity-75 transition-opacity hover:opacity-100 focus-within:opacity-100">
       {open && (
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-studio-600 bg-studio-900/90 p-1.5 shadow">
           <button className={btn} onClick={() => zoomView(1 / 1.15)} aria-label="寄る">＋</button>
@@ -32,18 +32,54 @@ export function ViewControls() {
         <button
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="w-14 rounded-lg border border-studio-600 bg-studio-950/90 py-1 text-xs font-bold text-comp"
+          className="w-12 rounded-lg border border-studio-600 bg-studio-950/80 py-0.5 text-xs font-bold text-comp"
         >
           {open ? '閉じる' : '視点'}
         </button>
         <button
           onClick={resetView}
           title="既定の視点に戻す(移動・拡大縮小・回転)"
-          className="w-14 rounded-lg border border-studio-600 bg-studio-950/90 py-1 text-xs font-bold text-ink-dim"
+          className="w-12 rounded-lg border border-studio-600 bg-studio-950/80 py-0.5 text-xs font-bold text-ink-dim"
         >
           初期値
         </button>
       </div>
+    </div>
+  );
+}
+
+/** 初めての1回だけ、映像の上に「なぞると回せる」操作の案内を出す(押すか数秒で消える) */
+function GestureHint() {
+  const [on, setOn] = useState(() => {
+    try {
+      return !localStorage.getItem('fem-lab-gesture');
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!on) return;
+    const done = () => {
+      setOn(false);
+      try {
+        localStorage.setItem('fem-lab-gesture', '1');
+      } catch {
+        /* 保存できなくても動く */
+      }
+    };
+    const id = setTimeout(done, 9000);
+    window.addEventListener('pointerdown', done, { once: true });
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener('pointerdown', done);
+    };
+  }, [on]);
+  if (!on) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-12 z-[8] flex justify-center px-3">
+      <p className="telop rounded-full bg-ink/85 px-4 py-1.5 text-center text-[13px] font-bold leading-snug text-white shadow-lg">
+        映像は自由に回せます: なぞる = 回転・2本指 = 移動と拡大(PC は右ドラッグ・ホイール)・押す = 一時停止
+      </p>
     </div>
   );
 }
@@ -437,6 +473,7 @@ export function StoryShell(props: {
             />
           </div>
           <ViewControls />
+          <GestureHint />
           </div>
           {/* 映像に重ねるカード。スマホでは映像の下に並べる(3D を隠さないように。index.css の [data-ov]) */}
           <div data-ov className="contents">
@@ -446,7 +483,7 @@ export function StoryShell(props: {
         </div>
 
         {/* PC では映像と同じ高さの欄にし、進行のボタンをその下端に固定する(中身が長ければ欄の中で送る) */}
-        <div className="flex min-w-0 flex-col gap-2 lg:h-[72dvh] lg:gap-3 lg:overflow-y-auto lg:pr-1">
+        <div data-side className="flex min-w-0 flex-col gap-2 lg:h-[72dvh] lg:gap-3 lg:overflow-y-auto lg:pr-1">
           <p key={`b${scene}`} className="telop rounded-xl bg-studio-800/70 px-3 py-2.5 text-[16px] leading-relaxed text-ink sm:px-4 sm:py-3 sm:text-[17px]">
             <Rich text={text.body} />
           </p>

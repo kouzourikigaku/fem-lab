@@ -119,8 +119,14 @@ export class StageBCShow extends ShowBase {
     super(canvas);
     this.addFloor(-1.1);
     this.scene.add(this.beam.mesh, this.load, this.loadTag, this.note, this.cut, this.halfCover, this.halfTag);
+    // 解かない半分の覆いの縁(点線)。どこから先を解かないかを線で示す
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(this.halfCover.geometry), new THREE.LineDashedMaterial({ color: '#64748b', dashSize: 0.08, gapSize: 0.05, transparent: true }));
+    edge.computeLineDistances();
+    this.halfCover.add(edge);
     this.sup.forEach((s, i) => {
       s.group.position.x = i === 0 ? X0 : -X0;
+      // この映像の主役なので、支えの記号は大きめに(縦は梁の下へ伸ばす)
+      s.group.scale.setScalar(1.4);
       this.scene.add(s.group, this.react[i], this.reactTag[i], this.endTag[i], this.slope[i], this.push[i]);
     });
     this.load.scale.set(1.3, 1, 1.3);
@@ -186,7 +192,7 @@ export class StageBCShow extends ShowBase {
   private lookBeam(narrow: boolean) {
     // スマホは左上のカードを避けて、梁を画面の下寄りに
     if (narrow) this.look(0, 0.85, 3.4, 2.6, 10, 14);
-    else this.look(-1.1, 0.05, 4.6, 1.5, 10, 14);
+    else this.look(-0.2, 0.05, 3.7, 1.5, 10, 14);
   }
 
   protected tick() {
@@ -282,9 +288,10 @@ export class StageBCShow extends ShowBase {
     (this.beam.mesh.material as THREE.MeshStandardMaterial).opacity = 1;
     this.cut.visible = t > 4;
     this.cut.position.set(0, 0, 0);
-    (this.cut.material as THREE.MeshBasicMaterial).opacity = 0.25 * ramp(t, 4, 5);
+    (this.cut.material as THREE.MeshBasicMaterial).opacity = 0.35 * ramp(t, 4, 5);
     this.halfCover.visible = half > 0.02;
-    (this.halfCover.material as THREE.MeshBasicMaterial).opacity = 0.8 * half;
+    (this.halfCover.material as THREE.MeshBasicMaterial).opacity = 0.88 * half;
+    ((this.halfCover.children[0] as THREE.LineSegments).material as THREE.LineDashedMaterial).opacity = half;
     this.halfCover.position.set(LB / 4 + 0.15, -0.1, 0);
     this.halfTag.visible = half > 0.6;
     this.halfTag.position.set(LB / 4 + 0.2, 0.85, 0);

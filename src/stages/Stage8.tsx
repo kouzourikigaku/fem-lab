@@ -14,7 +14,7 @@ const ALL_SCENES: SceneText[] = [
   },
   {
     kicker: '6つの確認',
-    head: '何をどこまで再現したかは、6項目で分かる',
+    head: '何をどこまで再現したかは、「6項目」で分かる',
     body: 'モデル(要素)・材料・形・荷重と時間・座屈の扱い・初期のゆがみ。この6つを確かめれば、その解析が何を再現し、何を再現していないかが分かります。あわせて、支え方・メッシュ・どの応力を読んだかも見ます。',
   },
   {
@@ -24,12 +24,12 @@ const ALL_SCENES: SceneText[] = [
   },
   {
     kicker: '課題 → 手法',
-    head: '知りたいことから、解析を選ぶ',
+    head: '知りたいことから、「解析を選ぶ」',
     body: '知りたいことで、選ぶ解析が決まります。ふだんの照査なら線形静的、壊れるまでの強さなら GMNIA、地震なら揺れの解析。合わない解析は、細かくしても答えになりません。',
   },
   {
     kicker: '協議で聞く',
-    head: '協議では、まずこの質問から',
+    head: '協議では、まず「4つの質問」から',
     body: 'まず4つ聞きます。何を知るための解析か。6項目はどうしたか。座屈はどう扱ったか。結果は、どこの、どの値か。',
   },
   {
@@ -133,8 +133,10 @@ function Overlay({ scene, info }: { scene: number; info: Stage8Show['info'] }) {
         <div className={`${card} border-studio-600`}>
           <p className="text-[11px] font-bold text-ink">最初に聞く4つ</p>
           <ol className="mt-0.5 list-decimal pl-4 text-[11.5px] leading-snug">
-            {Q.map((q) => (
-              <li key={q}>{q}</li>
+            {Q.map((q, i) => (
+              <li key={q} className={i === info.step ? 'font-bold text-comp' : i < info.step ? 'text-ink' : 'text-ink-dim'}>
+                {q}
+              </li>
             ))}
           </ol>
         </div>
@@ -281,7 +283,8 @@ export default function Stage8() {
           {SIDE[inner]}
           {inner <= 4 && (
             <button onClick={() => openDerivation('rd-check')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-              ▶ 報告書の読み方(補足): チェック表と、課題 → 手法の対応
+              ▶ 補足: 報告書の読み方
+              <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">チェック表と、課題 → 手法の対応</span>
             </button>
           )}
         </>

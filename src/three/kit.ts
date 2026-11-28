@@ -63,6 +63,8 @@ export function label(text: string, color: string, wide = 1): THREE.Sprite {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false, fog: false }));
   sp.scale.set(1.5 * wide * LABEL_K, 0.375 * LABEL_K, 1);
   sp.userData.label = true;
+  // 文字が札の幅のどれだけを占めるか(画面の端に収めるときに使う)
+  (sp.material as THREE.SpriteMaterial).userData.tw = Math.min(1, (g.measureText(text).width + 20) / cv.width);
   return sp;
 }
 
@@ -261,40 +263,134 @@ export abstract class ShowBase {
     this.hdr += (hdr - this.hdr) * (this.hdr === 0 ? 1 : 1 - Math.exp(-dt * 4));
     const free = Math.max(0, this.hdr - 36);
     const shift = free * 0.5;
-    if (shift > 0.5 && h) this.camera.setViewOffset(w, h, 0, -shift, w, h);
+    // PC で左に重ねたカードの幅の分だけ、絵を右へずらす(カードが 3D の大事な所を隠さないように)
+    const occ = this.cardOccupancy(w);
+    this.occ += (occ - this.occ) * (this.first2 ? 1 : 1 - Math.exp(-dt * 3));
+    this.first2 = false;
+    const sx = this.occ * 0.5;
+    if ((shift > 0.5 || sx > 0.5) && h) this.camera.setViewOffset(w, h, -sx, -shift, w, h);
     else this.camera.clearViewOffset();
     const fit = h ? 1 + (0.6 * free) / h : 1;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max((vw.hh * fit) / tan, vw.hw / (tan * this.aspect));
+    const aspectFree = h ? Math.max(0.3, (w - this.occ * 0.85) / h) : this.aspect;
+    // 縦長の画面(スマホ)は、横の余白を少し詰めて物を大きく映す(はみ出しそうな札は minLabels が内側へ寄せる)
+    const hwK = this.aspect < 1.2 ? 0.9 : 1;
+    const dist = Math.max((vw.hh * fit) / tan, (vw.hw * hwK) / (tan * aspectFree));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(this.time * 0.25) * 1.5);
     const el = THREE.MathUtils.degToRad(c.el);
     const tz = vw.tz + c.cz;
     this.camera.position.set(vw.tx + dist * Math.sin(az) * Math.cos(el), vw.ty + dist * Math.sin(el), tz + dist * Math.cos(az) * Math.cos(el));
     this.camera.lookAt(vw.tx, vw.ty, tz);
-    if (h) this.minLabels(h, tan);
+    if (h) this.minLabels(w, h, tan);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private occ = 0;
+  private first2 = true;
+  /** 映像の左側に重ねたカード(data-ov の中)の右端までの幅(px)。スマホ(カードは映像の下)や、カードがなければ 0 */
+  private cardOccupancy(w: number) {
+    const vbox = this.canvas.closest('[data-vbox]');
+    const ov = vbox?.querySelector<HTMLElement>('[data-ov]');
+    if (!ov || !w || getComputedStyle(ov).display !== 'contents') return 0;
+    const cr = this.canvas.getBoundingClientRect();
+    let right = 0;
+    // カードの箱(幅の決まった入れ物)ではなく、中のカード1枚ずつの右端をとる
+    for (const box of Array.from(ov.children) as HTMLElement[]) {
+      const kids = box.children.length ? (Array.from(box.children) as HTMLElement[]) : [box];
+      for (const k of kids) {
+        const r = k.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4 || r.left > cr.left + w * 0.3 || r.top > cr.bottom) continue;
+        right = Math.max(right, r.right - cr.left);
+      }
+    }
+    return right > 0 ? Math.min(w * 0.5, right + 6) : 0;
   }
 
   /**
    * 札(文字の Sprite)が画面で小さく映りすぎないよう、最小の高さ(px)まで大きくする。
    * 札の元の大きさは userData.base に覚え、ほかのコードが大きさを変えたらそれを新しい元にする。
+   * あわせて、札の文字が画面の左右の端・上の見出し・下の再生バーにかからないよう、札の描く位置(center)を内側へずらす。
    */
-  private minLabels(h: number, tan: number) {
+  private minLabels(w: number, h: number, tan: number) {
     const MIN = h < 520 ? 24 : 21;
     const wp = new THREE.Vector3();
+    const ws = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    this.camera.updateMatrixWorld();
+    const M = 6;
+    const top = Math.max(M, this.hdr - 4);
+    // 下は再生バーと、右下の視点ボタンの上まで
+    const bottom = h - 70;
+    const left = M + this.occ;
+    const rects: { sp: THREE.Sprite; l: number; r: number; t: number; b: number; H: number; cy: number }[] = [];
     this.scene.traverseVisible((o) => {
       const ud = o.userData;
-      if (!ud.label || !(o as THREE.Sprite).isSprite) return;
+      const sp = o as THREE.Sprite;
+      if (!ud.label || !sp.isSprite) return;
       if (!ud.base || (ud.last && !o.scale.equals(ud.last))) ud.base = o.scale.clone();
+      if (!ud.c0) ud.c0 = sp.center.clone();
       o.getWorldPosition(wp);
       const d = Math.max(0.1, wp.distanceTo(this.camera.position));
-      const ws = new THREE.Vector3();
+      ws.set(1, 1, 1);
       o.parent?.getWorldScale(ws);
-      const px = (ud.base.y * (ws.y || 1) * h) / (2 * tan * d);
+      const ppu = h / (2 * tan * d); // 1 単位が画面で何 px か
+      const px = ud.base.y * (ws.y || 1) * ppu;
       const k = px < MIN ? Math.min(2.4, MIN / px) : 1;
       o.scale.copy(ud.base).multiplyScalar(k);
       ud.last = o.scale.clone();
+      // 画面の内側に収める
+      sp.center.copy(ud.c0);
+      v.copy(wp).project(this.camera);
+      if (v.z > 1) return;
+      const sx = ((v.x + 1) / 2) * w;
+      const sy = ((1 - v.y) / 2) * h;
+      const W = o.scale.x * (ws.x || 1) * ppu;
+      const H = o.scale.y * (ws.y || 1) * ppu;
+      if (W < 2 || H < 2) return;
+      const tw = ((sp.material as THREE.SpriteMaterial).userData.tw as number | undefined) ?? 1;
+      const pad = ((1 - tw) / 2) * W;
+      const l = sx - sp.center.x * W + pad;
+      const r = sx + (1 - sp.center.x) * W - pad;
+      if (r - l < w - 2 * M) {
+        if (l < left) sp.center.x -= (left - l) / W;
+        else if (r > w - M) sp.center.x += (r - (w - M)) / W;
+      }
+      const t = sy - (1 - sp.center.y) * H + 0.12 * H;
+      const bt = sy + sp.center.y * H - 0.12 * H;
+      let dy = 0;
+      if (t < top) dy = top - t;
+      else if (bt > bottom) dy = bottom - bt;
+      sp.center.y += dy / H;
+      const op = (sp.material as THREE.SpriteMaterial).opacity;
+      if (op > 0.35) {
+        const l2 = l - (sp.center.x - ud.c0.x) * W;
+        rects.push({ sp, l: l2, r: l2 + (r - l), t: t + dy, b: bt + dy, H, cy: sp.center.y });
+      }
     });
+    // 札どうしが重なったら、あとの(下にある)札を下へずらす(元の位置から札の高さの 1.2 倍まで)
+    rects.sort((a, b) => a.t - b.t);
+    for (let i = 1; i < rects.length; i++) {
+      const a = rects[i];
+      for (let j = 0; j < i; j++) {
+        const o = rects[j];
+        if (a.l < o.r && a.r > o.l && a.t < o.b - 1 && a.b > o.t + 1) {
+          const d = o.b - a.t + 1;
+          const moved = (a.sp.center.y - a.cy) * a.H; // 画面の内側に収めた後から数える
+          if (moved + d <= a.H * 1.2 && a.b + d <= bottom) {
+            a.sp.center.y += d / a.H;
+            a.t += d;
+            a.b += d;
+          } else {
+            // 下へずらせなければ、上の札の上へ
+            const u = a.b - o.t + 1;
+            if (a.t - u < top || u - moved > a.H * 2.2) continue;
+            a.sp.center.y -= u / a.H;
+            a.t -= u;
+            a.b -= u;
+          }
+        }
+      }
+    }
   }
 
   dispose() {

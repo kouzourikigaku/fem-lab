@@ -11,27 +11,27 @@ import type { SceneText } from '../ui/Story.tsx';
 const SCENES: SceneText[] = [
   {
     kicker: '同じ柱を2通りで',
-    head: '同じ柱でも、微小変位と大変形で答えが違う',
+    head: '同じ柱でも、「微小変位と大変形」で答えが違う',
     body: '同じ柱を2本並べます。左は微小変位、右は大変形の解析です。横に押すだけなら同じ。上からも押すと、右だけずれが増えます。',
   },
   {
     kicker: 'なぜ増える',
-    head: '上がずれると、押す力が根元を回し始める',
+    head: '上がずれると、押す力が「根元を回し」始める',
     body: '右の柱は、上がずれた分、押す力の通り道が根元からずれます。それで根元に「押す力 × ずれ」の曲げが足されます。左は動く前の形で計算するので、この曲げが入りません。',
   },
   {
     kicker: '増え続ける',
-    head: '曲がる → 曲げが増える → もっと曲がる',
+    head: '曲がる → 曲げが増える → 「もっと曲がる」',
     body: '足された曲げで柱はさらに曲がり、曲げがまた増えます。押す力が小さければ、やがて落ち着きます。大きいと止まらず、これが座屈です。',
   },
   {
     kicker: '押すほどずれやすい',
-    head: '押されている柱は、横の力でずれやすい',
+    head: '押されている柱は、横の力で「ずれやすい」',
     body: '横の力は同じまま、上から押す力を強くします。右の柱のずれは、どんどん増えていきます。押されている柱は、横の力でずれやすいのです。',
   },
   {
     kicker: '解析への影響',
-    head: '微小変位の解析は、ずれも曲げも小さく見積もる',
+    head: '微小変位の解析は、ずれも曲げも「小さく見積もる」',
     body: '微小変位の解析は、この増える曲げを入れません。だから、ずれも曲げも小さめに出ます(危険側)。押す力が大きく、細長い部材ほど差が開きます。',
   },
   {
@@ -229,7 +229,8 @@ const SIDE: Record<number, ReactNode> = {
 function More() {
   return (
     <button onClick={() => openDerivation('mx-geo')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-      ▶ 形の非線形の中身をくわしく(補足): 幾何剛性・大変形・報告書で見る所
+      ▶ 補足: 形の非線形の中身をくわしく
+      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">幾何剛性・大変形・報告書で見る所</span>
     </button>
   );
 }

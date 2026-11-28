@@ -4,6 +4,7 @@
  * 2つの選び方を対比する(材料 → 形 → 要素 → 初期不整と座屈の評価 → 荷重と時間)。映像8〜10 はどの解析にも共通(境界条件・答えを疑う・解析を選ぶ)。
  * 各映像の最初の場面の横の欄(`SeriesCard`)と、映像3〜7 の頭のカード(`ItemsCard`)で同じ地図を見せる。
  */
+import type { ReactNode } from 'react';
 
 /** 解析の名前の6項目。a = 簡単な方(線形静的の選び方)、b = もう一方。film = 対比する映像、inName = 名前に出るか */
 export const ITEMS: { k: string; name: string; a: string; b: string; film: number; inName: string }[] = [
@@ -112,7 +113,7 @@ export function ItemsCard({ film, step }: { film: number; step: number }) {
   const on = s.items ?? [];
   const hi = step >= 1;
   return (
-    <div className="pointer-events-none absolute left-1/2 top-[var(--hdr,64px)] z-[4] w-[94%] max-w-[480px] -translate-x-1/2">
+    <div className="pointer-events-none absolute left-2 top-[var(--hdr,64px)] z-[4] w-[94%] max-w-[480px] sm:left-4 sm:w-[50%] sm:max-w-[400px]">
       <div className="rounded-2xl border-2 border-comp/50 bg-white/95 px-3 py-2 shadow-lg sm:px-4 sm:py-3">
         <p className="text-[12px] font-bold text-comp sm:text-sm">解析の名前の6項目(左 = 簡単な方)</p>
         <table className="mt-1 w-full text-[12px] leading-snug sm:text-[13.5px]">
@@ -133,6 +134,88 @@ export function ItemsCard({ film, step }: { film: number; step: number }) {
         </table>
         {step >= 2 && <p className="mt-1.5 rounded-lg bg-comp/10 px-2 py-1 text-[12.5px] font-bold leading-snug text-comp sm:text-[14px]">知りたいこと: {s.ask}</p>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 入口の全体の地図(映像の上に開け閉めできる欄)。10本の並びを
+ * 原理 → 名前を読む → 項目ごとの対比 → 共通 の4段で見せ、押すとその映像へ
+ */
+export function OverviewMap({ onStage, cur }: { onStage: (n: number) => void; cur: number }) {
+  const Go = ({ n, children }: { n: number; children?: ReactNode }) => (
+    <button
+      onClick={() => onStage(n)}
+      className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[12px] font-bold leading-tight ${cur === n ? 'border-comp bg-comp text-white' : 'border-comp/50 bg-white text-comp hover:bg-comp/10'}`}
+    >
+      映像{n}
+      {children}
+    </button>
+  );
+  const Step = ({ no, title, children }: { no: string; title: string; children: ReactNode }) => (
+    <li className="relative rounded-xl border border-studio-600 bg-white px-3 py-2">
+      <p className="text-[13px] font-bold text-ink">
+        <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-comp text-[12px] text-white">{no}</span>
+        {title}
+      </p>
+      <div className="mt-1 text-[13px] leading-snug text-ink">{children}</div>
+    </li>
+  );
+  return (
+    <div className="space-y-2">
+      <p className="text-[13px] leading-snug text-ink-dim">
+        FEM の解析は、どれも「同じ原理」に、6つの項目の「選び方」を重ねたものです。10本は次の4段で並んでいます。
+      </p>
+      <ol className="grid gap-2 lg:grid-cols-4">
+        <Step no="1" title="原理">
+          <p>形を細かく切ってバネでつなぎ、一度に解く。いちばん簡単な<b>線形静的解析</b>。</p>
+          <p className="mt-1">
+            <Go n={1} /> FEM の考え方
+          </p>
+        </Step>
+        <Step no="2" title="名前を読む">
+          <p>
+            「シェルモデルによる弾塑性大変形解析」のような名前は、<b>6つの項目の選び方</b>の組合せ。
+          </p>
+          <p className="mt-1">
+            <Go n={2} /> 解析の名前を読む
+          </p>
+        </Step>
+        <Step no="3" title="項目ごとに対比">
+          <table className="w-full text-[12.5px] leading-snug">
+            <tbody>
+              {ITEMS.map((it) => (
+                <tr key={it.k} className="border-t border-studio-700 first:border-t-0">
+                  <td className="whitespace-nowrap py-0.5 pr-1.5 font-bold">{it.name}</td>
+                  <td className="py-0.5 pr-1">
+                    {it.a} <span className="text-ink-dim">⇔</span> {it.b}
+                  </td>
+                  <td className="py-0.5 text-right">
+                    <Go n={it.film} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-[12px] text-ink-dim">全部左を選ぶと線形静的解析。右を選ぶほど現実に近く、重くなる。</p>
+        </Step>
+        <Step no="4" title="どの解析にも共通">
+          <ul className="space-y-1">
+            <li>
+              <Go n={8} /> 境界条件(支え方・荷重のかけ方)
+            </li>
+            <li>
+              <Go n={9} /> 答えを疑う(メッシュ・特異点・手計算)
+            </li>
+            <li>
+              <Go n={10} /> 解析を選ぶ(課題 → 手法 → 協議)
+            </li>
+          </ul>
+        </Step>
+      </ol>
+      <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
+        要の一言: 「弾塑性の FEM をした」だけでは、座屈まで解いたとは限らない。座屈を別に照査したか、FEM の中で起こしたかを確かめる(<button onClick={() => onStage(6)} className="font-bold text-comp underline">映像6</button>)。
+      </p>
     </div>
   );
 }

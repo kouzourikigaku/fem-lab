@@ -359,11 +359,26 @@ export class Stage8Show extends ShowBase {
 
   // 4 協議で聞くこと
   private tickAsk(t: number) {
-    this.target = { ...VIEW0, water: 1, color: 1, def: 1, mesh: 0.6 };
+    // 4つの質問を1つずつ。扉体の見え方も、その質問で確かめる物に合わせる
+    const step = Math.min(3, Math.floor(t / 5));
+    const vs: GateView[] = [
+      { ...VIEW0, water: 1, color: 1, def: 0.6, mesh: 0.3 },
+      { ...VIEW0, water: 1, mesh: 1, color: 0.5, def: 0.5 },
+      { ...VIEW0, water: 1, wave: 1, imp: 1, mesh: 0.5 },
+      { ...VIEW0, water: 1, color: 1, def: 1, yieldA: 1, mesh: 0.6 },
+    ];
+    this.target = vs[step];
     this.info.phase = 0;
+    this.info.step = step;
     retag(this.note, '答えは、入れたものの分だけ', C.mark, 0.5);
     this.note.visible = t > 2;
     this.note.position.set(0.5, HT + 0.5, 0);
-    this.caption = '協議では、まずこの質問から';
+    this.caption = [
+      '① 何を知るための解析か(応力・座屈の余裕・耐力・揺れ)',
+      '② 6項目は、それぞれどちらを選んだか',
+      '③ 座屈は「別途照査」か、FEM の中で起こしたか',
+      '④ 結果の値は、どこの、どの応力か',
+    ][step];
   }
+
 }

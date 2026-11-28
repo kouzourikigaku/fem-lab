@@ -14,17 +14,17 @@ import { ITEMS } from '../ui/Series.tsx';
 const SCENES: SceneText[] = [
   {
     kicker: '名前を分ける',
-    head: '「シェルモデルによる弾塑性大変形解析」を読む',
+    head: '長い解析の名前を、「項目」に分けて読む',
     body: '報告書によくある名前です。「シェルモデル」は要素、「弾塑性」は材料、「大変形」は形のこと。解析の名前は、選んだものを並べただけです。',
   },
   {
     kicker: '名前に出ない3つ',
-    head: '名前に出ないけれど、選んでいる項目がある',
+    head: '名前に出ないけれど、「選んでいる項目」がある',
     body: '名前に出ないけれど、選んでいる項目が3つあります。荷重と時間、初期不整、座屈の評価です。これらは協議で聞いて確かめます。',
   },
   {
     kicker: '6項目の地図',
-    head: '6つの項目で、どんな解析かが決まる',
+    head: '「6つの項目」で、どんな解析かが決まる',
     body: '6つの項目には、それぞれ簡単な方と、もう一方があります。全部を簡単な方にしたのが線形静的解析です。この先の映像で、1つずつ比べます。',
   },
   {
@@ -241,7 +241,8 @@ export default function StageName() {
       side={
         scene < 3 && (
           <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-            ▶ 分類の地図(補足): 6項目の表・項目どうしの決まり・材料と形の4つの組合せと呼び名
+            ▶ 補足: 分類の地図
+            <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">6項目の表・項目どうしの決まり・材料と形の4つの組合せと呼び名</span>
           </button>
         )
       }
