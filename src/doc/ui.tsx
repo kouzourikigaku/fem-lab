@@ -145,9 +145,30 @@ export function Callout(props: { tone?: 'point' | 'warn' | 'check'; title: strin
 }
 
 export function Table({ head, rows, note }: { head: ReactNode[]; rows: ReactNode[][]; note?: ReactNode }) {
+  // 列の多い表は、スマホでは1列ずつが細くなって読めないので、行ごとのカード(1列目が題、残りは「欄: 中身」)にする
+  const cards = head.length >= 4;
   return (
     <div className="mt-3">
-      <div className="overflow-x-auto">
+      {cards && (
+        <div className="space-y-2 sm:hidden">
+          {rows.map((r, i) => (
+            <div key={i} className="rounded-lg border border-studio-600 bg-studio-900 px-3 py-2">
+              <p className="text-[15px] font-bold leading-snug text-ink">{r[0]}</p>
+              <dl className="mt-1 space-y-1">
+                {r.slice(1).map((c, j) =>
+                  c === '' || c === null || c === undefined ? null : (
+                    <div key={j} className="text-[14px] leading-relaxed">
+                      <dt className="inline font-bold text-ink-dim">{head[j + 1]}: </dt>
+                      <dd className="inline">{c}</dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={`overflow-x-auto ${cards ? 'hidden sm:block' : ''}`}>
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
