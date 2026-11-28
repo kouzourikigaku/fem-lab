@@ -1446,7 +1446,7 @@ export class Stage1Show extends ShowBase {
       if (narrow) this.look(-0.45, 1.3, 2.75, 1.95, 0, 36, 0.3);
       else this.look(0.4, 1.4, 3.1, 1.5, 0, 36, 0.3);
     } else if (narrow) this.look(0.2, BY + cyOff + 0.2, 3.7, 2.2, 8, 16);
-    else this.look(0.3, BY + cyOff, 4.0, 1.7, 8, 16);
+    else this.look(0.25, BY + cyOff, 4.4, 1.7, 8, 16);
   }
 
   // 2 要素 = バネ
@@ -1520,7 +1520,8 @@ export class Stage1Show extends ShowBase {
             : t < 16
               ? '左端を押さえて右端を引く。伸ばした分に比例して引き戻す'
               : '太いほど硬い。この棒のバネの硬さは 3 : 2 : 1';
-    this.lookBar(narrow, false, 0.7 - 0.55 * out);
+    // 取り出したバネが下の操作ボタンにかからないよう、スマホでは視点をさらに下げる
+    this.lookBar(narrow, false, 0.7 - (narrow ? 1.0 : 0.55) * out);
   }
 
   // ① 入れるもの: 形・材料・支え・荷重(人が入れる)
@@ -1540,14 +1541,17 @@ export class Stage1Show extends ShowBase {
     this.lenTag.position.set(0, BY - 0.75, 0.1);
     // 材料
     this.matTag.visible = t > 4;
-    this.matTag.position.set(0.3, BY - 1.25, 0.1);
+    // スマホでは長い数値は下のカードに任せ、札は短く
+    retag(this.matTag, narrow ? '鋼: 硬さ E と降伏の応力' : '鋼: E = 205,000 N/mm²・降伏 235 N/mm²', '#334155', 0.72);
+    this.matTag.position.set(0.3, narrow ? BY - 1.6 : BY - 1.25, 0.1);
     // 支え
     const wall = ramp(t, 8, 9.5);
     b.wall.visible = wall > 0.01;
     fade(b.wall, wall);
     b.wall.position.x = NX[0] - 0.15 - (1 - wall) * 0.6;
     this.supTag.visible = wall > 0.6;
-    this.supTag.position.set(NX[0] - 0.2, BY - 0.75, 0.2);
+    // スマホでは長さの札と重ならないよう、壁の上に
+    this.supTag.position.set(NX[0] - 0.2, narrow ? BY + 1.0 : BY - 0.75, 0.2);
     // 荷重
     const P = ramp(t, 11.5, 13);
     setArrowX(b.tip, x[3] + 0.12, BY, 0, 1.0 * P);

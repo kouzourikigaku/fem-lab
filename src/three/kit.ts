@@ -320,7 +320,7 @@ export abstract class ShowBase {
     const M = 6;
     const top = Math.max(M, this.hdr - 4);
     // 下は再生バーと、右下の視点ボタンの上まで
-    const bottom = h - 70;
+    const bottom = h - 84;
     const left = M + this.occ;
     const rects: { sp: THREE.Sprite; l: number; r: number; t: number; b: number; H: number; cy: number }[] = [];
     this.scene.traverseVisible((o) => {

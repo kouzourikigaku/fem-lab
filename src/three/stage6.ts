@@ -91,6 +91,8 @@ export class Stage6Show extends ShowBase {
   /** 時刻歴(1次 0.5 秒・減衰 5%)。水あり(下の2階に付加質量 0.5)も */
   th = towerHistory(T1, 0.05);
   private fMax = 0;
+  private labKey = '';
+  private labU: number[][] = [];
   ep = epHistory(T1, 0.05, 0.4);
   modes = tower(T1);
   wet = tower(T1, [0.5, 0.5, 0]);
@@ -236,8 +238,19 @@ export class Stage6Show extends ShowBase {
 
   // 6 実験室
   private tickLab(narrow: boolean) {
+    // 周期・減衰を変えたら、その条件で塔の時刻歴を解き直す(1次の周期 = 選んだ周期)
+    const key = `${this.lab.T}/${this.lab.h}`;
+    if (key !== this.labKey) {
+      this.labKey = key;
+      const th = towerHistory(this.lab.T, this.lab.h);
+      // 絵の倍率は場面と同じ。長い周期で大きく揺れすぎるときだけ、場面の最大の 3 倍までに縮める
+      const ref = Math.max(...this.th.u.map((u) => Math.abs(u[2])));
+      const mx = Math.max(...th.u.map((u) => Math.abs(u[2])));
+      const k = mx > 3 * ref ? (3 * ref) / mx : 1;
+      this.labU = th.u.map((u) => u.map((v) => v * k));
+    }
     const k = Math.floor((this.time * 100) % 1200);
-    this.atStep(this.th.u, k);
+    this.atStep(this.labU, k);
     this.info.phase = -1;
     this.caption = '';
     this.lookT(narrow);

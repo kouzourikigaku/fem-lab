@@ -376,7 +376,8 @@ export class StageBCShow extends ShowBase {
     this.pose(L.left, L.right, aL, aR, unstable ? 0 : 1, { slopes: 1, stretch: L.temp && !both ? 0.18 : 0 });
     [0, 1].forEach((i) => {
       const a = this.push[i];
-      placeArrow(a, i === 0 ? X0 + 0.95 : -X0 - 0.95, 0, DB / 2 + 0.2, (i === 0 ? -0.8 : 0.8), 0);
+      // 場面2 と同じ: 支えが梁を押し返す力(梁の外から端へ)
+      placeArrow(a, i === 0 ? X0 - 0.95 : -X0 + 0.95, 0, DB / 2 + 0.2, i === 0 ? 0.8 : -0.8, 0);
       a.visible = L.temp && both;
     });
     const r = beamBC(aL, aR);

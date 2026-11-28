@@ -258,6 +258,7 @@ export default function Stage6() {
               最大の揺れ(相対変位): <span className="num text-lg font-bold">{sd.toFixed(4)}</span>
             </p>
             <p className="mt-1 text-xs text-ink-dim">曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。</p>
+            <p className="mt-1 text-xs text-ink-dim">グラフと数値は重さ1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
           </Card>
         </div>
       }

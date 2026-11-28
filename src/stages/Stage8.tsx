@@ -175,19 +175,21 @@ function judge(p: Pick) {
     ['座屈の倍率(理想の値)', p.eig ? '○' : '×', p.eig ? 'まっすぐ・弾性の理想の値(低減なし)' : ''],
     ['局部座屈(板の波打ち)', plate && (p.eig || (!modal && p.geo === 'nl')) ? '○' : '×', !plate ? '板がない' : p.eig || (!modal && p.geo === 'nl') ? '' : '座屈の扱いがない'],
     [
-      '座屈も含めた現実の耐力',
-      modal ? '×' : p.mat === 'pl' && p.geo === 'nl' && p.imp ? '○' : p.mat === 'pl' && p.geo === 'nl' ? '△' : p.mat === 'pl' ? '△' : '×',
+      'モデルに入れた壊れ方での耐力(限界の荷重)',
+      modal ? '×' : p.mat === 'pl' && p.geo === 'nl' && p.imp ? (p.el === 'beam' ? '△' : '○') : p.mat === 'pl' ? '△' : '×',
       modal
         ? '応答スペクトルは弾性・微小変位が前提'
         : p.mat === 'pl' && p.geo === 'nl' && p.imp
-        ? ''
-        : p.mat === 'pl' && p.geo === 'nl'
-          ? 'ゆがみがないと座屈を拾えないことがある'
-          : p.mat === 'pl'
-            ? '座屈が先に来る部材では大きめに出る'
-            : p.geo === 'nl'
-              ? '柱・板では降伏がないと耐力の頂上が出ないことが多い(飛び移りのように弾性で頂上が出る座屈もある)'
-              : '',
+          ? p.el === 'beam'
+            ? '部材全体の座屈まで。断面の降伏の入れ方(ファイバー・塑性ヒンジ)を確かめる。局部座屈は入らない'
+            : '局部座屈も含め、モデルに入れた壊れ方の範囲で(溶接部の割れなどは別)'
+          : p.mat === 'pl' && p.geo === 'nl'
+            ? 'ゆがみがないと座屈を拾えないことがある'
+            : p.mat === 'pl'
+              ? '座屈が先に来る部材では大きめに出る'
+              : p.geo === 'nl'
+                ? '柱・板では降伏がないと耐力の頂上が出ないことが多い(飛び移りのように弾性で頂上が出る座屈もある)'
+                : '',
     ],
     ['揺れ(固有周期・地震の応答)', p.dyn === 'static' ? '×' : p.dyn === 'modal' ? '○' : '◎', p.dyn === 'modal' ? '最大値の目安(同じ時刻の値ではない)' : p.dyn === 'th' ? '時間ごとの応答' : ''],
   ];
@@ -201,6 +203,8 @@ function judge(p: Pick) {
 }
 
 function view(p: Pick): GateView {
+  // 応答スペクトルは弾性・微小変位の解析なので、降伏と大変形の波打ちは描かない(判定表と同じ扱い)
+  const modal = p.dyn === 'modal';
   return {
     ...VIEW0,
     water: 1,
@@ -208,9 +212,9 @@ function view(p: Pick): GateView {
     beam: p.el === 'beam' ? 1 : 0,
     color: 1,
     def: 1,
-    yieldA: p.mat === 'pl' ? 1 : 0,
-    wave: p.el !== 'beam' && (p.eig || p.geo === 'nl') ? 1 : 0,
-    imp: p.imp ? 1 : 0,
+    yieldA: p.mat === 'pl' && !modal ? 1 : 0,
+    wave: p.el !== 'beam' && (p.eig || (p.geo === 'nl' && !modal)) ? 1 : 0,
+    imp: p.imp && !modal ? 1 : 0,
     sway: p.dyn !== 'static' ? 1 : 0,
   };
 }
