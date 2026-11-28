@@ -270,6 +270,7 @@ export default function Stage4() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="片持ちの柱の弾性の厳密な式。降伏は入れていない"
       overlay={<Overlay scene={scene} info={info} />}
       hint="ずれは見やすく誇張しています(倍率と曲げは計算値。大きなずれは縮めて描いています)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={

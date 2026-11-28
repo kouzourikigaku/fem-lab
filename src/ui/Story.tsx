@@ -304,12 +304,12 @@ export function ClipBar() {
       }}
       onPointerCancel={() => (g.current = null)}
     >
-      <div className="absolute inset-x-0 bottom-0 h-[7px] bg-studio-700/70">
+      <div className="absolute inset-x-0 bottom-[11px] h-[7px] bg-studio-700/70">
         <div data-clip-bar className="h-full bg-comp" style={{ width: '0%' }} />
       </div>
       <div
         data-clip-knob
-        className="pointer-events-none absolute bottom-[3.5px] flex h-7 w-7 translate-y-1/2 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-comp bg-white text-[10px] font-bold leading-none text-comp shadow"
+        className="pointer-events-none absolute bottom-[14.5px] flex h-7 w-7 translate-y-1/2 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-comp bg-white text-[10px] font-bold leading-none text-comp shadow"
         style={{ left: '0%' }}
       />
     </div>
@@ -363,7 +363,8 @@ export function useShow<T extends ShowBase>(make: (c: HTMLCanvasElement) => T, o
         raf = requestAnimationFrame(tick);
         return;
       }
-      s.paused = PAUSED;
+      // 一時停止は映像の枠(data-shell)の中だけ。補足ページの図は止めない
+      s.paused = PAUSED && !!canvasRef.current?.closest("[data-shell]");
       s.frame(dt);
       const el = capRef.current;
       if (el && el.dataset.t !== s.caption) {
@@ -418,6 +419,8 @@ export function StoryShell(props: {
   lab?: ReactNode;
   hint?: string;
   note?: string;
+  /** この例の条件(結論を読むのに要る前提)。映像の左下に常に出す */
+  cond?: string;
   /** 最後の場面へ進むボタンの文(既定は「実験室へ ▶」) */
   labLabel?: string;
   /** 映像の番号(最初の場面で「なぜこの映像?」の地図を出す) */
@@ -474,6 +477,11 @@ export function StoryShell(props: {
           </div>
           <ViewControls />
           <GestureHint />
+          {props.cond && (
+            <p className="pointer-events-none absolute bottom-[26px] left-2 z-[5] max-w-[62%] rounded-md bg-white/80 px-1.5 py-0.5 text-[11px] leading-tight text-ink-dim sm:left-4">
+              この例: {props.cond}
+            </p>
+          )}
           </div>
           {/* 映像に重ねるカード。スマホでは映像の下に並べる(3D を隠さないように。index.css の [data-ov]) */}
           <div data-ov className="contents">

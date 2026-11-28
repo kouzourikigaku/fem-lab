@@ -151,6 +151,8 @@ export function towerHistory(T1: number, h = 0.05, extra: number[] = [0, 0, 0]) 
   const ag = GROUND_ACC;
   const steps = ag.length;
   const out: number[][] = [];
+  /** 各階の絶対加速度(地面の加速度 + 相対加速度)。慣性力 = −質量 × 絶対加速度 */
+  const acc: number[][] = [];
   let u = [0, 0, 0];
   let v = [0, 0, 0];
   let a = m.map(() => -ag[0]);
@@ -172,6 +174,7 @@ export function towerHistory(T1: number, h = 0.05, extra: number[] = [0, 0, 0]) 
     return x;
   };
   out.push(u.slice());
+  acc.push(a.map((x) => x + ag[0]));
   for (let i = 1; i < steps; i++) {
     const rhs = [0, 1, 2].map((r) => {
       let s = -m[r] * ag[i];
@@ -186,8 +189,9 @@ export function towerHistory(T1: number, h = 0.05, extra: number[] = [0, 0, 0]) 
     v = vn;
     a = an;
     out.push(u.slice());
+    acc.push(a.map((x) => x + ag[i]));
   }
-  return { tw, u: out };
+  return { tw, u: out, acc };
 }
 
 /** 応答スペクトルから、各モードの上の階の最大と、その二乗和の平方根(SRSS) */

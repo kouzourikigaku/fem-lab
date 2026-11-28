@@ -236,6 +236,7 @@ export default function Stage6() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="3階の塔(せん断型)と、説明用に作った揺れの記録"
       overlay={<Overlay scene={scene} info={info} />}
       hint="揺れは見やすく誇張しています(周期・形・応答は計算値)。揺れの記録は説明用に作ったもので、実際の地震ではありません・なぞると回転・2本指で移動と拡大縮小"
       side={

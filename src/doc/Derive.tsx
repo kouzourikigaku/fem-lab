@@ -34,7 +34,7 @@ export default function Derive({ onStage }: { onStage: (n: number) => void }) {
         </Step>
         <Step n={2} title="要素の表(2×2)">
           <P>
-            要素の左の節点の変位を <M>u_a</M>、右を <M>u_b</M> とすると、伸びは <M>{String.raw`\Delta=u_b-u_a`}</M>。バネは両端の節点を同じ大きさの力で引き戻すので、右の節点にかかる力は <M>{String.raw`f_b=k(u_b-u_a)`}</M>、左は逆向きで <M>{String.raw`f_a=k(u_a-u_b)`}</M>。まとめて書くと
+            要素の左の節点の変位を <M>u_a</M>、右を <M>u_b</M> とすると、伸びは <M>{String.raw`\Delta=u_b-u_a`}</M>。ここで <M>f</M> は「この変形を保つために、要素の両端の節点に外から加える力」(節点力)とします。右の節点には伸ばす向きに <M>{String.raw`f_b=k(u_b-u_a)`}</M>、左は逆向きで <M>{String.raw`f_a=k(u_a-u_b)`}</M>。バネが節点を引き戻す力は、これと同じ大きさで向きが逆です。まとめて書くと
           </P>
           <Eq n="2" tex={String.raw`\begin{bmatrix} f_a\\ f_b\end{bmatrix}=k\begin{bmatrix} 1&-1\\-1&1\end{bmatrix}\begin{bmatrix} u_a\\ u_b\end{bmatrix}`} note="どの行も「自分の動き − 相手の動き」に k を掛けた形。行を足すと 0 になる(両端の力は釣り合っている)。" />
           <Callout title="表の読み方: 1列 = 片方だけを 1 動かす実験">
@@ -218,7 +218,7 @@ export default function Derive({ onStage }: { onStage: (n: number) => void }) {
           <P>
             線形なら、ずれをモードの重ね合わせ <M>{String.raw`u=\sum_i \phi_i\,q_i(t)`}</M> で書けます。各モードは、周期 <M>T_i</M> の重さ1つ・バネ1本と同じ式になるので、その最大は応答スペクトル(周期ごとの最大の早見表)から読めます。最後に、モードごとの最大を組み合わせます。
           </P>
-          <Eq n="17" tex={String.raw`u_{\max}\approx\sqrt{\sum_i\left(\beta_i\,\phi_i\,S_d(T_i)\right)^2}`} note="β_i は刺激係数(そのモードがどれだけ揺らされるか)、S_d は変位の応答スペクトル。二乗和の平方根(SRSS)。最大どうしの組合せなので、同じ時刻の値ではなく、向きもない。" />
+          <Eq n="17" tex={String.raw`u_{\max}\approx\sqrt{\sum_i\left(\beta_i\,\phi_i\,S_d(T_i)\right)^2}`} note="β_i は刺激係数(そのモードがどれだけ揺らされるか)、S_d は変位の応答スペクトル。二乗和の平方根(SRSS)。最大どうしの組合せなので、同じ時刻の値ではなく、向きもない。周期の近いモードが並ぶときは、モードどうしの相関を入れる CQC を使う。" />
         </Step>
         <MovieLink n={7} label="揺れを解析する(時刻歴・応答スペクトル)" onStage={onStage} />
       </Section>

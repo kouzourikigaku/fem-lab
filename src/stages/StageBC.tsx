@@ -104,7 +104,7 @@ function Overlay({ scene, info }: { scene: number; info: StageBCShow['info'] }) 
   if (scene === 1) {
     const T: [string, string, string][] = [
       ['止め足りない', '横に止める所がない → 棒ごと動ける → 解けない(特異)', '#e11d48'],
-      ['止めすぎ', `両端の横を止めて温度 +30℃ → こもる力 約 ${Math.round(thermalStress(30))} N/mm²`, '#e11d48'],
+      ['止めすぎ', `両端の横を止めて温度 +30℃ → 支えが押し返し、圧縮の応力 約 ${Math.round(thermalStress(30))} N/mm²`, '#e11d48'],
       ['逃がす', '本当に動ける所はローラーに。伸びて逃げ、力はこもらない', '#6d28d9'],
     ];
     const [h, b, c] = T[Math.min(2, ph)];
@@ -278,6 +278,7 @@ export default function StageBC() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="弾性の梁、真ん中に集中荷重"
       overlay={<Overlay scene={scene} info={info} />}
       hint="たわみ・伸びは見やすく誇張しています(比は計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
@@ -334,7 +335,7 @@ export default function StageBC() {
           </Card>
         </div>
       }
-      note="梁は一様な断面の弾性の梁(長さ L・曲げの硬さ EI)。両端で縦に支え、真ん中に集中荷重 P。端の回転ばねの硬さは kL/EI で表し、0 がピン、∞ が固定。端の曲げはたわみ角のつり合いで解いた厳密な値。温度でこもる力は、両端の横を完全に止めた鋼(E = 205,000 N/mm²、線膨張係数 12×10⁻⁶/℃)の値 = E × 線膨張係数 × 温度差。曲げと温度の力は別々に示しています。"
+      note="梁は一様な断面の弾性の梁(長さ L・曲げの硬さ EI)。両端で縦に支え、真ん中に集中荷重 P。端の回転ばねの硬さは kL/EI で表し、0 がピン、∞ が固定。端の曲げはたわみ角のつり合いで解いた厳密な値。温度でこもる圧縮の応力は、両端の横を完全に止めた鋼(E = 205,000 N/mm²、線膨張係数 12×10⁻⁶/℃)の値 = E × 線膨張係数 × 温度差。曲げと温度の力は別々に示しています。"
     />
   );
 }

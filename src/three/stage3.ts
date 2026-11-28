@@ -218,7 +218,7 @@ export class Stage3Show extends ShowBase {
   private supL = new Supports();
   private beamLGroup = new THREE.Group();
   private nameL = tag('奥: 線形の材料', C.load, 0.8);
-  private nameP = tag('手前: 弾塑性の材料(実際の鋼)', C.load, 0.8);
+  private nameP = tag('手前: 弾塑性の材料(鋼に近い)', C.load, 0.8);
   /** ニュートン法の折れ線(画面のカードで描く) */
   nt = newton(beamCurve(), NT_STEPS);
   info = { phase: -1, p: 0, d: 0, plastic: false, P: 0, u: 0, e: 0, s: 0, back: 0, ntFrac: 0, colLoad: 0, lin: 0, hinge: 0 };
@@ -325,13 +325,13 @@ export class Stage3Show extends ShowBase {
     this.info.phase = t < 1.5 ? 0 : t < 8 ? 1 : t < 12 ? 2 : t < 20 ? 3 : 4;
     this.caption =
       t < 1.5
-        ? '奥 = 線形の材料、手前 = 弾塑性の材料(実際の鋼)。同じ荷重で押す'
+        ? '奥 = 線形の材料、手前 = 弾塑性の材料(鋼に近い)。同じ荷重で押す'
         : t < 8
           ? '降伏の手前までは、2本とも同じ答え'
           : t < 12
-            ? '降伏を超えると差が出る。実際の鋼は、降伏が内側へ広がる'
+            ? '降伏を超えると差が出る。弾塑性では、降伏が内側へ広がる'
             : t < 20
-              ? '荷重 200% へ。実際の鋼は耐力を超え、真ん中が折れ曲がって止まらない'
+              ? '荷重 200% へ。弾塑性の梁は耐力を超え、真ん中が折れ曲がって止まらない'
               : '線形の答えは、壊れる荷重でも「応力 200% で持つ」と言ってしまう';
     if (narrow) this.look(0.2, 0.55, 3.4, 2.3, 26, 24);
     else this.look(-0.2, 0.5, 3.7, 1.9, 26, 24);

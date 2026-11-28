@@ -90,6 +90,7 @@ export class Stage6Show extends ShowBase {
   private note = tag('', C.mark, 0.55);
   /** 時刻歴(1次 0.5 秒・減衰 5%)。水あり(下の2階に付加質量 0.5)も */
   th = towerHistory(T1, 0.05);
+  private fMax = 0;
   ep = epHistory(T1, 0.05, 0.4);
   modes = tower(T1);
   wet = tower(T1, [0.5, 0.5, 0]);
@@ -139,8 +140,11 @@ export class Stage6Show extends ShowBase {
     const kk = Math.max(0, Math.min(u.length - 1, k));
     const g = groundDisp(kk * DT) * SC;
     const r = u[kk].map((v) => v * SC);
-    // 重さが生む力(慣性力)は、柱が引き戻す力と釣り合うので、ずれと同じ向き
-    this.tw.set(g, r, inertia ? r.map((v) => v * 1.6) : [0, 0, 0]);
+    // 重さが生む力(慣性力)= −質量 × 絶対加速度(地面の加速度 + 揺れの加速度)。いちばん大きいときを 0.6 の長さに
+    const th = this.th;
+    if (inertia && !this.fMax) this.fMax = Math.max(...th.acc.flatMap((a) => a.map((x, i) => Math.abs(x * th.tw.m[i]))));
+    const f = inertia ? th.acc[kk].map((x, i) => (-x * th.tw.m[i] * 0.6) / (this.fMax || 1)) : [0, 0, 0];
+    this.tw.set(g, r, f);
   }
 
   // 0 静的と動的

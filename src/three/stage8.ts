@@ -354,7 +354,7 @@ export class Stage8Show extends ShowBase {
     this.target = vs[step];
     this.info.phase = 0;
     this.info.step = step;
-    this.caption = ['ふだんの応力の照査', '座屈にどれだけ余裕があるか', '壊れるまでの本当の強さ', '地震で揺れたとき', '骨組み全体を早く見たいとき'][step];
+    this.caption = ['ふだんの応力の照査', '座屈にどれだけ余裕があるか', '壊れるまでの余力(限界の荷重)', '地震で揺れたとき', '骨組み全体を早く見たいとき'][step];
   }
 
   // 4 協議で聞くこと

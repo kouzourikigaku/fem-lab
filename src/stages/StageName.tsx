@@ -124,7 +124,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage8Show['info'] }) {
             </tbody>
           </table>
           {st >= 1 && <p className="mt-0.5 text-[11px] font-bold leading-snug text-comp">全部が簡単な方 = 線形静的解析(映像1)。要素はどれでもよい</p>}
-          {st >= 2 && <p className="hidden text-[10.5px] leading-snug text-ink-dim sm:block">FEM の中で座屈を解くには、弾塑性 + 大変形 + 初期不整がそろう必要がある</p>}
+          {st >= 2 && <p className="hidden text-[10.5px] leading-snug text-ink-dim sm:block">鋼の柱・板の座屈の耐力を FEM の中で出すには、弾塑性 + 大変形 + 初期不整をそろえる(GMNIA)</p>}
         </div>
       </div>
     );
@@ -155,8 +155,8 @@ function nameOf(p: NamePick) {
   hidden.push(`初期不整: ${p.imp ? '考慮する' : '考慮しない'}`);
   hidden.push(`座屈の評価: ${p.buck === 'sep' ? '別途照査(設計の式で)' : p.buck === 'eig' ? '線形固有値座屈も解く' : 'FEM の中で解く'}`);
   const warn: string[] = [];
-  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('FEM の中で座屈を解くには、弾塑性 + 大変形 + 初期不整がそろう必要がある(映像6)');
-  if (p.imp && p.geo === 'small') warn.push('微小変位では、初期不整を入れても座屈は起きない(映像4・6)');
+  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('鋼の柱・板の座屈の耐力を FEM の中で出すなら、弾塑性 + 大変形 + 初期不整をそろえる(GMNIA。映像6)');
+  if (p.imp && p.geo === 'small') warn.push('微小変位では、初期不整を入れても曲がりは増え続けない(座屈は出ない。映像4・6)');
   if (p.dyn === 'spec' && (p.mat === 'pl' || p.geo === 'large')) warn.push('応答スペクトル法は、弾性・微小変位が前提(映像7)');
   if ((p.el === 'beam' || p.el === 'fiber') && p.buck !== 'sep') warn.push('ビーム・ファイバーでは、板の局部座屈は出ない(部材全体の座屈は出る。映像5)');
   if (p.el === 'beam' && p.mat === 'pl') warn.push('ビームで降伏の広がりを見るなら、ファイバーか塑性ヒンジが要る(映像5)');

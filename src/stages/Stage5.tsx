@@ -437,6 +437,7 @@ export default function Stage5() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="簡略 GMNIA(柱はサインの形のまま、真ん中の断面を繊維で解く)"
       overlay={<Overlay scene={inner} info={info} />}
       hint="曲がりは見やすく誇張しています(押す力と耐力は計算値。色は真ん中の断面の計算からの近似)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={

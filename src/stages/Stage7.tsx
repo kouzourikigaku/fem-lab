@@ -228,6 +228,7 @@ export default function Stage7() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="穴の縁は FEM の値。内側の角と点の荷重は理論の増え方の模式図"
       overlay={<Overlay scene={inner} info={info} hole={hole} />}
       hint="穴の板の色と値は計算値。内側の角と点の荷重の柱の高さは、理論の増え方に合わせた模式図。梁のたわみは誇張・なぞると回転・2本指で移動と拡大縮小"
       side={

@@ -248,13 +248,14 @@ export class StageBCShow extends ShowBase {
       const k = free ? 1 - ramp(tt, 9.5, 11) : heat;
       [0, 1].forEach((i) => {
         const a = this.push[i];
-        const x = i === 0 ? X0 + 0.95 : -X0 - 0.95 + stretch;
-        placeArrow(a, x, 0, DB / 2 + 0.2, (i === 0 ? -0.8 : 0.8) * k, 0);
+        // 支えが梁を押し返す力(梁の外から端へ向かう)。梁は縮められ、圧縮の応力がこもる
+        const x = i === 0 ? X0 - 0.95 : -X0 + 0.95 + stretch;
+        placeArrow(a, x, 0, DB / 2 + 0.2, (i === 0 ? 0.8 : -0.8) * k, 0);
         a.visible = k > 0.05;
       });
       (this.beam.mesh.material as THREE.MeshStandardMaterial).opacity = 1;
       this.note.visible = heat > 0.5;
-      retag(this.note, free ? '片方をローラーに: 伸びて逃げ、力はこもらない' : '温度 +30℃: こもる力 約 74 N/mm²', free ? C.mark : C.red, 0.75);
+      retag(this.note, free ? '片方をローラーに: 伸びて逃げ、力はこもらない' : '温度 +30℃: 支えが押し返し、圧縮の応力 約 74 N/mm²', free ? C.mark : C.red, 0.75);
       this.note.position.set(0.4, 1.0, 0);
       this.info.phase = free ? 2 : 1;
       this.caption = free ? '本当に動ける所(可動の支承など)は、ローラーにして逃がす' : '止めすぎ: 両端の横を止めて温度で伸ばすと、逃げ場がなく力がこもる';

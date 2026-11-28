@@ -1446,7 +1446,7 @@ export class Stage1Show extends ShowBase {
       if (narrow) this.look(-0.45, 1.3, 2.75, 1.95, 0, 36, 0.3);
       else this.look(0.4, 1.4, 3.1, 1.5, 0, 36, 0.3);
     } else if (narrow) this.look(0.2, BY + cyOff + 0.2, 3.7, 2.2, 8, 16);
-    else this.look(0.35, BY + cyOff, 3.5, 1.7, 8, 16);
+    else this.look(0.3, BY + cyOff, 4.0, 1.7, 8, 16);
   }
 
   // 2 要素 = バネ
@@ -1567,7 +1567,7 @@ export class Stage1Show extends ShowBase {
               : '人が入れるのはこの4つ。バネの硬さは入れない';
     // 棒に寄る(札が読めるように)
     if (narrow) this.look(0.25, BY + 0.55, 3.4, 2.0, 8, 14);
-    else this.look(0.2, BY + 0.35, 3.4, 1.45, 8, 14);
+    else this.look(0.2, BY + 0.35, 3.8, 1.45, 8, 14);
   }
 
   // ② 切る: つなぎ目が節点。要素どうしは節点を共有してつながる

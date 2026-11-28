@@ -869,6 +869,7 @@ export default function Stage1() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
+      cond="弾性・小さな変形(線形静的)"
       overlay={<Overlay scene={inner} {...ov} />}
       hint="変形は見やすく誇張しています(色と倍率は計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
