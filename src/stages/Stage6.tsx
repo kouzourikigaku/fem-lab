@@ -85,7 +85,8 @@ const TS = Array.from({ length: 50 }, (_, i) => 0.06 + i * 0.04);
 const SPEC = spectrum(TS);
 const TH = towerHistory(0.5);
 const TOP: [number, number][] = TH.u.filter((_, i) => i % 3 === 0).map((r, i) => [i * 3 * DT, r[2]]);
-const EP = epHistory(0.5, 0.05, 0.4);
+const EP = epHistory(0.5, 0.05, 0.6);
+const EP_MAX = Math.max(...EP.us.map(Math.abs));
 
 function Overlay({ scene, info }: { scene: number; info: Stage6Show['info'] }) {
   const ph = info.phase;
@@ -168,7 +169,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage6Show['info'] }) {
         <div className={`${card} border-studio-600`}>
           <p className="text-[11px] font-bold text-ink">バネの力とずれ</p>
           <Plot2 x0={-umax} x1={umax} y0={-EP.fy * 1.3} y1={EP.fy * 1.3} xl="ずれ" yl="力" lines={[{ pts, color: '#1f2a44', w: 1.1 }, { pts: [[-umax, EP.fy], [umax, EP.fy]], color: '#e11d48', dash: true, w: 1 }]} dot={[EP.us[k], EP.fs[k]]} />
-          {ph >= 1 && <p className="text-[10.5px] font-bold leading-tight text-yield">揺れの後に残ったずれ: {EP.residual.toFixed(4)}</p>}
+          {ph >= 2 && <p className="text-[10.5px] font-bold leading-tight text-yield">静止した後に残ったずれ: {Math.abs(EP.residual).toFixed(4)}(最大のずれの約 {Math.round((Math.abs(EP.residual) / EP_MAX) * 100)}%)</p>}
         </div>
       </div>
     );
@@ -262,7 +263,7 @@ export default function Stage6() {
           </Card>
         </div>
       }
-      note="塔: 3つの同じ重さと、3つの同じ層のバネ(せん断の形)。1次の固有周期 0.5 秒、減衰 5%(レイリー減衰を1次と2次に合わせる)。時刻歴はニューマーク法(平均加速度)、0.01 秒刻み。揺れの記録は、いくつかの周期の揺れを重ねて作った説明用のもの(実際の地震や設計用の揺れではない)。降伏の場面は、1次の形に置きかえた1質点(完全弾塑性、降伏の力は弾性の最大の力の 40%)。付加質量は下の2階に重さの半分ずつ、とした例。"
+      note="塔: 3つの同じ重さと、3つの同じ層のバネ(せん断の形)。1次の固有周期 0.5 秒、減衰 5%(レイリー減衰を1次と2次に合わせる)。時刻歴はニューマーク法(平均加速度)、0.01 秒刻み。揺れの記録は、いくつかの周期の揺れを重ねて作った説明用のもの(実際の地震や設計用の揺れではない)。降伏の場面は、1次の形に置きかえた1質点(完全弾塑性、降伏の力は弾性の最大の力の 60%。地面の揺れが終わった後も、入力 0 で静止するまで解き、そのときの変位を「残ったずれ」とする)。付加質量は下の2階に重さの半分ずつ、とした例。"
     />
   );
 }

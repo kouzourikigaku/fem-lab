@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { beamBC, deflAt, endMoments } from '../physics/support.ts';
+import { beamBC, deflAt, endMoments, simpleDistDefl } from '../physics/support.ts';
+
+/** 場面「荷重のかけ方」の分布: 一様 / 片側ほど大きい(右ほど大きい台形) */
+const TRAP_Q = (u: number) => 0.15 + 0.75 * u;
+const UNI = simpleDistDefl(() => 1);
+const TRAP = simpleDistDefl(TRAP_Q);
 import { ShowBase, arrow, placeArrow, ramp, setArrow, tube } from './kit.ts';
 import { C, fade, retag, tag } from './parts.ts';
 
@@ -151,9 +156,11 @@ export class StageBCShow extends ShowBase {
   }
 
   /** 梁を支え方 aL・aR(α)と荷重の大きさ p で置く。返り値はたわみの関数(絵) */
-  private pose(kL: EndKind | null, kR: EndKind | null, aL: number, aR: number, p: number, opt: { x0?: number; stretch?: number; slopes?: number } = {}) {
+  private pose(kL: EndKind | null, kR: EndKind | null, aL: number, aR: number, p: number, opt: { x0?: number; stretch?: number; slopes?: number; shape?: (u: number) => number } = {}) {
     const { mL, mR } = endMoments(aL, aR);
-    const v = (u: number) => p * S * deflAt(u, mL, mR);
+    // shape: 両端ピンの梁に分布荷重(合計 1)をかけたたわみ。無いときは真ん中の集中荷重
+    const sh = opt.shape;
+    const v = (u: number) => p * S * (sh ? sh(u) : deflAt(u, mL, mR));
     this.beam.update(v, opt.x0 ?? 0, opt.stretch ?? 0);
     this.sup[0].set(kL);
     this.sup[1].set(kR);
@@ -161,10 +168,11 @@ export class StageBCShow extends ShowBase {
     this.sup[1].group.position.x = -X0 + (opt.x0 ?? 0) + (opt.stretch ?? 0);
     // 真ん中の荷重
     const top = HB / 2 - v(0.5) + 0.02;
-    setArrow(this.load, opt.x0 ?? 0, top + 0.9 * Math.min(1, p), -0.9 * Math.min(1, p));
+    const xm = (opt.x0 ?? 0) + (opt.stretch ?? 0) / 2;
+    setArrow(this.load, xm, top + 0.9 * Math.min(1, p), -0.9 * Math.min(1, p));
     this.load.visible = p > 0.02;
     this.loadTag.visible = p > 0.3;
-    this.loadTag.position.set((opt.x0 ?? 0) + 0.55, top + 0.85, 0);
+    this.loadTag.position.set(xm + 0.55, top + 0.85, 0);
     // 端の傾き(回るか、回らないか)
     const sl = opt.slopes ?? 0;
     [0, 1].forEach((i) => {
@@ -255,7 +263,9 @@ export class StageBCShow extends ShowBase {
       });
       (this.beam.mesh.material as THREE.MeshStandardMaterial).opacity = 1;
       this.note.visible = heat > 0.5;
-      retag(this.note, free ? '片方をローラーに: 伸びて逃げ、力はこもらない' : '温度 +30℃: 支えが押し返し、圧縮の応力 約 74 N/mm²', free ? C.mark : C.red, 0.75);
+      // スマホは短く(全文は下のカードにある)
+      const hot = narrow ? '温度 +30℃ → 圧縮 約 74 N/mm²' : '温度 +30℃: 支えが押し返し、圧縮の応力 約 74 N/mm²';
+      retag(this.note, free ? (narrow ? '片方ローラー: 伸びて逃げる' : '片方をローラーに: 伸びて逃げ、力はこもらない') : hot, free ? C.mark : C.red, 0.75);
       this.note.position.set(0.4, 1.0, 0);
       this.info.phase = free ? 2 : 1;
       this.caption = free ? '本当に動ける所(可動の支承など)は、ローラーにして逃がす' : '止めすぎ: 両端の横を止めて温度で伸ばすと、逃げ場がなく力がこもる';
@@ -313,14 +323,15 @@ export class StageBCShow extends ShowBase {
   private tickLoad(t: number, narrow: boolean) {
     const phase = t < 7 ? 0 : t < 14 ? 1 : 2;
     const p = ramp(t, 1, 3);
-    this.pose('pin', 'roller', 0, 0, phase === 0 ? p : 0.6);
+    // 荷重の合計は 3 つとも同じ P。たわみは、その分布で解いた形(一様: 真ん中は集中荷重の 5/8)
+    this.pose('pin', 'roller', 0, 0, p, { shape: phase === 0 ? undefined : phase === 1 ? UNI : TRAP });
     if (phase > 0) {
       this.load.visible = this.loadTag.visible = false;
       this.dist.forEach((a, i) => {
         const u = 0.06 + (0.88 * i) / 8;
         const x = X0 + u * LB;
         // 1: 一様な分布、2: 水圧のように片側ほど大きい(深さに比例)
-        const w = phase === 1 ? 0.55 : 0.15 + 0.75 * u;
+        const w = 0.55 * (phase === 1 ? 1 : TRAP_Q(u) / 0.525);
         setArrow(a, x, HB / 2 + 0.05 + w, -w);
         a.visible = true;
       });
@@ -354,7 +365,8 @@ export class StageBCShow extends ShowBase {
       const tg = this.reactTag[i];
       tg.visible = show > 0.6;
       retag(tg, `反力 ${R.toFixed(2)} P`, C.react, 0.65);
-      tg.position.set(x + (i === 0 ? 0.75 : -0.75), -0.75, 0);
+      // 札は矢印の下(梁や支えの記号に重ならないように)
+      tg.position.set(x + (i === 0 ? 0.35 : -0.35), -HB / 2 - 1.0 * R - 0.6, 0);
     });
     this.info.phase = t < 7 ? 0 : t < 13 ? 1 : 2;
     this.caption =
@@ -373,7 +385,10 @@ export class StageBCShow extends ShowBase {
     const aL = alphaOf(L.left, L.a);
     const aR = alphaOf(L.right, L.a);
     const both = L.left !== 'roller' && L.right !== 'roller';
-    this.pose(L.left, L.right, aL, aR, unstable ? 0 : 1, { slopes: 1, stretch: L.temp && !both ? 0.18 : 0 });
+    // 温度で伸びるとき、横の動きを止めた端(ピン・固定)はその場に残り、ローラーの側が動く
+    const grow = L.temp && !both && !unstable ? 0.18 : 0;
+    const x0 = grow && L.left === 'roller' ? -grow : 0;
+    this.pose(L.left, L.right, aL, aR, unstable ? 0 : 1, { slopes: 1, stretch: grow, x0 });
     [0, 1].forEach((i) => {
       const a = this.push[i];
       // 場面2 と同じ: 支えが梁を押し返す力(梁の外から端へ)

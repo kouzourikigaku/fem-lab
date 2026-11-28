@@ -151,7 +151,7 @@ function Overlay({ scene, info }: { scene: number; info: StageBCShow['info'] }) 
     );
   }
   if (scene === 4) {
-    const T = ['1点にかける: そこに応力が集まる(細かく切るほど大きくなる)', '面に分布させてかける', '水圧: 深さに比例'];
+    const T = ['1点にかける: そこに応力が集まる(細かく切るほど大きくなる)', '面に分布させてかける(合計は同じ P。真ん中のたわみは集中荷重の 5/8)', '片側ほど大きい(水圧のように深さに比例): たわみの山は、わずかに重い側へ寄る'];
     return (
       <div className={box}>
         <div className={`${card} border-studio-600`}>
@@ -278,7 +278,15 @@ export default function StageBC() {
       onScene={go}
       canvasRef={canvasRef}
       capRef={capRef}
-      cond="弾性の梁、真ん中に集中荷重"
+      cond={
+        scene === 4 && info.phase === 1
+          ? '弾性の梁、両端ピン(単純支持)、全体に一様な分布荷重(合計 P)'
+          : scene === 4 && info.phase === 2
+            ? '弾性の梁、両端ピン(単純支持)、右ほど大きい分布荷重(合計 P)'
+            : scene === 1 && info.phase >= 1
+              ? '弾性の梁(鋼)、荷重なしで温度 +30℃'
+              : '弾性の梁、真ん中に集中荷重'
+      }
       overlay={<Overlay scene={scene} info={info} />}
       hint="たわみ・伸びは見やすく誇張しています(比は計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={

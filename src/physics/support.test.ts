@@ -24,3 +24,12 @@ test('回転ばね: 硬さで両端ピンと両端固定の間を動く', () => 
   assert.ok(beamBC(1e6, 1e6).mid < 0.2501);
   near(thermalStress(30), 73.8, 1e-9);
 });
+
+test('分布荷重のたわみ: 一様なら真ん中は 5/384、片側ほど大きいと山が重い側へ寄る', async () => {
+  const { simpleDistDefl } = await import('./support.ts');
+  const u = simpleDistDefl(() => 1);
+  assert.ok(Math.abs(u(0.5) - 5 / 384) < 1e-6);
+  assert.ok(Math.abs(u(0.25) - u(0.75)) < 1e-9);
+  const t = simpleDistDefl((x) => 0.15 + 0.75 * x);
+  assert.ok(t(0.75) > t(0.25));
+});

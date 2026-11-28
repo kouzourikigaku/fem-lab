@@ -262,15 +262,17 @@ export abstract class ShowBase {
     const hdr = hdrEl ? hdrEl.offsetHeight : 0;
     this.hdr += (hdr - this.hdr) * (this.hdr === 0 ? 1 : 1 - Math.exp(-dt * 4));
     const free = Math.max(0, this.hdr - 36);
-    const shift = free * 0.5;
+    // スマホ(縦長)は、下の帯(条件の表示・視点のボタン・進みのバー)の分も空けて、絵を上へ寄せる
+    const bot = this.aspect < 1.2 ? 56 : 0;
+    const shift = (free - bot) * 0.5;
     // PC で左に重ねたカードの幅の分だけ、絵を右へずらす(カードが 3D の大事な所を隠さないように)
     const occ = this.cardOccupancy(w);
     this.occ += (occ - this.occ) * (this.first2 ? 1 : 1 - Math.exp(-dt * 3));
     this.first2 = false;
     const sx = this.occ * 0.5;
-    if ((shift > 0.5 || sx > 0.5) && h) this.camera.setViewOffset(w, h, -sx, -shift, w, h);
+    if ((Math.abs(shift) > 0.5 || sx > 0.5) && h) this.camera.setViewOffset(w, h, -sx, -shift, w, h);
     else this.camera.clearViewOffset();
-    const fit = h ? 1 + (0.6 * free) / h : 1;
+    const fit = h ? 1 + (0.6 * (free + bot)) / h : 1;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const aspectFree = h ? Math.max(0.3, (w - this.occ * 0.85) / h) : this.aspect;
     // 縦長の画面(スマホ)は、横の余白を少し詰めて物を大きく映す(はみ出しそうな札は minLabels が内側へ寄せる)

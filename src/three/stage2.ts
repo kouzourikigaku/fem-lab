@@ -768,6 +768,8 @@ class StripStack {
 
 export class Stage2Show extends ShowBase {
   private df = new Defl();
+  /** ビーム(弾性の断面)のたわみ。弾性なので、降伏を超えても比例のまま */
+  private dfE = new Defl();
   private real = new RealH();
   private beam = new LineBeam();
   private fiberLine = new LineBeam();
@@ -1015,8 +1017,8 @@ export class Stage2Show extends ShowBase {
       const mat = m.material as THREE.MeshBasicMaterial;
       mat.color.copy(yl ? red : purple);
       mat.opacity = (yl ? 0.9 : 0.55) * show;
-      m.position.set(x, -this.df.at(x), 0);
-      m.rotation.set(0, 0, -Math.atan(this.df.slope(x)));
+      m.position.set(x, -this.dfE.at(x), 0);
+      m.rotation.set(0, 0, -Math.atan(this.dfE.slope(x)));
       m.scale.setScalar(1);
     });
     this.miniFib.forEach((f, i) => {
@@ -1035,8 +1037,10 @@ export class Stage2Show extends ShowBase {
   /** 全部の形を、たわみ df で置く */
   private pose(p: number, plastic = false) {
     this.df.set(p, plastic, 1);
+    this.dfE.set(p, false, 1);
     this.real.update(this.df);
-    this.beam.update(this.df);
+    // ビームはこの映像では弾性の断面。弾塑性で比べる場面でも、ビームの列だけは弾性のたわみ
+    this.beam.update(this.dfE);
     this.fiberLine.update(this.df);
     this.shell.update(this.df);
     this.solid.update(this.df);
@@ -1107,8 +1111,8 @@ export class Stage2Show extends ShowBase {
       const mat = m.material as THREE.MeshBasicMaterial;
       mat.color.copy(yl ? red : purple);
       mat.opacity = (yl ? 0.9 : 0.55) * pl;
-      m.position.set(x, -this.df.at(x), 0);
-      m.rotation.set(0, 0, -Math.atan(this.df.slope(x)));
+      m.position.set(x, -this.dfE.at(x), 0);
+      m.rotation.set(0, 0, -Math.atan(this.dfE.slope(x)));
       m.scale.setScalar(1);
     });
     this.md.update(ramp(t, 12, 14.5) * 0.65 * (p / 0.75), -HH - 0.35);
@@ -1405,7 +1409,7 @@ export class Stage2Show extends ShowBase {
     const lab = this.lab;
     const k = ['beam', 'fiber', 'shell', 'solid'].indexOf(lab.type);
     this.solo(k);
-    this.pose(lab.p, lab.type === 'fiber');
+    this.pose(lab.p, lab.type !== 'beam');
     this.sup.group.visible = true;
     if (lab.type === 'beam') this.md.update(0.65 * Math.min(1.2, lab.p), -HH - 0.35);
     if (lab.type === 'fiber') this.fiberSec.update(curvatureAt(lab.p), 1);

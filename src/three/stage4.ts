@@ -226,7 +226,7 @@ export class Stage4Show extends ShowBase {
 
   private lookBoth(narrow: boolean, az = 8, el = 10) {
     // スマホは左上のカードを避けて、柱を画面の下寄りに
-    if (narrow) this.look(0, 3.5, 3.6, 4.1, az, el);
+    if (narrow) this.look(0, 2.8, 3.6, 4.8, az, el);
     else this.look(-0.3, 2.9, 4.6, 3.2, az, el);
   }
 

@@ -93,7 +93,7 @@ export class Stage6Show extends ShowBase {
   private fMax = 0;
   private labKey = '';
   private labU: number[][] = [];
-  ep = epHistory(T1, 0.05, 0.4);
+  ep = epHistory(T1, 0.05, 0.6);
   modes = tower(T1);
   wet = tower(T1, [0.5, 0.5, 0]);
   info = { phase: -1, t: 0, k: 0, mode: 0 };
@@ -210,13 +210,20 @@ export class Stage6Show extends ShowBase {
 
   // 4 降伏まで(非線形の時刻歴)
   private tickYield(t: number, narrow: boolean) {
-    const k = Math.floor(ramp(t, 0.5, 15) * (this.ep.us.length - 1));
-    const top = this.ep.us[k] * SC;
+    // 0.5〜12 秒: 地面の揺れ / 12〜15 秒: 入力が終わった後の自由振動 / 15 秒〜: 静止
+    const ep = this.ep;
+    const k = t < 12 ? Math.floor(ramp(t, 0.5, 12) * (ep.nIn - 1)) : Math.floor(ep.nIn - 1 + ramp(t, 12, 15) * (ep.restAt - ep.nIn + 1));
+    const top = ep.us[k] * SC;
     const g = groundDisp(k * DT) * SC;
     this.tw.set(g, this.modes.phi[0].map((v) => v * top));
-    this.info.phase = t < 15 ? 0 : 1;
+    this.info.phase = t < 12 ? 0 : t < 15 ? 1 : 2;
     this.info.k = k;
-    this.caption = t < 15 ? '降伏するバネで揺らす。力が頭打ちになり、ループを描く' : '揺れが収まっても、傾きが残る。これは線形では出ない';
+    this.caption =
+      t < 12
+        ? '降伏するバネで揺らす。力が頭打ちになり、ループを描く'
+        : t < 15
+          ? '地面の揺れは終わった。残りの揺れが減衰で静まるまで追う'
+          : '静まっても、少しずれが残る(大きさと向きは揺れ方しだい)。線形なら 0 に戻る';
     this.lookT(narrow);
   }
 

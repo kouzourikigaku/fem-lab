@@ -52,3 +52,39 @@ export function beamBC(aL: number, aR: number) {
 
 /** 両端の横の動きを止めた梁を温度で ΔT 上げたときの、こもる応力(N/mm²)。鋼: E = 205000、線膨張係数 12×10⁻⁶ */
 export const thermalStress = (dT: number) => 205000 * 12e-6 * dT;
+
+/** 両端ピン(単純支持)の梁に、分布の形 q(x) で合計 1 の荷重をかけたときのたわみ(L = EI = 1、下向きを正)。
+ *  deflAt と同じ単位なので、真ん中の集中荷重(1/48)とそのまま比べられる */
+export function simpleDistDefl(q: (x: number) => number, n = 400) {
+  const h = 1 / n;
+  const xs = Array.from({ length: n + 1 }, (_, i) => i * h);
+  const qs = xs.map(q);
+  const tot = qs.reduce((s, v, i) => s + v * (i === 0 || i === n ? 0.5 : 1), 0) * h;
+  const w = qs.map((v) => v / tot);
+  // 左の反力 = ∫ w(s)(1 - s) ds
+  let rL = 0;
+  for (let i = 0; i <= n; i++) rL += w[i] * (1 - xs[i]) * (i === 0 || i === n ? 0.5 : 1) * h;
+  // 曲げ M(x) = rL x - ∫0^x w(s)(x - s) ds(台形則で積み上げ)
+  const M = new Array(n + 1).fill(0);
+  let F = 0; // ∫0^x w
+  let G = 0; // ∫0^x w s
+  for (let i = 1; i <= n; i++) {
+    F += 0.5 * (w[i - 1] + w[i]) * h;
+    G += 0.5 * (w[i - 1] * xs[i - 1] + w[i] * xs[i]) * h;
+    M[i] = rL * xs[i] - (xs[i] * F - G);
+  }
+  // v'' = -M(下向き正)を 2 回積分し、v(0) = v(1) = 0 に合わせる
+  const th = new Array(n + 1).fill(0);
+  const v = new Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    th[i] = th[i - 1] - 0.5 * (M[i - 1] + M[i]) * h;
+    v[i] = v[i - 1] + 0.5 * (th[i - 1] + th[i]) * h;
+  }
+  const c = v[n];
+  const out = v.map((y, i) => y - c * xs[i]);
+  return (x: number) => {
+    const t = Math.min(n, Math.max(0, x * n));
+    const i = Math.min(n - 1, Math.floor(t));
+    return out[i] + (out[i + 1] - out[i]) * (t - i);
+  };
+}

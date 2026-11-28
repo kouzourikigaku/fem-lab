@@ -31,7 +31,10 @@ test('応答スペクトル(SRSS)は、同じ揺れの時刻歴の最大に近�
 });
 
 test('降伏する1質点: 力は降伏の力を超えず、揺れの後に変位が残る', () => {
-  const r = epHistory(0.5, 0.05, 0.4);
+  const r = epHistory(0.5, 0.05, 0.6);
   assert.ok(Math.max(...r.fs.map(Math.abs)) <= r.fy * 1.0001);
+  // 入力の後、静止するまで解いている(力も速さもほぼ 0)
+  assert.ok(r.us.length - 1 > r.nIn);
+  assert.ok(Math.abs(r.fs[r.fs.length - 1]) < 1e-3 * r.fy);
   assert.ok(Math.abs(r.residual) > 0.05 * sdofMax(0.5, 0.05));
 });

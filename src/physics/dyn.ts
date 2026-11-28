@@ -201,7 +201,9 @@ export function srssTop(T1: number, h = 0.05, extra: number[] = [0, 0, 0]) {
   return { modal, srss: Math.sqrt(modal.reduce((s, x) => s + x * x, 0)), tw };
 }
 
-/** 降伏する1質点(完全弾塑性)。fy は弾性の最大の力に対する比。変位と力の履歴 */
+/** 降伏する1質点(完全弾塑性)。fy は弾性の最大の力に対する比。変位と力の履歴。
+ *  地面の揺れ(nIn 個)が終わったあとも、入力ゼロで自由振動を追い、
+ *  速度とバネの力が十分小さくなって静止したときの変位を residual(残った変位)とする */
 export function epHistory(T: number, h: number, fyRatio: number) {
   const w = (2 * Math.PI) / T;
   const k = w * w;
@@ -209,14 +211,20 @@ export function epHistory(T: number, h: number, fyRatio: number) {
   const fy = fyRatio * k * sdofMax(T, h);
   const dt = DT / 4;
   const ag = GROUND_ACC;
+  const nIn = ag.length;
   const us: number[] = [0];
   const fs: number[] = [0];
   let u = 0;
   let v = 0;
   let f = 0;
   let up = 0; // 塑性の伸び
-  for (let i = 1; i < ag.length * 4; i++) {
-    const g = ag[Math.min(ag.length - 1, Math.floor(i / 4))];
+  const vTol = 1e-4 * w * fy / k; // 静止とみなす速さ
+  const fTol = 1e-3 * fy; // 静止とみなすバネの力
+  const iMax = (nIn + Math.round(40 / DT)) * 4; // 入力後 最大 40 秒
+  let i = 1;
+  for (; i < iMax; i++) {
+    const n = Math.floor(i / 4);
+    const g = n < nIn ? ag[n] : 0;
     // 中心差分に近い陽解法(小さな刻み)
     const acc = -g - c * v - f;
     v += acc * dt;
@@ -233,7 +241,8 @@ export function epHistory(T: number, h: number, fyRatio: number) {
     if (i % 4 === 0) {
       us.push(u);
       fs.push(f);
+      if (n >= nIn && Math.abs(v) < vTol && Math.abs(f) < fTol) break;
     }
   }
-  return { us, fs, fy, residual: us[us.length - 1] };
+  return { us, fs, fy, nIn, residual: us[us.length - 1], restAt: us.length - 1 };
 }
