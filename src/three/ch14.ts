@@ -108,7 +108,7 @@ export class Ch14Show extends ShowBase {
     fade(this.local, ax);
     const [a, bt] = this.tags;
     a.visible = t > 3;
-    retag(a, '真ん中が下がる曲げ: 上の面は圧縮(青)、下の面は引張(橙)', '#1f2a44', 0.4);
+    retag(a, '上の面: 圧縮(青) / 下の面: 引張(橙)', '#1f2a44', 0.4);
     a.position.set(0, 1.55, 0);
     bt.visible = ax > 0.6;
     retag(bt, '要素の向きの座標と、全体の座標で、同じ応力の数字が違う', C.mark, 0.38);
