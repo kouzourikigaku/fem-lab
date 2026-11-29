@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ReactNode } from 'react';
-import { amp, baseMoment, sideStiffness } from '../physics/geom.ts';
+import { amp, baseMoment } from '../physics/geom.ts';
 import { Stage4Show } from '../three/stage4.ts';
-import type { Lab4 } from '../three/stage4.ts';
-import { Card, LabSlider, Steps, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Steps, openDerivation } from '../ui/Story.tsx';
 import { MiniPlot } from './Stage3.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
@@ -235,87 +233,7 @@ function More() {
   );
 }
 
-export default function Stage4() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab4>({ p: 0.5, h: 1 });
-  const [info, setInfo] = useState<Stage4Show['info']>({ phase: -1, p: 0, it: [], n: 0, amp: 1, stiff: 1 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const s = new Stage4Show(c);
-      return s;
-    },
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) => (o.phase === i.phase && o.n === i.n && Math.abs(o.p - i.p) < 0.01 ? o : { ...i, it: [...i.it] }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const change = (p: Partial<Lab4>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  const a = amp(lab.p);
-  return (
-    <StoryShell
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="片持ちの柱の弾性の厳密な式。降伏は入れていない"
-      overlay={<Overlay scene={scene} info={info} />}
-      hint="ずれは見やすく誇張しています(倍率と曲げは計算値。大きなずれは縮めて描いています)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {SIDE[scene]}
-          {scene <= 5 && <More />}
-          {scene <= 5 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
-              <Chip color="#1f2a44" text="外力(押す力・横の力)" />
-              <Chip color="#ea580c" text="根元を回す力" />
-              <Chip color="#6d28d9" text="ずれ・腕の長さ" />
-            </div>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <LabSlider label="上から押す力" hint="座屈の力(Pcr)に対する割合" value={lab.p} min={0} max={0.95} step={0.01} show={`${Math.round(lab.p * 100)}%`} color="#1f2a44" onChange={(v) => change({ p: v })} />
-            <LabSlider label="横の力" hint="大きさの比(1 が既定)" value={lab.h} min={0.2} max={1.5} step={0.05} show={`${lab.h.toFixed(2)}`} color="#1f2a44" onChange={(v) => change({ h: v })} />
-          </Card>
-          <Card title="微小変位(左)と大変形(右)">
-            <dl className="space-y-2 text-sm">
-              <Row k="右のずれ(左を 1)" v={`${a.toFixed(2)} 倍`} big />
-              <Row k="右の根元の曲げ(左を 1)" v={`${baseMoment(lab.p).toFixed(2)} 倍`} />
-              <Row k="右の横の硬さ(押さないときを 100%)" v={`${Math.round(sideStiffness(lab.p) * 100)}%`} />
-            </dl>
-            <p className={`mt-2 text-sm font-bold ${a > 3 ? 'text-yield' : ''}`}>
-              {lab.p < 0.1 ? '押す力が小さいので、2つの答えはほとんど同じです。' : a > 3 ? '座屈の力に近く、微小変位の答えは大きく外れます。' : '押す力の分だけ、微小変位の答えよりずれも曲げも大きくなっています。'}
-            </p>
-            <p className="mt-2 text-xs text-ink-dim">比は横の力によりません(弾性なので、横の力が2倍ならどちらの答えも2倍)。</p>
-          </Card>
-        </div>
-      }
-      note="柱は根元固定・上は自由(片持ち)、曲げの硬さは一定の弾性。上に横の力 H と押す力 P。ずれの倍率は f = 3(tan kL − kL)/(kL)³(kL = (π/2)√(P/Pcr))、根元の曲げは HL + PΔ、座屈の力は Pcr = π²EI/(4L²)。繰り返しの場面の数字は考え方を示す近似(Δn+1 = Δ0 + (P/Pcr)Δn)。"
-    />
-  );
-}
 
-function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt>{k}</dt>
-      <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
-    </div>
-  );
-}
 
 function Chip({ color, text }: { color: string; text: string }) {
   return (
@@ -341,6 +259,7 @@ export const SEG4: Segment<Info4> = {
   side: (at) => (
     <>
       {SIDE[at]}
+      {at <= 5 && <More />}
       {at <= 5 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
           <Chip color="#1f2a44" text="外力(押す力・横の力)" />

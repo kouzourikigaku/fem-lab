@@ -1,12 +1,11 @@
 import { useMemo, useState, type RefObject } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ShowBase } from '../three/kit.ts';
-import { SeriesMap } from '../ui/Series.tsx';
 import type { ReactNode } from 'react';
 import { meshPlate, solvePlate } from '../physics/plate2d.ts';
 import { EC, Stage1Show } from '../three/stage1.ts';
 import type { Lab1 } from '../three/stage1.ts';
-import { Card, DeriveLink, LabSlider, Steps, StoryShell, openFormulas, useShow, openDerivation } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabSlider, Steps, openFormulas, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex } from '../ui/Tex.tsx';
 
@@ -809,7 +808,6 @@ const SIDE: Record<number, ReactNode> = {
       note="棒の応力は1つ(引く向き)だけ。板は3つあるので、力がどちらへ曲がって流れるかまで分かります。"
     />
   ),
-  8: <SeriesMap on={1} />,
   11: (
     <Steps
       title="④ 解く"
@@ -822,108 +820,6 @@ const SIDE: Record<number, ReactNode> = {
   ),
 };
 
-export default function Stage1() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab1>({ m: 8, d: 0.2, load: 1 });
-  const [ov, setOv] = useState({ phase: -1, peak: 0, elems: 0, nodes: 0, dof: 0, load: 1, iter: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const sh = new Stage1Show(c);
-      sh.map = MAIN;
-      return sh;
-    },
-    (sh) => {
-      const i = sh.info;
-      setOv((o) =>
-        o.phase === i.phase && Math.abs(o.peak - i.peak) < 0.005 && o.elems === i.elems && o.nodes === i.nodes && o.dof === i.dof && Math.abs(o.load - i.load) < 0.05 && o.iter === i.iter
-          ? o
-          : { ...i, load: Math.round(i.load * 10) / 10 },
-      );
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(MAIN.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const change = (p: Partial<Lab1>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  // 実験室の値(同じ計算を画面の数字のためにもう一度。細かい解は答え合わせ用)
-  const res = useMemo(() => {
-    const me = meshPlate(lab.m, lab.d);
-    const r = solvePlate(me);
-    return { peak: r.peak, elems: me.nElems * 4, dof: r.dof };
-  }, [lab.m, lab.d]);
-  const fine = useMemo(() => solvePlate(meshPlate(24, lab.d)).peak, [lab.d]);
-  const inner = MAIN[scene];
-  const SIG = 100; // 実験室の「平均の応力」の最大(N/mm²)
-  const sig = lab.load * SIG;
-
-  return (
-    <StoryShell
-      film={1}
-      scene={scene}
-      total={MAIN.length}
-      text={ALL_SCENES[inner]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="弾性・小さな変形(線形静的)"
-      overlay={<Overlay scene={inner} {...ov} />}
-      hint="変形は見やすく誇張しています(色と倍率は計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {inner !== 9 && inner !== 8 && <FlowMap on={stepsOf(inner, ov.phase)} compact />}
-          {SIDE[inner]}
-          {inner === 6 && (
-            <button onClick={() => openFormulas('仕組みをくわしく')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-              ▶ 補足: 仕組みをくわしく
-              <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">バネの表 → 全体の表 K → 支えて解く</span>
-            </button>
-          )}
-          {inner <= 8 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
-              <Chip color="#1f2a44" text="外力(引く力)" />
-              {inner === 2 && <Chip color="#0284c7" text="戻す力" />}
-              <Chip color="#ea580c" text="引張の応力(濃いほど大きい)" />
-              <Chip color="#6d28d9" text="要素・節点・寸法" />
-            </div>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <LabSlider label="要素の細かさ" term="element" hint="穴のまわりの分け方の細かさ" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: v })} />
-            <LabSlider label="穴の大きさ" hint="穴の直径 ÷ 板の幅" value={lab.d} min={0.1} max={0.5} step={0.05} show={lab.d.toFixed(2)} color="#6d28d9" onChange={(v) => change({ d: v })} />
-            <LabSlider label="引く力" hint="平均の応力(力 ÷ 板の幅全体の断面積)" value={lab.load} min={0.1} max={1} step={0.05} show={`${Math.round(sig)} N/mm²`} color="#1f2a44" onChange={(v) => change({ load: v })} />
-          </Card>
-          <Card title="FEM の答え">
-            <dl className="space-y-2 text-sm">
-              <Row k="要素の数" v={`${res.elems.toLocaleString()} 個`} />
-              <Row k="未知数(節点 × 2)" v={`${res.dof.toLocaleString()} 個`} note="対称を使って 4分の1 を解いた数" />
-              <Row k="穴の縁の応力" v={`${Math.round(res.peak * sig)} N/mm²`} big />
-              <Row k="平均に対する倍率" v={`${res.peak.toFixed(2)} 倍`} />
-              <Row k="とても細かい分割の倍率" v={`${fine.toFixed(2)} 倍`} note="要素の細かさ 24 で解いた答え合わせ用の値" />
-            </dl>
-            <p className="mt-2 text-sm font-bold" style={{ color: Math.abs(res.peak - fine) / fine > 0.03 ? '#e11d48' : '#16a34a' }}>
-              {Math.abs(res.peak - fine) / fine > 0.03
-                ? `粗い分割です。穴の縁を ${Math.round((1 - res.peak / fine) * 100)}% 小さく見積もっています。`
-                : '細かい分割の答えとの差は 3% 以内です。'}
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。
-            </p>
-          </Card>
-        </div>
-      }
-      note="板: 幅 W・長さ 2.5W の鋼板の中央に円孔。平面応力、E = 205,000 N/mm²、ν = 0.3。4節点の四角形要素(2×2 の積分点)で、節点の応力はまわりの要素の積分点の値を外挿して平均。上下・左右の対称を使って 4分の1 を解き、映して全体を描いています。倍率は板の幅全体で割った平均の応力に対する値で、穴の直径 0.2W では、とても細かい分割で 3.17〜3.18 倍(幅の限られた板の近似式 Roark では 3.13 倍。無限に広い板の理論値は 3 倍)。棒の例: 3つの要素の硬さを 3 : 2 : 1(単位 k₀)、先端を P で引く。変位は P/k₀ を単位にした値。"
-    />
-  );
-}
 
 function Row({ k, v, note, big }: { k: string; v: string; note?: string; big?: boolean }) {
   return (

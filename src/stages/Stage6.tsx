@@ -4,7 +4,7 @@ import type { ShowBase } from '../three/kit.ts';
 import { DT, sdofMax, spectrum, srssTop, tower, towerHistory, epHistory } from '../physics/dyn.ts';
 import { Stage6Show } from '../three/stage6.ts';
 import type { Lab6 } from '../three/stage6.ts';
-import { Card, LabSlider, Steps, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 const SCENES: SceneText[] = [
@@ -201,71 +201,6 @@ function More() {
   );
 }
 
-export default function Stage6() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab6>({ T: 0.5, h: 0.05 });
-  const [info, setInfo] = useState<Stage6Show['info']>({ phase: -1, t: 0, k: 0, mode: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const s = new Stage6Show(c);
-      return s;
-    },
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) => (o.phase === i.phase && o.mode === i.mode && Math.abs(o.k - i.k) < 8 ? o : { ...i }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const change = (p: Partial<Lab6>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  const spec = useMemo(() => spectrum(TS, lab.h), [lab.h]);
-  const sd = useMemo(() => sdofMax(lab.T, lab.h), [lab.T, lab.h]);
-  const mx = Math.max(...spec.map((s) => s.sd));
-  return (
-    <StoryShell
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="3階の塔(せん断型)と、説明用に作った揺れの記録"
-      overlay={<Overlay scene={scene} info={info} />}
-      hint="揺れは見やすく誇張しています(周期・形・応答は計算値)。揺れの記録は説明用に作ったもので、実際の地震ではありません・なぞると回転・2本指で移動と拡大縮小"
-      side={
-        <>
-          {scene === 1 && <Steps title="固有値解析" steps={[['式', String.raw`(K-\omega^2M)\,\phi=0`, 'd5'], ['周期', String.raw`T=\dfrac{2\pi}{\omega}`]]} note="K は硬さ、M は重さ(質量)、φ は振動の形。" />}
-          {scene === 3 && <Steps title="時刻歴応答" steps={[['式', String.raw`M\ddot u+C\dot u+Ku=-M\,\ddot u_g`, 'd6']]} note="u は地面に対するずれ、üg は地面の加速度、C は減衰。0.01 秒ずつ解く。" />}
-          {scene <= 5 && <More />}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <LabSlider label="固有周期" value={lab.T} min={0.1} max={2} step={0.02} show={`${lab.T.toFixed(2)} 秒`} color="#6d28d9" onChange={(v) => change({ T: v })} />
-            <LabSlider label="減衰" hint="揺れが収まる速さ。鋼の構造物で 2〜5% ほど" value={lab.h} min={0.02} max={0.1} step={0.01} show={`${Math.round(lab.h * 100)}%`} color="#6d28d9" onChange={(v) => change({ h: v })} />
-          </Card>
-          <Card title="この揺れの記録に対する最大の揺れ">
-            <Plot2 x0={0} x1={2} y0={0} y1={mx * 1.15} xl="周期(秒)" yl="最大の揺れ" lines={[{ pts: spec.map((s) => [s.T, s.sd]), color: '#1f2a44' }]} dot={[lab.T, sd]} />
-            <p className="mt-1 text-sm">
-              最大の揺れ(相対変位): <span className="num text-lg font-bold">{sd.toFixed(4)}</span>
-            </p>
-            <p className="mt-1 text-xs text-ink-dim">曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。</p>
-            <p className="mt-1 text-xs text-ink-dim">グラフと数値は重さ1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
-          </Card>
-        </div>
-      }
-      note="塔: 3つの同じ重さと、3つの同じ層のバネ(せん断の形)。1次の固有周期 0.5 秒、減衰 5%(レイリー減衰を1次と2次に合わせる)。時刻歴はニューマーク法(平均加速度)、0.01 秒刻み。揺れの記録は、いくつかの周期の揺れを重ねて作った説明用のもの(実際の地震や設計用の揺れではない)。降伏の場面は、1次の形に置きかえた1質点(完全弾塑性、降伏の力は弾性の最大の力の 60%。地面の揺れが終わった後も、入力 0 で静止するまで解き、そのときの変位を「残ったずれ」とする)。付加質量は下の2階に重さの半分ずつ、とした例。"
-    />
-  );
-}
 
 /** 旧映像7 の実験室(章の映像で使う) */
 function Lab7View({ show }: { show: RefObject<ShowBase | null> }) {
@@ -308,6 +243,7 @@ export const SEG7: Segment<Info7> = {
   side: (at) => (
     <>
       {at === 1 && <Steps title="固有値解析" steps={[['式', String.raw`(K-\omega^2M)\,\phi=0`, 'd5'], ['周期', String.raw`T=\dfrac{2\pi}{\omega}`]]} note="K は硬さ、M は質量、φ は振動の形。" />}
+      {at <= 5 && <More />}
       {at === 3 && <Steps title="時刻歴応答" steps={[['式', String.raw`M\ddot u+C\dot u+Ku=-M\,\ddot u_g`, 'd6']]} note="u は地面に対するずれ、üg は地面の加速度、C は減衰。0.01 秒ずつ解く。" />}
     </>
   ),

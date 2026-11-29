@@ -4,7 +4,7 @@ import type { ShowBase } from '../three/kit.ts';
 import { cornerPeak, holePeak } from '../physics/check.ts';
 import { Stage7Show } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
-import { Card, LabSlider, Steps, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /** 中の場面。2「支え方」は4章「境界条件」へ移したので、映像では MAIN だけを見せる */
@@ -196,86 +196,6 @@ function More() {
   );
 }
 
-export default function Stage7() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab7>({ m: 8, which: 'hole' });
-  const [info, setInfo] = useState<Stage7Show['info']>({ phase: -1, m: 0, step: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => new Stage7Show(c),
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) => (o.phase === i.phase && o.m === i.m ? o : { ...i }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const inner = MAIN[scene];
-  const change = (p: Partial<Lab7>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  // 穴の縁の値(本物の FEM)。細かさの並びごとに一度だけ解く
-  const hole = useMemo<[number, number][]>(() => SEQ.map((m) => [m, holePeak(m)]), []);
-  const labHole = useMemo(() => holePeak(lab.m), [lab.m]);
-  return (
-    <StoryShell
-      film={9}
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="穴の縁は FEM の値。内側の角と点の荷重は理論の増え方の模式図"
-      overlay={<Overlay scene={inner} info={info} hole={hole} />}
-      hint="穴の板の色と値は計算値。内側の角と点の荷重の柱の高さは、理論の増え方に合わせた模式図。梁のたわみは誇張・なぞると回転・2本指で移動と拡大縮小"
-      side={
-        <>
-          {inner === 0 && <Steps title="収束の確かめ方" steps={[['手順', String.raw`\ell \to \tfrac{\ell}{2} \to \tfrac{\ell}{4}`], ['判断', String.raw`\text{値の変化が数\%以内}`]]} note="ℓ は要素の大きさ。細かさを2〜3通り変えて、値がほとんど変わらなければ落ち着いた、とみる。" />}
-          {inner === 1 && <Steps title="内側の角の応力" steps={[['角からの距離 r', String.raw`\sigma \propto r^{-0.46}`]]} note="270° の角(弾性の理論)。r → 0 で無限大。要素が小さいほど角に近い所を読むので、値が増え続ける。" />}
-          {inner === 2 && <Steps title="梁の式" steps={[['両端ピン', String.raw`\delta=\dfrac{PL^3}{48EI}`], ['両端固定', String.raw`\delta=\dfrac{PL^3}{192EI}`]]} note="真ん中に集中荷重 P、長さ L。" />}
-          {inner === 4 && <Steps title="手計算の例" steps={[['反力', String.raw`R_1+R_2=P`], ['曲げ', String.raw`M=\dfrac{PL}{4}`], ['応力', String.raw`\sigma=\dfrac{M}{Z}`]]} note="両端ピンの梁の真ん中に集中荷重。Z は断面係数。" />}
-          {inner <= 4 && <More />}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <div className="mb-2 flex gap-2">
-              {(['hole', 'corner'] as const).map((w) => (
-                <button key={w} onClick={() => change({ which: w })} className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${lab.which === w ? 'border-gold bg-gold/15 text-ink' : 'border-studio-600 text-ink-dim'}`}>
-                  {w === 'hole' ? '穴の縁' : '内側の角'}
-                </button>
-              ))}
-            </div>
-            <LabSlider label="要素の細かさ" hint="板の幅の半分を何個に分けるか" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: Math.round(v) })} />
-          </Card>
-          <Card title="細かさと最大の値">
-            <Conv
-              lines={[
-                { pts: hole, color: '#1f2a44', label: '穴の縁' },
-                { pts: SEQ.map((m) => [m, cornerPeak(m)]), color: '#e11d48', label: '内側の角' },
-              ]}
-              y1={3.6}
-            />
-            <p className="mt-1 text-sm">
-              穴の縁: <span className="num text-lg font-bold">{labHole.toFixed(2)}</span> 倍(平均の応力に対して)
-            </p>
-            <p className="text-sm">
-              内側の角: <span className="num text-lg font-bold text-yield">{cornerPeak(lab.m).toFixed(2)}</span>(細かさ 2 を 1 とした比)
-            </p>
-            <p className="mt-1 text-xs text-ink-dim">穴の縁は 3.2 ほどで止まる。内側の角は、細かくするほど上がり続ける。</p>
-          </Card>
-        </div>
-      }
-      note="穴の板: 2章と同じ平面応力の4節点要素で解いた値(穴の直径は幅の 0.2、4分の1 を対称で解く)。内側の角: 270° の角の近くの応力は 距離^(−0.456)(ウィリアムズの解)で大きくなるので、要素の大きさで読む最大値も同じ割合で増える、とした模式図(FEM で解いた値ではない)。梁: 真ん中の集中荷重、たわみと曲げは梁の式の厳密な値の比。"
-    />
-  );
-}
 
 const HOLE: [number, number][] = SEQ.map((m) => [m, holePeak(m)]);
 
@@ -336,6 +256,7 @@ export const SEG9: Segment<Info9> = {
         {inner === 0 && <Steps title="収束の確かめ方" steps={[['手順', String.raw`\ell \to \tfrac{\ell}{2} \to \tfrac{\ell}{4}`], ['判断', String.raw`\text{値の変化が数\%以内}`]]} note="ℓ は要素の大きさ。細かさを2〜3通り変えて、値がほとんど変わらなければ落ち着いた、とみる。" />}
         {inner === 1 && <Steps title="内側の角の応力" steps={[['角からの距離 r', String.raw`\sigma \propto r^{-0.46}`]]} note="270° の角(弾性の理論)。r → 0 で無限大。要素が小さいほど角に近い所を読むので、値が増え続ける。" />}
         {inner === 4 && <Steps title="手計算の例" steps={[['反力', String.raw`R_1+R_2=P`], ['曲げ', String.raw`M=\dfrac{PL}{4}`], ['応力', String.raw`\sigma=\dfrac{M}{Z}`]]} note="両端ピンの梁の真ん中に集中荷重。Z は断面係数。" />}
+        {inner <= 4 && <More />}
       </>
     );
   },

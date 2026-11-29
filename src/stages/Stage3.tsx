@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useMemo, useState, type RefObject } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ShowBase } from '../three/kit.ts';
@@ -7,7 +6,7 @@ import { SHAPE, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
 import { PAR_FIRST, PAR_ULT, beamCurve, beamDefl, newton } from '../physics/plastic.ts';
 import { NT_STEPS, Stage3Show } from '../three/stage3.ts';
 import type { Lab3 } from '../three/stage3.ts';
-import { Card, LabSlider, Steps, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 const SCENES: SceneText[] = [
@@ -389,134 +388,6 @@ function More() {
   );
 }
 
-export default function Stage3() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab3>({ p: 0.8, plastic: true });
-  const [info, setInfo] = useState<Stage3Show['info']>({ phase: -1, p: 0, d: 0, plastic: false, P: 0, u: 0, e: 0, s: 0, back: 0, ntFrac: 0, colLoad: 0, lin: 0, hinge: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const s = new Stage3Show(c);
-      s.prelude = prelude(3);
-      return s;
-    },
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) =>
-        o.phase === i.phase &&
-        Math.abs(o.p - i.p) < 0.004 &&
-        Math.abs(o.d - i.d) < 0.01 &&
-        Math.abs(o.P - i.P) < 0.01 &&
-        Math.abs(o.e - i.e) < 0.01 &&
-        Math.abs(o.back - i.back) < 0.01 &&
-        Math.abs(o.ntFrac - i.ntFrac) < 0.01 &&
-        Math.abs(o.lin - i.lin) < 0.01 &&
-        Math.abs(o.hinge - i.hinge) < 0.01 &&
-        o.plastic === i.plastic
-          ? o
-          : { ...i },
-      );
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const change = (p: Partial<Lab3>) => {
-    const next = { ...lab, ...p };
-    if (next.plastic) next.p = Math.min(next.p, 1.116);
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  const res = useMemo(() => {
-    const k = lab.plastic ? curvatureOf(lab.p) : lab.p;
-    const fs = fibers(24, 8, 120);
-    let a = 0;
-    let y = 0;
-    for (const f of fs) {
-      a += f.a;
-      if (Math.abs(fiberStress(k, f.y)) >= 0.999) y += f.a;
-    }
-    return { outer: lab.plastic ? Math.min(lab.p, 1) : lab.p, yieldShare: lab.plastic ? y / a : 0, d: beamDefl(lab.p, lab.plastic) };
-  }, [lab]);
-
-  return (
-    <StoryShell
-      film={3}
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="完全弾塑性の鋼・残留応力なし。局部座屈と破断は入れていない"
-      overlay={<Overlay scene={scene} info={info} />}
-      hint="たわみ・伸びは見やすく誇張しています(色とグラフは計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {SIDE[scene]}
-          {scene <= 5 && <More />}
-          {scene <= 5 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
-              <Chip color="#1f2a44" text="外力(押す・引く力)" />
-              <Chip color="#0284c7" text="圧縮" />
-              <Chip color="#ea580c" text="引張" />
-              <Chip color="#e11d48" text="降伏・限界" />
-            </div>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <div className="grid grid-cols-2 gap-1.5">
-              {([false, true] as const).map((v) => (
-                <button
-                  key={String(v)}
-                  onClick={() => change({ plastic: v })}
-                  aria-pressed={lab.plastic === v}
-                  className={`rounded-lg border px-2 py-2 text-sm font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-                >
-                  {v ? '弾塑性の解析' : '線形の解析'}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <LabSlider
-                label="荷重"
-                hint="真ん中の曲げモーメント。初めて降伏する値(My)を 100%"
-                value={lab.p}
-                min={0.1}
-                max={lab.plastic ? 1.116 : 1.5}
-                step={0.002}
-                show={`${Math.round(lab.p * 100)}%`}
-                color="#1f2a44"
-                onChange={(v) => change({ p: v })}
-              />
-            </div>
-          </Card>
-          <Card title={lab.plastic ? '弾塑性の答え' : '線形の答え'}>
-            <dl className="space-y-2 text-sm">
-              <Row k="いちばん外の応力(降伏 = 100%)" v={`${Math.round(res.outer * 100)}%`} big />
-              <Row k="断面のうち降伏した割合" v={lab.plastic ? `${Math.round(res.yieldShare * 100)}%` : '—(線形は降伏を知らない)'} />
-              <Row k="真ん中のたわみ(線形に対して)" v={`${(res.d / lab.p).toFixed(2)} 倍`} />
-            </dl>
-            <p className={`mt-2 text-sm font-bold ${lab.p > 1 ? 'text-yield' : ''}`}>
-              {lab.p <= 1
-                ? 'まだ降伏していません。線形と弾塑性は同じ答えです。'
-                : lab.plastic
-                  ? lab.p > 1.1
-                    ? '断面のほとんどが降伏し、たわみが急に増えています。耐力(約 1.12 倍)の直前です。'
-                    : '外側から降伏が広がっています。それでも、まだ荷重を増やせます。'
-                  : '線形の答えは降伏の応力を超えています。実際の鋼では起きない値です。'}
-            </p>
-          </Card>
-        </div>
-      }
-      note={`梁: 溶接 H形鋼 H-600×300×12×20、長さ 6 m、両端支持で真ん中に集中荷重、強軸の曲げ。鋼は完全弾塑性(降伏の後は力が増えない。ひずみ硬化なし)、断面は平らなまま(ファイバーの計算)。耐力は全塑性モーメント Mp = ${SHAPE.toFixed(2)} My。並んだバネは、真ん中の硬さ 2k・両側 k、どれも限界の力 Fy。柱の座屈の形は模式図(座屈の大きさは8章で計算)。`}
-    />
-  );
-}
 
 function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
   return (
@@ -617,6 +488,7 @@ export const SEG3: Segment<Info3> = {
   side: (at) => (
     <>
       {SIDE[at]}
+      {at <= 5 && <More />}
       {at <= 5 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
           <Chip color="#1f2a44" text="外力(押す・引く力)" />

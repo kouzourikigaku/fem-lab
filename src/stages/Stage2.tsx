@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useState, type RefObject } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ShowBase } from '../three/kit.ts';
@@ -7,7 +6,7 @@ import { SHAPE, counts, deflection, fiberStress, fibers, curvatureOf } from '../
 import type { ElemType } from '../physics/hbeam.ts';
 import { Stage2Show, TYPE_NAME } from '../three/stage2.ts';
 import type { Lab2 } from '../three/stage2.ts';
-import { Card, LabSlider, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /** 中の場面(Stage2Show の番号)。映像では MAIN の順に見せる */
@@ -374,130 +373,6 @@ function More() {
   );
 }
 
-export default function Stage2() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<Lab2>({ type: 'fiber', p: 0.7, size: 50 });
-  const [layers, setLayers] = useState(2);
-  const [ov, setOv] = useState({ phase: -1, k: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const s = new Stage2Show(c);
-      s.prelude = prelude(5);
-      return s;
-    },
-    (sh) => {
-      const i = sh.info;
-      setOv((o) => (o.phase === i.phase && Math.abs(o.k - i.k) < 0.02 ? o : { phase: i.phase, k: i.k }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const inner = MAIN[scene];
-  const change = (p: Partial<Lab2>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  const cnt = counts(lab.type, lab.size, layers);
-  const k = curvatureOf(lab.p);
-  const yieldShare = (() => {
-    const fs = fibers(24, 8, 120);
-    let a = 0;
-    let y = 0;
-    for (const f of fs) {
-      a += f.a;
-      if (Math.abs(fiberStress(k, f.y)) >= 0.999) y += f.a;
-    }
-    return y / a;
-  })();
-  const dPl = deflection(lab.p, true)[60];
-  const dEl = lab.p;
-
-  return (
-    <StoryShell
-      film={5}
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond="たわみと板厚は誇張。板の波打ちは模式図"
-      overlay={<Overlay scene={inner} {...ov} />}
-      hint="たわみは見やすく誇張、ビーム・ファイバーの断面の図は板厚を誇張、局部座屈の波とピンのまわりの色は模式図・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {SIDE[inner]}
-          {inner >= 1 && inner <= 7 && <More />}
-          {inner <= 7 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
-              <Chip color="#1f2a44" text="外力・線の要素" />
-              <Chip color="#6d28d9" text="節点・未知数・注目" />
-              {(inner === 1 || inner === 8) && <Chip color="#ea580c" text="曲げモーメント図" />}
-              {inner === 3 && <Chip color="#0284c7" text="圧縮" />}
-              {inner === 3 && <Chip color="#ea580c" text="引張" />}
-              {inner === 3 && <Chip color="#e11d48" text="降伏" />}
-            </div>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="要素と荷重">
-            <div className="grid grid-cols-4 gap-1.5">
-              {TYPES.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => change({ type: t })}
-                  aria-pressed={lab.type === t}
-                  className={`rounded-lg border px-1 py-2 text-sm font-bold ${lab.type === t ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-                >
-                  {TYPE_NAME[t]}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <LabSlider
-                label="真ん中の曲げモーメント"
-                hint="降伏モーメント My(いちばん外の繊維が降伏する値)に対する割合"
-                value={lab.p}
-                min={0.1}
-                max={1.11}
-                step={0.01}
-                show={`${Math.round(lab.p * 100)}%`}
-                color="#1f2a44"
-                onChange={(v) => change({ p: v })}
-              />
-              {(lab.type === 'shell' || lab.type === 'solid') && (
-                <LabSlider label="要素の大きさ" hint="小さいほど細かい(絵は粗く描いています)" value={lab.size} min={25} max={100} step={25} show={`${lab.size} mm`} color="#6d28d9" onChange={(v) => change({ size: v })} />
-              )}
-              {lab.type === 'solid' && <LabSlider label="板厚の方向の層" value={layers} min={1} max={4} step={1} show={`${layers} 層`} color="#6d28d9" onChange={setLayers} />}
-            </div>
-          </Card>
-          <Card title={`${TYPE_NAME[lab.type]}要素の答え`}>
-            <dl className="space-y-2 text-sm">
-              <Row k="要素の数(目安)" v={`${fmt(cnt.elems)} 個`} />
-              <Row k="未知数(目安)" v={`${fmt(cnt.dof)} 個`} big />
-              {lab.type === 'fiber' && <Row k="真ん中の断面で降伏した面積" v={`${Math.round(yieldShare * 100)}%`} />}
-              {lab.type === 'fiber' && <Row k="真ん中のたわみ(弾性の比例に対して)" v={`${(dPl / dEl).toFixed(2)} 倍`} />}
-            </dl>
-            {lab.type === 'beam' && lab.p > 1 && (
-              <p className="mt-2 text-sm font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(7章)。</p>
-            )}
-            {lab.type === 'fiber' && lab.p > 1 && <p className="mt-2 text-sm font-bold text-yield">外側の繊維が降伏し、たわみが比例より大きくなっています。全塑性モーメントは My の約 {SHAPE.toFixed(2)} 倍。</p>}
-            <div className="mt-3">
-              <CapTable only={lab.type} />
-            </div>
-          </Card>
-        </div>
-      }
-      note={`梁: 溶接 H形鋼 H-600×300×12×20(フィレットなし)、長さ 6 m、両端支持で真ん中に集中荷重、強軸まわりの曲げ。降伏モーメント My = σy × I/(H/2)、全塑性モーメント Mp = ${SHAPE.toFixed(2)} My。ファイバーは完全弾塑性(ひずみ硬化なし)、平面保持、せん断の変形と残留応力は入れていない(だから上下の縁が同時に降伏する。実際の溶接 H形鋼は圧縮側のフランジの先から先に降伏する)。未知数は目安: ビームは 500 mm ごとに12要素、シェルはフランジとウェブの真ん中の面を要素の大きさで分割、ソリッドは板厚を指定の層に分割(節点の共有を数えたおおよその値)。シェル・ソリッドの絵のたわみは、ファイバーと同じ完全弾塑性の値で描いている。たわみと局部座屈の波は誇張、局部座屈の形とピンのまわりの色は模式図。`}
-    />
-  );
-}
 
 function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
   return (

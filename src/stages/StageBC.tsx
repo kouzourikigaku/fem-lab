@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { beamBC, thermalStress } from '../physics/support.ts';
 import { StageBCShow, alphaOf } from '../three/stageBC.ts';
 import type { EndKind, LabBC } from '../three/stageBC.ts';
-import { Card, LabSlider, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, LabSlider } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /**
@@ -247,108 +247,6 @@ function Seg({ label, value, onChange }: { label: string; value: EndKind; onChan
   );
 }
 
-export default function StageBC() {
-  const [scene, setScene] = useState(0);
-  const [lab, setLab] = useState<LabBC>({ left: 'pin', right: 'roller', a: 2, temp: false });
-  const [info, setInfo] = useState<StageBCShow['info']>({ phase: -1, mid: 1, mL: 0, mR: 0, a: 0, rL: 0.5, rR: 0.5 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => new StageBCShow(c),
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) => (o.phase === i.phase && Math.abs(o.mid - i.mid) < 0.005 && o.a === i.a ? o : { ...i }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const change = (p: Partial<LabBC>) => {
-    const next = { ...lab, ...p };
-    setLab(next);
-    if (show.current) show.current.lab = next;
-  };
-  const unstable = lab.left === 'roller' && lab.right === 'roller';
-  const r = beamBC(alphaOf(lab.left, lab.a), alphaOf(lab.right, lab.a));
-  const locked = lab.left !== 'roller' && lab.right !== 'roller';
-  return (
-    <StoryShell
-      film={8}
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      cond={
-        scene === 4 && info.phase === 1
-          ? '弾性の梁、両端ピン(単純支持)、全体に一様な分布荷重(合計 P)'
-          : scene === 4 && info.phase === 2
-            ? '弾性の梁、両端ピン(単純支持)、右ほど大きい分布荷重(合計 P)'
-            : scene === 1 && info.phase >= 1
-              ? '弾性の梁(鋼)、荷重なしで温度 +30℃'
-              : '弾性の梁、真ん中に集中荷重'
-      }
-      overlay={<Overlay scene={scene} info={info} />}
-      hint="たわみ・伸びは見やすく誇張しています(比は計算値)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {SIDE[scene]}
-          {scene <= 5 && (
-            <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-              ▶ 補足: 知識体系の地図
-              <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">6項目の外で決めること(支え方・接触)</span>
-            </button>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="支え方">
-            <Seg label="左の端" value={lab.left} onChange={(v) => change({ left: v })} />
-            <Seg label="右の端" value={lab.right} onChange={(v) => change({ right: v })} />
-            {(lab.left === 'spring' || lab.right === 'spring') && (
-              <div className="mt-3">
-                <LabSlider label="回転ばねの硬さ kL/EI" hint="0 でピン、大きいほど固定に近い" value={lab.a} min={0.1} max={50} step={0.1} show={lab.a.toFixed(1)} color="#6d28d9" onChange={(v) => change({ a: v })} />
-              </div>
-            )}
-            <div className="mt-3 grid grid-cols-2 gap-1.5">
-              {([false, true] as const).map((v) => (
-                <button
-                  key={String(v)}
-                  onClick={() => change({ temp: v })}
-                  aria-pressed={lab.temp === v}
-                  className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.temp === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-                >
-                  {v ? '温度 +30℃' : '温度はそのまま'}
-                </button>
-              ))}
-            </div>
-          </Card>
-          <Card title="答え(真ん中を押す)">
-            {unstable ? (
-              <p className="text-base font-bold text-yield">横に止める所がないので、梁が棒ごと動けます。ソフトは「解けない(特異)」と言います。</p>
-            ) : (
-              <dl className="space-y-2 text-sm">
-                <Row k="真ん中のたわみ(両端ピンを 1)" v={r.mid.toFixed(2)} big />
-                <Row k="真ん中の曲げ(PL を 1)" v={r.mMid.toFixed(3)} />
-                <Row k="左の端の曲げ" v={r.mL.toFixed(3)} />
-                <Row k="右の端の曲げ" v={r.mR.toFixed(3)} />
-                <Row k="反力(左 / 右、P を 1)" v={`${r.rL.toFixed(2)} / ${r.rR.toFixed(2)}`} />
-              </dl>
-            )}
-            {lab.temp && !unstable && (
-              <p className={`mt-2 text-sm font-bold ${locked ? 'text-yield' : ''}`}>
-                {locked ? `両端の横を止めているので、温度で伸びられず、約 ${Math.round(thermalStress(30))} N/mm² の力がこもります。` : 'ローラーの側へ伸びて逃げるので、力はこもりません。'}
-              </p>
-            )}
-          </Card>
-        </div>
-      }
-      note="梁は一様な断面の弾性の梁(長さ L・曲げの硬さ EI)。両端で縦に支え、真ん中に集中荷重 P。端の回転ばねの硬さは kL/EI で表し、0 がピン、∞ が固定。端の曲げはたわみ角のつり合いで解いた厳密な値。温度でこもる圧縮の応力は、両端の横を完全に止めた鋼(E = 205,000 N/mm²、線膨張係数 12×10⁻⁶/℃)の値 = E × 線膨張係数 × 温度差。曲げと温度の力は別々に示しています。"
-    />
-  );
-}
 
 function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
   return (

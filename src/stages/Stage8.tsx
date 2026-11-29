@@ -4,7 +4,7 @@ import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
 import { Stage8Show, VIEW0 } from '../three/stage8.ts';
 import type { GateView } from '../three/stage8.ts';
-import { Card, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
+import { Card, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /** 中の場面(Stage8Show の番号 0〜5)。0〜2 は15章「解析の名前を読む」へ移した(2026-11-25)ので、14章では使わない */
@@ -256,93 +256,6 @@ const SIDE: Record<number, ReactNode> = {
   ),
 };
 
-export default function Stage8() {
-  const [scene, setScene] = useState(0);
-  const [pick, setPick] = useState<Pick>({ el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' });
-  const [info, setInfo] = useState<Stage8Show['info']>({ phase: -1, step: 0 });
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const sh = new Stage8Show(c);
-      sh.lab = { view: view(pick) };
-      return sh;
-    },
-    (sh) => {
-      const i = sh.info;
-      setInfo((o) => (o.phase === i.phase && o.step === i.step ? o : { ...i }));
-    },
-  );
-  const go = (n: number) => {
-    const next = Math.max(0, Math.min(SCENES.length - 1, n));
-    setScene(next);
-    show.current?.setScene(next);
-  };
-  const inner = MAIN[scene];
-  const change = (p: Partial<Pick>) => {
-    const next = { ...pick, ...p };
-    setPick(next);
-    if (show.current) show.current.lab = { view: view(next) };
-  };
-  const j = judge(pick);
-  return (
-    <StoryShell
-      film={10}
-      scene={scene}
-      total={SCENES.length}
-      text={SCENES[scene]}
-      onScene={go}
-      canvasRef={canvasRef}
-      capRef={capRef}
-      overlay={<Overlay scene={inner} info={info} />}
-      hint="鋼板の色・変形・波・揺れはすべて模式図です(計算値ではありません)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      side={
-        <>
-          {SIDE[inner]}
-          {inner <= 4 && (
-            <button onClick={() => openDerivation('rd-check')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-              ▶ 補足: 報告書の読み方
-              <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">チェック表と、課題 → 手法の対応</span>
-            </button>
-          )}
-        </>
-      }
-      lab={
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="解析を組み立てる">
-            <Seg label="要素" value={pick.el} options={[['beam', 'ビーム'], ['shell', 'シェル'], ['solid', 'ソリッド']]} onChange={(v) => change({ el: v })} />
-            <Seg label="材料" value={pick.mat} options={[['el', '線形弾性'], ['pl', '弾塑性']]} onChange={(v) => change({ mat: v })} />
-            <Seg label="形" value={pick.geo} options={[['small', '微小変位'], ['nl', '大変形']]} onChange={(v) => change({ geo: v })} />
-            <Seg label="荷重と時間" value={pick.dyn} options={[['static', '静的'], ['modal', '固有値 + スペクトル'], ['th', '時刻歴']]} onChange={(v) => change({ dyn: v })} />
-            <Seg label="座屈の評価: 線形固有値座屈も解く" value={pick.eig} options={[[false, 'いいえ'], [true, 'はい']]} onChange={(v) => change({ eig: v })} />
-            <Seg label="初期不整(初期のゆがみ)" value={pick.imp} options={[[false, 'なし'], [true, 'あり']]} onChange={(v) => change({ imp: v })} />
-          </Card>
-          <Card title="この組み合わせ">
-            <p className="text-lg font-bold text-comp">{j.name}</p>
-            <table className="mt-2 w-full text-[13px] leading-snug">
-              <tbody>
-                {j.rows.map(([h, v, n]) => (
-                  <tr key={h} className="border-t border-studio-700">
-                    <td className="py-1 pr-2">{h}</td>
-                    <td className={`w-8 text-center text-base font-bold ${v === '×' ? 'text-ink-dim' : v === '◎' || v === '○' ? 'text-comp' : 'text-gold'}`}>{v}</td>
-                    <td className="py-1 text-[11px] text-ink-dim">{n}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {j.warn.length > 0 && (
-              <ul className="mt-2 space-y-0.5 text-[12px] font-bold text-yield">
-                {j.warn.map((w) => (
-                  <li key={w}>! {w}</li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-2 text-[11px] text-ink-dim">○ できる ◎ 得意 △ 条件つき × できない。座屈を「別途照査」にするなら、固有値座屈は「いいえ」のまま、FEM の応力を設計の式と比べます。</p>
-          </Card>
-        </div>
-      }
-      note="補剛材つきの鋼板(水をためる鋼製の水槽の側板)を単純にした模式図(側板と水平の補剛桁3本)。色・変形・座屈の波・揺れは、解析の種類で何が見えるようになるかを示す絵で、計算値ではありません。組み合わせの呼び名と ○ × は、一般的な扱いの目安です(ソフトや設定で変わることがあります)。"
-    />
-  );
-}
 
 /** 旧映像10 の実験室(章の映像で使う): 解析を組み立てて、見えるものと判定を確かめる */
 function Lab10View({ show }: { show: RefObject<ShowBase | null> }) {
@@ -402,7 +315,17 @@ export const SEG10: Segment<Info10> = {
   same: (o, i) => o.phase === i.phase && o.step === i.step,
   info0: { phase: -1, step: 0 },
   overlay: (at, info) => <Overlay scene={MAIN[at]} info={info} />,
-  side: (at) => <>{SIDE[MAIN[at]]}</>,
+  side: (at) => (
+    <>
+      {SIDE[MAIN[at]]}
+      {MAIN[at] <= 4 && (
+        <button onClick={() => openDerivation('rd-check')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+          ▶ 補足: 報告書の読み方
+          <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">チェック表と、課題 → 手法の対応</span>
+        </button>
+      )}
+    </>
+  ),
   Lab: ({ show }) => <Lab10View show={show} />,
 };
 /** 旧映像10 の場面の文(MAIN の順) */

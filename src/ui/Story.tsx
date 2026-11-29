@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ItemsCard } from './Series.tsx';
 import { panView, resetView, zoomView } from '../three/view.ts';
 import type { ReactNode, RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
@@ -423,8 +422,6 @@ export function StoryShell(props: {
   cond?: string;
   /** 最後の場面へ進むボタンの文(既定は「実験室へ ▶」) */
   labLabel?: string;
-  /** 映像の番号(最初の場面で「なぜこの映像?」の地図を出す) */
-  film?: number;
 }) {
   const { scene, total, text } = props;
   // 実験室があるときだけ、最後の場面を実験室として扱う
@@ -436,12 +433,6 @@ export function StoryShell(props: {
   // 場面が変わったら再生に戻す
   useEffect(() => setPaused(false), [scene]);
   // 映像3〜6 の頭のふり返り(ShowBase.preStep)の段階
-  const [pre, setPre] = useState(-1);
-  useEffect(() => {
-    const on = (e: Event) => setPre((e as CustomEvent<number>).detail);
-    window.addEventListener('prelude-step', on);
-    return () => window.removeEventListener('prelude-step', on);
-  }, []);
   // 進み具合を App に知らせる(ナビのメーターと「映像に戻る」の表示に使う)
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('scene-change', { detail: { scene, total } }));
@@ -486,8 +477,7 @@ export function StoryShell(props: {
           </div>
           {/* 映像に重ねるカード。スマホでは映像の下に並べる(3D を隠さないように。index.css の [data-ov]) */}
           <div data-ov className="contents">
-            {pre < 0 && props.overlay}
-            {pre >= 0 && props.film !== undefined && <ItemsCard film={props.film} step={pre} />}
+            {props.overlay}
           </div>
         </div>
 
