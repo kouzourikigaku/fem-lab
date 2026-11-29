@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { amp, baseMoment, sideStiffness } from '../physics/geom.ts';
@@ -242,7 +241,6 @@ export default function Stage4() {
   const { canvasRef, capRef, show } = useShow(
     (c) => {
       const s = new Stage4Show(c);
-      s.prelude = prelude(4);
       return s;
     },
     (sh) => {
@@ -263,7 +261,6 @@ export default function Stage4() {
   const a = amp(lab.p);
   return (
     <StoryShell
-      film={4}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}

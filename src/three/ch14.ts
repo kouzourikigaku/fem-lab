@@ -141,7 +141,7 @@ export class Ch14Show extends ShowBase {
     placeArrow(this.sum, 0.15, yTop + 0.25, -0.5, 0.9 * sm, 0);
     const [a, b] = this.tags;
     a.visible = show > 0.6;
-    retag(a, '穴を通る断面の σx(計算値): 穴の縁で 3.2 倍', '#ea580c', 0.4);
+    retag(a, `断面の σx: 穴の縁で ${this.plate.rx.peak.toFixed(2)} 倍`, '#ea580c', 0.4);
     a.position.set(0, yTop + 1.15, -0.45);
     b.visible = sm > 0.6;
     retag(b, `足し合わせると、引いた力にもどる(${force.toFixed(2)})`, C.red, 0.4);

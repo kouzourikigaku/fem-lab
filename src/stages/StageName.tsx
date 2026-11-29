@@ -267,7 +267,7 @@ export default function StageName() {
           </Card>
           <Card title="解析の名前">
             <p className="text-lg font-bold leading-snug text-comp">「{r.name}」</p>
-            {r.allLeft && <p className="mt-1 text-[12px] text-ink-dim">どれも簡単な方 = 2章 の線形静的解析</p>}
+            {r.allLeft && <p className="mt-1 text-[12px] text-ink-dim">どれも簡単な方 = 2章の線形静的解析</p>}
             <p className="mt-3 text-sm font-bold">名前に出ない項目(協議で聞く)</p>
             <ul className="mt-1 space-y-0.5 text-[13px]">
               {r.hidden.map((h) => (

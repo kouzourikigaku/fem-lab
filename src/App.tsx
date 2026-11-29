@@ -118,9 +118,11 @@ export default function App() {
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  const openStage = (n: number, p = 0) => {
-    if (n !== stageRef.current) setCur({ scene: 0, total: 0 });
-    setPart((o) => ({ no: p, n: o.n + 1 }));
+  /** 章を開く。p(前半・後半)を指定したとき、または章が変わるときだけ、章の中身を最初から作り直す */
+  const openStage = (n: number, p?: number) => {
+    const changed = n !== stageRef.current;
+    if (changed) setCur({ scene: 0, total: 0 });
+    if (changed || p !== undefined) setPart((o) => ({ no: p ?? 0, n: o.n + 1 }));
     if (viewRef.current === 'doc') scroll.current.doc = window.scrollY;
     const same = n === stageRef.current;
     setView('movie');

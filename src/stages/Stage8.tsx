@@ -7,7 +7,7 @@ import type { GateView } from '../three/stage8.ts';
 import { Card, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
-/** 中の場面(Stage8Show の番号 0〜5)。0〜2 は15章「解析の名前を読む」へ移した(2026-11-25)ので、14章 では使わない */
+/** 中の場面(Stage8Show の番号 0〜5)。0〜2 は15章「解析の名前を読む」へ移した(2026-11-25)ので、14章では使わない */
 const ALL_SCENES: SceneText[] = [
   {
     kicker: '報告書の1行目',
@@ -41,7 +41,7 @@ const ALL_SCENES: SceneText[] = [
   },
 ];
 
-/** 14章 で見せる場面: 課題 → 手法、協議で聞く、実験室 */
+/** 14章で見せる場面: 課題 → 手法、協議で聞く、実験室 */
 const MAIN = [3, 4, 5];
 const SCENES = MAIN.map((i) => ALL_SCENES[i]);
 
@@ -201,7 +201,7 @@ function judge(p: Pick) {
   if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(11章)');
   if (modal && p.imp && p.mat === 'el' && p.geo === 'small') warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
   if (p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl')) warn.push('時刻歴は、選んだ揺れの記録に対する応答。どこまで耐えるか(限界)は、揺れを段階的に大きくして解くなどで別に調べる');
-  if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(7章・6)');
+  if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(7・8章)');
   if (p.geo === 'nl' && !p.imp && p.dyn === 'static') warn.push('完全な形のまま押すと、座屈せずに進むことがある(8章)');
   if (p.el === 'beam' && p.eig) warn.push('ビームでは局部座屈の倍率は出ない');
   if (p.el === 'solid') warn.push('薄い板は層と要素の種類に注意(硬すぎる答え)');

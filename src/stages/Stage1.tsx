@@ -946,7 +946,7 @@ function Chip({ color, text }: { color: string; text: string }) {
   );
 }
 
-/** 旧2章 の実験室(章の映像で使う) */
+/** 旧2章の実験室(章の映像で使う) */
 function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
   const [lab, setLab] = useState<Lab1>({ m: 8, d: 0.2, load: 1 });
   const change = (p: Partial<Lab1>) => {
@@ -991,7 +991,7 @@ function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
 
 type Ov1 = { phase: number; peak: number; elems: number; nodes: number; dof: number; load: number; iter: number };
 /**
- * 旧2章 のアダプター。at は旧2章 の場面の順(0〜9。MAIN の番号)。
+ * 旧2章のアダプター。at は旧2章の場面の順(0〜9。MAIN の番号)。
  * 9 は実験室。中の場面の番号は MAIN[at]
  */
 export const SEG1: Segment<Ov1> = {
@@ -1033,5 +1033,5 @@ export const SEG1: Segment<Ov1> = {
   },
   Lab: ({ show }) => <Lab1View show={show} />,
 };
-/** 旧2章 の場面の文(MAIN の順) */
+/** 旧2章の場面の文(MAIN の順) */
 export const SCENES1: SceneText[] = MAIN.map((i) => ALL_SCENES[i]);

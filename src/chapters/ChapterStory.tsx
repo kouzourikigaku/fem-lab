@@ -119,7 +119,8 @@ function Stage(props: {
           {!sc?.noSegSide && seg.side?.(cur.at, info)}
         </>
       }
-      lab={lab && seg.Lab ? <seg.Lab show={show} info={info} /> : undefined}
+      // 章に実験室があれば、どの舞台の場面でも lab を渡す(ボタンの文と場面の点の印をそろえる)。中身は実験室の場面でだけ出る
+      lab={lab ? isLab && seg.Lab ? <seg.Lab show={show} info={info} /> : <></> : undefined}
     />
   );
 }

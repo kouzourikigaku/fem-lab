@@ -45,7 +45,7 @@ const SEG_N: Segment<InfoN> = {
             </tbody>
           </table>
           <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">沈下の差 = 基礎の真ん中と端の差。側面は特に書かない所はローラー</p>
-          {i.k >= 4 && <p className="mt-0.5 text-[10.5px] leading-tight text-yield">近い境界では、境界の種類で沈下が 3 割近く違う</p>}
+          {i.k >= 4 && <p className="mt-0.5 text-[10.5px] leading-tight text-yield">近い境界では、境界の種類で沈下が約 {Math.round((1 - GROUND_RES[4].settleCenter / GROUND_RES[0].settleCenter) * 100)}% 違う</p>}
         </div>
       </div>
     ),

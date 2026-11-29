@@ -64,7 +64,7 @@ const scenes: ChapterScene[] = [
     side: (
       <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
         <p className="font-bold">3D の効果を無視してよいか</p>
-        <p className="mt-0.5">谷の形で横から支えられる構造、局所にかかる荷重の広がり、端の近くは、断面だけでは表せません。迷うときは 3D のモデルと比べます。</p>
+        <p className="mt-0.5">両側の壁や地山で横から支えられる短い構造、局所にかかる荷重の広がり、端の近くは、断面だけでは表せません。迷うときは 3D のモデルと比べます。</p>
       </div>
     ),
   },

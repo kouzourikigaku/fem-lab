@@ -43,10 +43,10 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         </Step>
         <Step n={3} title="節点ごとの釣り合いで足し込む">
           <P>
-            2章 の棒(硬さ ① 3k₀、② 2k₀、③ k₀)の節点1 には、① と ② の2本がつながっています。節点1 で、2本のバネの力の合計が外から節点にかかる力 <M>F_1</M> と釣り合うので
+            2章の棒(硬さ ① 3k₀、② 2k₀、③ k₀)の節点1 には、① と ② の2本がつながっています。節点1 で、2本のバネの力の合計が外から節点にかかる力 <M>F_1</M> と釣り合うので
           </P>
           <Eq n="3" tex={String.raw`\begin{aligned}&3k_0(u_1-u_0)+2k_0(u_1-u_2)=F_1\\ \Longrightarrow\;&k_0\,(-3u_0+5u_1-2u_2)=F_1\end{aligned}`} />
-          <P>これが K の節点1 の行です。全部の節点で同じことをすると、要素の表 (2) を節点の番号の場所へ足し込んだのと同じ表になります。列で読むと「節点1 だけを 1 動かしたときに、各節点に要る力(−3、5、−2、0)」で、2章 の「全体の表 K」の実験そのものです。K は対称なので、節点1 の行と列は同じ数字になります。</P>
+          <P>これが K の節点1 の行です。全部の節点で同じことをすると、要素の表 (2) を節点の番号の場所へ足し込んだのと同じ表になります。列で読むと「節点1 だけを 1 動かしたときに、各節点に要る力(−3、5、−2、0)」で、2章の「全体の表 K」の実験そのものです。K は対称なので、節点1 の行と列は同じ数字になります。</P>
           <Eq
             n="4"
             strong
@@ -67,7 +67,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           </Callout>
         </Step>
         <Step n={5} title="変位から、ひずみと応力">
-          <Eq n="6" tex={String.raw`\varepsilon_e=\dfrac{u_b-u_a}{L},\qquad \sigma_e=E\,\varepsilon_e`} note="2章 の棒では σ = P/(3A₀)、P/(2A₀)、P/A₀。どの要素も力は P で、手計算の「力 ÷ 面積」と一致する。" />
+          <Eq n="6" tex={String.raw`\varepsilon_e=\dfrac{u_b-u_a}{L},\qquad \sigma_e=E\,\varepsilon_e`} note="2章の棒では σ = P/(3A₀)、P/(2A₀)、P/A₀。どの要素も力は P で、手計算の「力 ÷ 面積」と一致する。" />
           <P>FEM が直接求めるのは変位で、応力は変位の差から後で計算した値です。このため、同じ分割でも応力は変位より粗い精度になります。</P>
         </Step>
         <MovieLink n={1} label="要素 = バネ → 足し合わせ → 支えて解く" onStage={onStage} />
@@ -86,7 +86,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           <P>
             四角形を、<M>{String.raw`\xi,\eta`}</M>(それぞれ −1〜1)の正方形に写して考えます。角の節点 <M>i</M> の重み(形の関数)を
           </P>
-          <Eq n="7" tex={String.raw`\begin{aligned}&N_i=\tfrac14(1+\xi_i\xi)(1+\eta_i\eta)\\ &u=\sum_{i=1}^{4}N_i\,u_i,\quad v=\sum_{i=1}^{4}N_i\,v_i\end{aligned}`} note="ξi・ηi は角の位置(±1)。重みは自分の角で 1、ほかの角で 0。辺の上では直線的に変わるので、辺はまっすぐのまま。これが2章 の「要素の中の約束」。" />
+          <Eq n="7" tex={String.raw`\begin{aligned}&N_i=\tfrac14(1+\xi_i\xi)(1+\eta_i\eta)\\ &u=\sum_{i=1}^{4}N_i\,u_i,\quad v=\sum_{i=1}^{4}N_i\,v_i\end{aligned}`} note="ξi・ηi は角の位置(±1)。重みは自分の角で 1、ほかの角で 0。辺の上では直線的に変わるので、辺はまっすぐのまま。これが2章の「要素の中の約束」。" />
         </Step>
         <Step n={2} title="ひずみ = B × 節点の変位">
           <P>
@@ -104,7 +104,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         </Step>
         <Step n={5} title="応力は、どこの値か">
           <P>
-            応力は、変位を (8)(9) に入れて要素の中のガウス点で求めるのがいちばん正確です。色の図にするときは、それを節点へ延ばし、まわりの要素の値を平均することが多い(2章 の色もこの方法)。設定によって、平均した値か要素ごとの値かが変わり、応力が急に変わる所(穴の縁など)では数字も変わります。報告書の最大応力を読むときは、どちらの値かを確かめます。
+            応力は、変位を (8)(9) に入れて要素の中のガウス点で求めるのがいちばん正確です。色の図にするときは、それを節点へ延ばし、まわりの要素の値を平均することが多い(2章の色もこの方法)。設定によって、平均した値か要素ごとの値かが変わり、応力が急に変わる所(穴の縁など)では数字も変わります。報告書の最大応力を読むときは、どちらの値かを確かめます。
           </P>
           <Table
             head={['', '棒の要素', '板の要素(4節点の四角形)']}
@@ -135,7 +135,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         </Step>
         <Step n={2} title="今の硬さで、ずれを直す">
           <P>今の変位のまわりで、内力を直線で近似します(今の傾き = 接線剛性 K_t)。</P>
-          <Eq n="11" strong tex={String.raw`K_t\,\Delta u=F-R(u),\qquad u\leftarrow u+\Delta u`} note="ずれが十分小さくなるまで繰り返す(収束)。降伏した所は K_t が小さくなる。7章 の曲線の上の紫の折れ線がこれ。" />
+          <Eq n="11" strong tex={String.raw`K_t\,\Delta u=F-R(u),\qquad u\leftarrow u+\Delta u`} note="ずれが十分小さくなるまで繰り返す(収束)。降伏した所は K_t が小さくなる。7章の曲線の上の紫の折れ線がこれ。" />
         </Step>
         <Step n={3} title="頂上の先は、変位で刻む">
           <P>
@@ -158,7 +158,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           <P>
             長さ <M>L</M> の曲がらない棒を、根元の回転のバネ(硬さ <M>k_r</M>)で立て、上から <M>P</M> で押します。棒が <M>{String.raw`\theta`}</M> だけ傾くと、バネは <M>{String.raw`k_r\theta`}</M> で戻そうとし、押す力は腕 <M>{String.raw`L\theta`}</M>(小さな傾き)で <M>{String.raw`PL\theta`}</M> だけ倒そうとします。
           </P>
-          <Eq n="12" tex={String.raw`(k_r-PL)\,\theta=M_{\text{横}}`} note="横から回す力 M_横 に対する硬さは k_r − PL。押す力が大きいほど柔らかい(8章 の「押すと柔らかい」)。" />
+          <Eq n="12" tex={String.raw`(k_r-PL)\,\theta=M_{\text{横}}`} note="横から回す力 M_横 に対する硬さは k_r − PL。押す力が大きいほど柔らかい(8章の「押すと柔らかい」)。" />
         </Step>
         <Step n={2} title="硬さが 0 になる荷重 = 座屈">
           <Eq n="13" tex={String.raw`k_r-PL=0\quad\Rightarrow\quad P_{cr}=\dfrac{k_r}{L}`} note="これより大きいと、どれだけ小さな傾きも戻らない。" />
@@ -195,7 +195,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           <Eq n="15" tex={String.raw`(k-\omega^2m)\,\phi=0\quad\Rightarrow\quad \omega=\sqrt{\dfrac{k}{m}},\quad T=\dfrac{2\pi}{\omega}`} note="硬いほど、軽いほど周期は短い。水の付加質量で m が増えると、周期は長くなる(11章)。" />
         </Step>
         <Step n={2} title="たくさんの節点">
-          <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。11章 の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
+          <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。11章の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
         </Step>
         <MovieLink n={7} label="揺れを解析する(固有周期)" onStage={onStage} />
       </Section>

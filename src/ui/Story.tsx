@@ -427,7 +427,8 @@ export function StoryShell(props: {
   film?: number;
 }) {
   const { scene, total, text } = props;
-  const isLab = scene === total - 1;
+  // 実験室があるときだけ、最後の場面を実験室として扱う
+  const isLab = props.lab !== undefined && scene === total - 1;
   const labRef = useRef<HTMLDivElement>(null);
   const frac = (scene + 1) / total;
   // 場面の札を押したら、その場面を最初から再生する(ShowBase の時計を 0 に戻す)
@@ -537,7 +538,7 @@ export function StoryShell(props: {
               </button>
             ) : (
               <button data-next onClick={() => props.onScene(scene + 1)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-6 text-base font-bold text-studio-950">
-                {scene === total - 2 ? (props.labLabel ?? '実験室へ ▶') : '次へ ▶'}
+                {scene === total - 2 && props.lab !== undefined ? (props.labLabel ?? '実験室へ ▶') : '次へ ▶'}
               </button>
             )}
           </div>

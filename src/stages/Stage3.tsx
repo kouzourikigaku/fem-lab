@@ -317,7 +317,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage3Show['info'] }) {
           <p className="text-[11px] font-bold text-ink">弾塑性の解析で</p>
           <p className="text-[12px] leading-snug">○ 降伏と、力の回り方</p>
           <p className="text-[12px] font-bold leading-snug text-yield">× 形が変わることで増える力(座屈)</p>
-          {ph >= 2 && <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">座屈まで見るには、形の非線形(8章)も入れる。両方入れた解析は8章</p>}
+          {ph >= 2 && <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">座屈まで見るには、形の非線形(8章の前半)も入れる。両方入れた解析は8章の後半</p>}
         </div>
       </div>
     );
@@ -513,7 +513,7 @@ export default function Stage3() {
           </Card>
         </div>
       }
-      note={`梁: 溶接 H形鋼 H-600×300×12×20、長さ 6 m、両端支持で真ん中に集中荷重、強軸の曲げ。鋼は完全弾塑性(降伏の後は力が増えない。ひずみ硬化なし)、断面は平らなまま(ファイバーの計算)。耐力は全塑性モーメント Mp = ${SHAPE.toFixed(2)} My。並んだバネは、真ん中の硬さ 2k・両側 k、どれも限界の力 Fy。柱の座屈の形は模式図(座屈の大きさは8章・6 で計算)。`}
+      note={`梁: 溶接 H形鋼 H-600×300×12×20、長さ 6 m、両端支持で真ん中に集中荷重、強軸の曲げ。鋼は完全弾塑性(降伏の後は力が増えない。ひずみ硬化なし)、断面は平らなまま(ファイバーの計算)。耐力は全塑性モーメント Mp = ${SHAPE.toFixed(2)} My。並んだバネは、真ん中の硬さ 2k・両側 k、どれも限界の力 Fy。柱の座屈の形は模式図(座屈の大きさは8章で計算)。`}
     />
   );
 }

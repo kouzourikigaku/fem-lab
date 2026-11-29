@@ -61,7 +61,7 @@ export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: numb
   return (
     <div className="mt-4 space-y-3">
       <p className="text-sm leading-relaxed">
-        解析を頼む前の計画から、受け取った結果の確かめまで、この表で確かめます。当てはまらない項目は、その理由を記録します。最後に「妥当と判断 / 条件付きで採用 / 追加の検討・再解析」のどれかを決めます。
+        解析を頼む前の計画から、受け取った結果の確かめまで、この表で確かめます。当てはまらない項目は、その理由を記録します。最後に「妥当と判断 / 条件付きで採用 / 追加の検討・再解析」のどれかを決めます。四角は印刷して書き込む欄です(画面では押せません)。
       </p>
       {GROUPS.map((g) => (
         <section key={g.name} className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
