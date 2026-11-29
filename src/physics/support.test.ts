@@ -33,3 +33,16 @@ test('分布荷重のたわみ: 一様なら真ん中は 5/384、片側ほど大
   const t = simpleDistDefl((x) => 0.15 + 0.75 * x);
   assert.ok(t(0.75) > t(0.25));
 });
+
+test('単純梁の反力: 入れた荷重の合計とモーメントに釣り合う。荷重を入れ忘れても、入れた分とは釣り合う', async () => {
+  const { simpleReactions } = await import('./support.ts');
+  const all = simpleReactions([
+    { x: 0.3, P: 100 },
+    { x: 0.7, P: 60 },
+  ]);
+  near(all.rL + all.rR, 160);
+  near(all.rR * 1 - (0.3 * 100 + 0.7 * 60), 0);
+  const forgot = simpleReactions([{ x: 0.3, P: 100 }]);
+  near(forgot.rL + forgot.rR, 100);
+  near(forgot.rR - 0.3 * 100, 0);
+});
