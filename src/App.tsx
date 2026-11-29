@@ -1,36 +1,83 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Formulas from './stages/Formulas.tsx';
-import Coming from './stages/Coming.tsx';
-import Stage1 from './stages/Stage1.tsx';
-import Stage2 from './stages/Stage2.tsx';
-import Stage3 from './stages/Stage3.tsx';
+import ComingChapter from './stages/Coming.tsx';
+import Ch01 from './chapters/Ch01.tsx';
+import Ch02 from './chapters/Ch02.tsx';
+import Ch03 from './chapters/Ch03.tsx';
+import Ch07 from './chapters/Ch07.tsx';
+import Ch13 from './chapters/Ch13.tsx';
+import Ch14 from './chapters/Ch14.tsx';
+import Ch15 from './chapters/Ch15.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
-import Stage7 from './stages/Stage7.tsx';
-import Stage8 from './stages/Stage8.tsx';
-import StageName from './stages/StageName.tsx';
-import StageBC from './stages/StageBC.tsx';
-import { OverviewMap } from './ui/Series.tsx';
+import Ch06 from './chapters/Ch06.tsx';
+import Ch04 from './chapters/Ch04.tsx';
+import Ch05 from './chapters/Ch05.tsx';
+import type { ComponentType } from 'react';
+import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
+import { ChapterMap } from './ui/ChapterMap.tsx';
+import { PrioBadge } from './ui/PrioBadge.tsx';
 
 /**
- * 映像の並び: 原理 → 解析の名前を読む(6項目)→ 項目ごとの対比(材料・形・要素・初期不整と座屈・荷重と時間)
- * → 共通(境界条件・答えを疑う・解析を選ぶ)。comp は中身の部品(作った順の番号のまま)
+ * 章の中身。いまは前の版の映像を、移し先の章に仮に差し込んでいる(段階ごとに章の映像として作り直す)。
+ * 2つある章は、章の中の切り替えで見せる
  */
-export const STAGES = [
-  { no: 1, title: 'FEM の考え方', sub: '原理: 切ってバネでつなぐ', plan: '' },
-  { no: 2, title: '解析の名前を読む', sub: '6つの項目', plan: '' },
-  { no: 3, title: '材料', sub: '弾性 ⇔ 弾塑性', plan: '' },
-  { no: 4, title: '形', sub: '微小変位 ⇔ 大変形', plan: '' },
-  { no: 5, title: '要素', sub: 'ビーム ⇔ シェル・ソリッド', plan: '' },
-  { no: 6, title: '初期不整と座屈', sub: '座屈の評価は3通り', plan: '' },
-  { no: 7, title: '荷重と時間', sub: '静的 ⇔ 動的', plan: '' },
-  { no: 8, title: '境界条件', sub: '支え方と荷重のかけ方', plan: '' },
-  { no: 9, title: '答えを疑う', sub: 'メッシュ・特異点・手計算', plan: '' },
-  { no: 10, title: '解析を選ぶ', sub: '課題 → 手法 → 協議', plan: '' },
-];
+const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
+  1: [{ name: '', C: Ch01 }],
+  2: [{ name: '', C: Ch02 }],
+  3: [{ name: '', C: Ch03 }],
+  4: [{ name: '', C: Ch04 }],
+  5: [{ name: '', C: Ch05 }],
+  6: [{ name: '', C: Ch06 }],
+  7: [{ name: '', C: Ch07 }],
+  8: [
+    { name: '前半: 形の非線形', C: Stage4 },
+    { name: '後半: 座屈', C: Stage5 },
+  ],
+  11: [{ name: '', C: Stage6 }],
+  13: [{ name: '', C: Ch13 }],
+  14: [{ name: '', C: Ch14 }],
+  15: [{ name: '', C: Ch15 }],
+};
+/** 前の版の映像のまま差し込んでいる章(作り直しの予定) */
+const OLD = new Set([8, 11]);
+/** 中身ができている章(ほかは準備中) */
+const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
-const KEY = 'fem-lab-progress-v3';
+/** 章の中身を出す。部品が2つある章は切り替えのボタンを付ける */
+function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fallback: ReactNode }) {
+  const parts = PARTS[no];
+  const [i, setI] = useState(part);
+  if (!parts) return <>{fallback}</>;
+  const P = parts[Math.min(i, parts.length - 1)].C;
+  return (
+    <>
+      {OLD.has(no) && (
+        <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-ink">
+          この章の映像は、前の版のものです(章の流れに合わせた作り直しを準備中)。中の「映像n」「6項目」の言い方は前の版のままです。
+        </p>
+      )}
+      {parts.length > 1 && (
+        <div className="mt-2 flex gap-1.5" role="group" aria-label="章の前半と後半">
+          {parts.map((p, k) => (
+            <button
+              key={p.name}
+              onClick={() => setI(k)}
+              aria-pressed={k === i}
+              className={`rounded-lg border px-3 py-1 text-[13px] font-bold ${k === i ? 'border-comp bg-comp text-white' : 'border-studio-600 bg-studio-900 text-ink-dim'}`}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <P key={`${no}-${i}`} />
+    </>
+  );
+}
+
+const KEY = 'fem-lab-progress-v4';
 function loadBest(): Record<number, number> {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -52,16 +99,30 @@ export default function App() {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
   const [view, setView] = useState<'movie' | 'doc'>('movie');
   const [stage, setStage] = useState(1);
-  const [tab, setTab] = useState({ name: '分類の地図', n: 0 });
+  /** 章の中の部品(前半・後半)。補足のリンクから後半を開くときに使う */
+  const [part, setPart] = useState({ no: 0, n: 0 });
+  const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
+  const [onlyS, setOnlyS] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  // 選んだ章のボタンを、横に流れる帯の見える所へ
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    fieldRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [stage, onlyS]);
   const scroll = useRef({ movie: 0, doc: 0 });
   const stageRef = useRef(stage);
   stageRef.current = stage;
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  const openStage = (n: number) => {
+  /** 章を開く。p(前半・後半)を指定したとき、または章が変わるときだけ、章の中身を最初から作り直す */
+  const openStage = (n: number, p?: number) => {
+    const changed = n !== stageRef.current;
+    if (changed) setCur({ scene: 0, total: 0 });
+    if (changed || p !== undefined) setPart((o) => ({ no: p ?? 0, n: o.n + 1 }));
     if (viewRef.current === 'doc') scroll.current.doc = window.scrollY;
     const same = n === stageRef.current;
     setView('movie');
@@ -128,8 +189,11 @@ export default function App() {
   };
 
   const movie = view === 'movie';
-  const all = STAGES.reduce((a, s) => a + (best[s.no] ?? 0), 0) / STAGES.length;
-  const st = STAGES[stage - 1];
+  // 全体の進み具合は、公開している章(中身のある章)の平均
+  const open = CHAPTERS.filter((c) => READY.has(c.no));
+  const all = open.length ? open.reduce((a, c) => a + (best[c.no] ?? 0), 0) / open.length : 0;
+  const st = CHAPTERS[stage - 1];
+  const shown = visibleChapters(onlyS, stage);
   return (
     <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
       <header className="pt-3 pb-2">
@@ -141,7 +205,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">{STAGES.length}本・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">公開 {open.length}章・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -153,30 +217,62 @@ export default function App() {
           </button>
         </div>
         {movie && (
-          <nav className="mt-2 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="映像">
-            {STAGES.map((s) => {
-              const on = s.no === stage;
-              const b = best[s.no] ?? 0;
+          <div ref={fieldRef} className="mt-2 -mx-3 flex items-center gap-1.5 overflow-x-auto px-3" role="group" aria-label="分野">
+            <label className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap pr-1 text-[12.5px] font-bold text-ink-dim">
+              <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
+              S を含む章だけ
+            </label>
+
+            {FIELDS.map((f) => {
+              const on = st.field === f.no;
               return (
                 <button
-                  key={s.no}
-                  onClick={() => openStage(s.no)}
-                  aria-current={on ? 'page' : undefined}
-                  className={`shrink-0 rounded-lg border px-3 pt-1.5 pb-1 text-left transition-colors ${
-                    on ? 'border-comp bg-studio-700 text-ink' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'
-                  }`}
+                  key={f.no}
+                  onClick={() => openStage(CHAPTERS.find((c) => c.field === f.no)!.no)}
+                  aria-pressed={on}
+                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-bold ${on ? 'border-ink bg-ink text-white' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'}`}
                 >
-                  <span className="block text-[15px] font-bold leading-tight">
-                    <span className="mr-1 text-xs opacity-60">{s.no}</span>
-                    {s.title}
+                  <span className="mr-1 opacity-60">{f.no}</span>
+                  {f.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {movie && (
+          <nav ref={navRef} className="mt-1.5 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="章">
+            {shown.map((c) => {
+              const on = c.no === stage;
+              const b = best[c.no] ?? 0;
+              const dim = onlyS && !c.hasS && c.weakS;
+              // 絞り込みの対象でないのに、選んでいるので残している章
+              const kept = onlyS && !c.hasS && !c.weakS;
+              const ready = READY.has(c.no);
+              return (
+                <button
+                  key={c.no}
+                  onClick={() => openStage(c.no)}
+                  aria-current={on ? 'page' : undefined}
+                  className={`shrink-0 rounded-lg border px-2.5 pt-1.5 pb-1 text-left transition-colors ${
+                    on ? 'border-comp bg-studio-700 text-ink' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'
+                  } ${dim ? 'opacity-60' : ''}`}
+                >
+                  <span className="flex items-center gap-1 text-[14.5px] font-bold leading-tight">
+                    <span className="num text-xs opacity-60">{c.no}</span>
+                    <PrioBadge prio={c.prio} />
+                    {c.title}
                   </span>
-                  <span className="block text-[11px] leading-tight opacity-70">{s.sub}</span>
-                  <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
-                      <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
+                  <span className="block text-[11px] leading-tight opacity-70">{kept ? '選んでいるため表示' : dim ? c.prioNote : c.sub}</span>
+                  {ready ? (
+                    <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
+                        <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
+                      </span>
+                      <span className="num text-[10px] leading-none">{b >= 1 ? '✓' : pct(b)}</span>
                     </span>
-                    <span className="num text-[10px] leading-none">{b >= 1 ? '✓' : pct(b)}</span>
-                  </span>
+                  ) : (
+                    <span className="mt-1 block text-[10px] font-bold leading-none text-yield">準備中</span>
+                  )}
                 </button>
               );
             })}
@@ -191,10 +287,11 @@ export default function App() {
             }}
             className="mt-1.5 rounded-xl border border-studio-600 bg-studio-800/60 px-3 py-1.5"
           >
-            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 10本で FEM 解析の全体像をつかむ</summary>
+            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 6分野・15章で FEM 解析の全体像をつかむ</summary>
             <div className="mt-1.5 pb-1.5">
-              <OverviewMap
+              <ChapterMap
                 cur={stage}
+                ready={(n) => READY.has(n)}
                 onStage={(n) => {
                   toggleMap(false);
                   openStage(n);
@@ -205,7 +302,7 @@ export default function App() {
         )}
       </header>
       <div hidden={!movie}>
-        {stage === 1 ? <Stage1 /> : stage === 2 ? <StageName /> : stage === 3 ? <Stage3 /> : stage === 4 ? <Stage4 /> : stage === 5 ? <Stage2 /> : stage === 6 ? <Stage5 /> : stage === 7 ? <Stage6 /> : stage === 8 ? <StageBC /> : stage === 9 ? <Stage7 /> : stage === 10 ? <Stage8 /> : <Coming key={stage} no={st.no} title={st.title} plan={st.plan} />}
+        <ChapterBody key={`${stage}-${part.n}`} no={stage} part={part.no} fallback={<ComingChapter ch={st} />} />
       </div>
       <div hidden={movie} className="pb-20">
         <Formulas key={tab.n} initial={tab.name} onStage={openStage} />
@@ -217,9 +314,9 @@ export default function App() {
         >
           <span className="text-lg font-bold">◀</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold leading-tight">映像に戻る</span>
+            <span className="block text-[15px] font-bold leading-tight">{READY.has(stage) ? '映像に戻る' : '章の案内に戻る'}</span>
             <span className="block truncate text-[11px] leading-tight opacity-90">
-              映像{stage}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
+              {READY.has(stage) && cur.total > 0 ? `${stage}章「${st.title}」 場面 ${cur.scene + 1} / ${cur.total} の続きから` : `${stage}章「${st.title}」`}
             </span>
           </span>
         </button>

@@ -82,3 +82,30 @@ export function newton(tab: [number, number][], steps: number[], tol = 1e-4) {
   }
   return { path, iters };
 }
+
+/**
+ * 並んだ完全弾塑性のばね(同じ変位で動く)。合計の力 P のときの、各ばねの力と変位。
+ * 硬さ k、降伏の力 fy。耐力 ult = Σfy(P ≥ ult では変位が決まらない = Infinity)。
+ */
+export function shareParallel(k: number[], fy: number[], P: number) {
+  const ult = fy.reduce((s, v) => s + v, 0);
+  if (P >= ult) return { f: fy.slice(), u: Infinity, ult, yielded: fy.map(() => true) };
+  // 変位 u で、ばねの力の合計 = P になる u を、降伏の順に区切って求める
+  const uy = k.map((ki, i) => fy[i] / ki);
+  const order = uy.map((v, i) => [v, i] as [number, number]).sort((a, b) => a[0] - b[0]);
+  let u = 0;
+  for (let n = 0; n <= order.length; n++) {
+    // n 本が降伏済み
+    const done = new Set(order.slice(0, n).map(([, i]) => i));
+    const Fd = [...done].reduce((s, i) => s + fy[i], 0);
+    const Ke = k.reduce((s, ki, i) => s + (done.has(i) ? 0 : ki), 0);
+    const uNext = n < order.length ? order[n][0] : Infinity;
+    const cand = (P - Fd) / Ke;
+    if (cand <= uNext) {
+      u = cand;
+      break;
+    }
+  }
+  const f = k.map((ki, i) => Math.min(fy[i], ki * u));
+  return { f, u, ult, yielded: f.map((fi, i) => fi >= fy[i] - 1e-12) };
+}

@@ -2,18 +2,21 @@ import { useState } from 'react';
 import Derive from '../doc/Derive.tsx';
 import Mech from '../doc/Mech.tsx';
 import { MapChapter, QAChapter, ReadChapter, SymChapter } from '../doc/Chapters.tsx';
+import { ChecklistChapter } from '../doc/Checklist.tsx';
 
 /** 章。中身は src/doc/(Derive・Mech・Chapters) */
 const TABS: { name: string; sub: string; plan: string }[] = [
-  { name: '分類の地図', sub: '6つの項目と組合せ', plan: '材料・形・要素・初期不整・座屈の評価・荷重と時間の6項目と、材料×形の4つの組合せ、呼び名の例。' },
+  { name: '知識体系の地図', sub: '分野・章・解析の名前の読み方', plan: '' },
   { name: '仕組みをくわしく', sub: '映像の続き', plan: '' },
   { name: '式の導出', sub: 'K u = F から', plan: 'K u = F の組み立て、荷重を刻む収束計算、K_G と固有値座屈、K − ω²M、運動方程式。' },
   { name: '報告書の読み方', sub: 'チェック表と協議の論点', plan: '6項目のチェック表に、支え方・メッシュ・結果の読み方・足し合わせの可否・検証の欄。課題 → 手法の対応。' },
   { name: '質問と回答', sub: 'Q&A', plan: 'FEM のミーゼス応力と座屈の許容値を比べてよいか、固有値座屈の倍率の意味、弾塑性解析で座屈は分かるか、など。' },
+  { name: '点検表', sub: '解析のレビュー用', plan: '解析を頼むとき・受け取るときに確かめる項目を、計画/モデル化と入力/実行/検証・結果・照査の4つに分けて並べます。チェックを付けて端末に残し、印刷して使えるようにします。各項目から関係する章へ飛べます。' },
+  { name: '学び方', sub: '段階と考える順番', plan: '学ぶ5つの段階と時間配分の目安、解析を頼む・確かめる側として考える8つの問い(目的 → 起こりうる壊れ方 → 再現できるモデルか → 条件 → 数値計算 → 実現象と合うか → 安全の評価 → 判断)と、それぞれに当たる章を並べます。' },
   { name: '記号', sub: '一覧', plan: '記号の一覧(同じ文字を別の意味で使わない)。' },
 ];
 
-export default function Formulas({ initial, onStage }: { onStage: (n: number) => void; initial?: string }) {
+export default function Formulas({ initial, onStage }: { onStage: (n: number, part?: number) => void; initial?: string }) {
   const [tab, setTab] = useState(TABS.some((t) => t.name === initial) ? initial! : TABS[0].name);
   const go = (t: string) => {
     setTab(t);
@@ -46,12 +49,14 @@ export default function Formulas({ initial, onStage }: { onStage: (n: number) =>
         <Derive onStage={onStage} />
       ) : tab === '仕組みをくわしく' ? (
         <Mech onStage={onStage} />
-      ) : tab === '分類の地図' ? (
+      ) : tab === '知識体系の地図' ? (
         <MapChapter onStage={onStage} />
       ) : tab === '報告書の読み方' ? (
         <ReadChapter onStage={onStage} />
       ) : tab === '質問と回答' ? (
         <QAChapter onStage={onStage} />
+      ) : tab === '点検表' ? (
+        <ChecklistChapter onStage={onStage} />
       ) : tab === '記号' ? (
         <SymChapter />
       ) : (
@@ -65,7 +70,7 @@ export default function Formulas({ initial, onStage }: { onStage: (n: number) =>
       <div className="mt-10 flex items-center justify-between gap-2 border-t border-studio-600 pt-4">
         {idx > 0 ? (
           <button onClick={() => go(TABS[idx - 1].name)} className="rounded-xl border border-studio-600 bg-studio-900 px-4 py-3 text-left text-sm">
-            <span className="block text-xs text-ink-dim">◀ 前の章</span>
+            <span className="block text-xs text-ink-dim">◀ 前のタブ</span>
             <span className="font-bold">{TABS[idx - 1].name}</span>
           </button>
         ) : (
@@ -73,7 +78,7 @@ export default function Formulas({ initial, onStage }: { onStage: (n: number) =>
         )}
         {idx < TABS.length - 1 && (
           <button onClick={() => go(TABS[idx + 1].name)} className="rounded-xl bg-comp px-4 py-3 text-right text-sm text-white">
-            <span className="block text-xs opacity-80">次の章 ▶</span>
+            <span className="block text-xs opacity-80">次のタブ ▶</span>
             <span className="font-bold">{TABS[idx + 1].name}</span>
           </button>
         )}

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import { SeriesMap } from '../ui/Series.tsx';
 import type { ReactNode } from 'react';
 import { meshPlate, solvePlate } from '../physics/plate2d.ts';
@@ -262,7 +264,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
     const T: [string, string][] = [
       ['3つの要素に切る', '要素 = 切った1つ1つ'],
       ['つなぎ目が節点', '隣の要素は同じ節点を共有する。片方の端が動けば、もう片方の端も同じだけ動く'],
-      ['細かさは人が決める', '細かいほど答えは正確に近づき、計算は重くなる(映像9)'],
+      ['細かさは人が決める', '細かいほど答えは正確に近づき、計算は重くなる(6章)'],
     ];
     const [h, b] = T[Math.min(2, phase)];
     return (
@@ -635,7 +637,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
               <span className="num">{nodes.toLocaleString()}</span> × 2 = <span className="num">{dof.toLocaleString()}</span> 個
             </p>
             <p className="text-[10.5px] leading-snug">平面の要素: 板は曲がらず、節点は横と縦に動く</p>
-            <p className="text-[10px] leading-tight text-ink-dim">板が曲がることも扱うシェルは、節点ごとに移動3つ + 回転3つ = 6つ(映像5)</p>
+            <p className="text-[10px] leading-tight text-ink-dim">板が曲がることも扱うシェルは、節点ごとに移動3つ + 回転3つ = 6つ(3章)</p>
           </div>
         )}
         {phase === 5 && (
@@ -667,11 +669,11 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
   }
   if (scene === 8) {
     const A: [string, string, string][] = [
-      ['材料は弾性', 'バネのまま。降伏しない', '項目「材料」: 弾性 ⇔ 弾塑性(映像3)'],
-      ['動きは小さい(微小変位)', '変位は求めるが、力のかかり方(向き・腕の長さ)は動く前の形で計算する。③ の硬さも1回だけ作る', '項目「形」: 微小変位 ⇔ 大変形(映像4)'],
-      ['荷重はゆっくり(静的)', '時間で変わらない。揺れは考えない', '項目「荷重と時間」: 静的 ⇔ 動的(映像7)'],
+      ['材料は弾性', 'バネのまま。降伏しない', '材料: 弾性 ⇔ 弾塑性(7章)'],
+      ['動きは小さい(微小変位)', '変位は求めるが、力のかかり方(向き・腕の長さ)は動く前の形で計算する。③ の硬さも1回だけ作る', '形: 微小変位 ⇔ 大変形(8章)'],
+      ['荷重はゆっくり(静的)', '時間で変わらない。揺れは考えない', '荷重と時間: 静的 ⇔ 動的(11章)'],
       ['支え方は変わらない', '離れたり、当たったりしない', '外すと → 接触の解析(補足の地図)'],
-      ['だから 硬さ K は一定', '上の約束の結果。荷重と答えが比例する', '座屈は起きない。座屈は別に照査する(映像6)'],
+      ['だから 硬さ K は一定', '上の約束の結果。荷重と答えが比例する', '座屈は起きない。座屈は別に照査する(8章)'],
     ];
     return (
       <div className={box}>
@@ -691,7 +693,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
         )}
         {phase >= 1 && phase <= 4 && (
           <div className={`${card} border-studio-600`}>
-            <p className="text-[11px] font-bold text-ink">線形静的解析の約束(映像2 で、解析の名前の6項目につなぐ)</p>
+            <p className="text-[11px] font-bold text-ink">線形静的解析の約束(15章で、解析の名前の読み方につなぐ)</p>
             <ul className="mt-0.5 space-y-1">
               {A.slice(0, phase >= 4 ? 5 : phase).map(([h, b, n], i) => (
                 <li key={h} className={i < (phase >= 4 ? 4 : phase - 1) ? 'hidden sm:block' : ''}>
@@ -913,7 +915,7 @@ export default function Stage1() {
                 : '細かい分割の答えとの差は 3% 以内です。'}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(映像3)。
+              引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。
             </p>
           </Card>
         </div>
@@ -943,3 +945,93 @@ function Chip({ color, text }: { color: string; text: string }) {
     </span>
   );
 }
+
+/** 旧2章の実験室(章の映像で使う) */
+function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
+  const [lab, setLab] = useState<Lab1>({ m: 8, d: 0.2, load: 1 });
+  const change = (p: Partial<Lab1>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) (show.current as Stage1Show).lab = next;
+  };
+  const res = useMemo(() => {
+    const me = meshPlate(lab.m, lab.d);
+    const r = solvePlate(me);
+    return { peak: r.peak, elems: me.nElems * 4, dof: r.dof };
+  }, [lab.m, lab.d]);
+  const fine = useMemo(() => solvePlate(meshPlate(24, lab.d)).peak, [lab.d]);
+  const sig = lab.load * 100;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card title="条件">
+        <LabSlider label="要素の細かさ" term="element" hint="穴のまわりの分け方の細かさ" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: v })} />
+        <LabSlider label="穴の大きさ" hint="穴の直径 ÷ 板の幅" value={lab.d} min={0.1} max={0.5} step={0.05} show={lab.d.toFixed(2)} color="#6d28d9" onChange={(v) => change({ d: v })} />
+        <LabSlider label="引く力" hint="平均の応力(力 ÷ 板の幅全体の断面積)" value={lab.load} min={0.1} max={1} step={0.05} show={`${Math.round(sig)} N/mm²`} color="#1f2a44" onChange={(v) => change({ load: v })} />
+      </Card>
+      <Card title="FEM の答え">
+        <dl className="space-y-2 text-sm">
+          <Row k="要素の数" v={`${res.elems.toLocaleString()} 個`} />
+          <Row k="未知数(節点 × 2)" v={`${res.dof.toLocaleString()} 個`} note="対称を使って 4分の1 を解いた数" />
+          <Row k="穴の縁の応力" v={`${Math.round(res.peak * sig)} N/mm²`} big />
+          <Row k="平均に対する倍率" v={`${res.peak.toFixed(2)} 倍`} />
+          <Row k="とても細かい分割の倍率" v={`${fine.toFixed(2)} 倍`} note="要素の細かさ 24 で解いた答え合わせ用の値" />
+        </dl>
+        <p className="mt-2 text-sm font-bold" style={{ color: Math.abs(res.peak - fine) / fine > 0.03 ? '#e11d48' : '#16a34a' }}>
+          {Math.abs(res.peak - fine) / fine > 0.03
+            ? `粗い分割です。穴の縁を ${Math.round((1 - res.peak / fine) * 100)}% 小さく見積もっています。`
+            : '細かい分割の答えとの差は 3% 以内です。'}
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink-dim">
+          引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+type Ov1 = { phase: number; peak: number; elems: number; nodes: number; dof: number; load: number; iter: number };
+/**
+ * 旧2章のアダプター。at は旧2章の場面の順(0〜9。MAIN の番号)。
+ * 9 は実験室。中の場面の番号は MAIN[at]
+ */
+export const SEG1: Segment<Ov1> = {
+  make: (c) => {
+    const sh = new Stage1Show(c);
+    sh.map = MAIN;
+    return sh;
+  },
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => {
+    const i = (s as Stage1Show).info;
+    return { ...i, load: Math.round(i.load * 10) / 10, iter: i.iter ?? 0 };
+  },
+  same: (o, i) => o.phase === i.phase && Math.abs(o.peak - i.peak) < 0.005 && o.elems === i.elems && o.nodes === i.nodes && o.dof === i.dof && Math.abs(o.load - i.load) < 0.05 && o.iter === i.iter,
+  info0: { phase: -1, peak: 0, elems: 0, nodes: 0, dof: 0, load: 1, iter: 0 },
+  overlay: (at, ov) => <Overlay scene={MAIN[at]} {...ov} />,
+  side: (at, ov) => {
+    const inner = MAIN[at];
+    return (
+      <>
+        {inner !== 9 && inner !== 8 && <FlowMap on={stepsOf(inner, ov.phase)} compact />}
+        {inner !== 8 && SIDE[inner]}
+        {inner === 6 && (
+          <button onClick={() => openFormulas('仕組みをくわしく')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+            ▶ 補足: 仕組みをくわしく
+            <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">バネの表 → 全体の表 K → 支えて解く</span>
+          </button>
+        )}
+        {inner <= 8 && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
+            <Chip color="#1f2a44" text="外力(引く力)" />
+            {inner === 2 && <Chip color="#0284c7" text="戻す力" />}
+            <Chip color="#ea580c" text="引張の応力(濃いほど大きい)" />
+            <Chip color="#6d28d9" text="要素・節点・寸法" />
+          </div>
+        )}
+      </>
+    );
+  },
+  Lab: ({ show }) => <Lab1View show={show} />,
+};
+/** 旧2章の場面の文(MAIN の順) */
+export const SCENES1: SceneText[] = MAIN.map((i) => ALL_SCENES[i]);

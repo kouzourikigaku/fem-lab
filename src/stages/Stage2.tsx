@@ -1,5 +1,7 @@
 import { prelude } from '../ui/Series.tsx';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
 import { SHAPE, counts, deflection, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
 import type { ElemType } from '../physics/hbeam.ts';
@@ -227,7 +229,7 @@ function Overlay({ scene: sc0, phase, k }: { scene: number; phase: number; k: nu
               '出てくるもの',
               <>
                 板の各点の応力。外側から降伏が広がる(ファイバーと同じ)
-                {phase >= 2 && <b className="mt-0.5 block">さらに: フランジが波打つ形(局部座屈)も表せる(この波は模式図で、この板の局部座屈は計算していない。座屈を解析する考え方は映像6)</b>}
+                {phase >= 2 && <b className="mt-0.5 block">さらに: フランジが波打つ形(局部座屈)も表せる(この波は模式図で、この板の局部座屈は計算していない。座屈を解析する考え方は8章)</b>}
               </>,
             ],
             ['見えないもの', '板厚の中の細かい応力(溶接の止端など)'],
@@ -352,7 +354,7 @@ function CapTable({ only }: { only?: ElemType }) {
         </tbody>
       </table>
       <p className="mt-1 text-[11px] leading-relaxed text-ink-dim">
-        ◎ 得意 ○ できる △ 条件つき × できない。降伏の行は材料の非線形(映像3)、座屈の行は形の非線形と初期のゆがみ(映像4・6)を入れたときの話で、要素を選ぶだけでは起きない。この表のビームは弾性の断面(断面を数字で持つ)。ソフトによっては、ビームでも塑性ヒンジや断面力の降伏条件で降伏を扱える。ソリッドの局部座屈は、要素の種類と層の数しだい。
+        ◎ 得意 ○ できる △ 条件つき × できない。降伏の行は材料の非線形(7章)、座屈の行は形の非線形と初期のゆがみ(8章)を入れたときの話で、要素を選ぶだけでは起きない。この表のビームは弾性の断面(断面を数字で持つ)。ソフトによっては、ビームでも塑性ヒンジや断面力の降伏条件で降伏を扱える。ソリッドの局部座屈は、要素の種類と層の数しだい。
       </p>
     </div>
   );
@@ -483,7 +485,7 @@ export default function Stage2() {
               {lab.type === 'fiber' && <Row k="真ん中のたわみ(弾性の比例に対して)" v={`${(dPl / dEl).toFixed(2)} 倍`} />}
             </dl>
             {lab.type === 'beam' && lab.p > 1 && (
-              <p className="mt-2 text-sm font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(映像3)。</p>
+              <p className="mt-2 text-sm font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(7章)。</p>
             )}
             {lab.type === 'fiber' && lab.p > 1 && <p className="mt-2 text-sm font-bold text-yield">外側の繊維が降伏し、たわみが比例より大きくなっています。全塑性モーメントは My の約 {SHAPE.toFixed(2)} 倍。</p>}
             <div className="mt-3">
@@ -514,3 +516,100 @@ function Chip({ color, text }: { color: string; text: string }) {
     </span>
   );
 }
+
+/** 旧映像5 の実験室(章の映像で使う) */
+function Lab5View({ show }: { show: RefObject<ShowBase | null> }) {
+  const [lab, setLab] = useState<Lab2>({ type: 'fiber', p: 0.7, size: 50 });
+  const [layers, setLayers] = useState(2);
+  const change = (p: Partial<Lab2>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) (show.current as Stage2Show).lab = next;
+  };
+  const cnt = counts(lab.type, lab.size, layers);
+  const k = curvatureOf(lab.p);
+  const yieldShare = (() => {
+    const fs = fibers(24, 8, 120);
+    let a = 0;
+    let y = 0;
+    for (const f of fs) {
+      a += f.a;
+      if (Math.abs(fiberStress(k, f.y)) >= 0.999) y += f.a;
+    }
+    return y / a;
+  })();
+  const dPl = deflection(lab.p, true)[60];
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card title="要素と荷重">
+        <div className="grid grid-cols-4 gap-1.5">
+          {TYPES.map((t) => (
+            <button
+              key={t}
+              onClick={() => change({ type: t })}
+              aria-pressed={lab.type === t}
+              className={`rounded-lg border px-1 py-2 text-sm font-bold ${lab.type === t ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            >
+              {TYPE_NAME[t]}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3">
+          <LabSlider label="真ん中の曲げモーメント" hint="降伏モーメント My(いちばん外の繊維が降伏する値)に対する割合" value={lab.p} min={0.1} max={1.11} step={0.01} show={`${Math.round(lab.p * 100)}%`} color="#1f2a44" onChange={(v) => change({ p: v })} />
+          {(lab.type === 'shell' || lab.type === 'solid') && (
+            <LabSlider label="要素の大きさ" hint="小さいほど細かい(絵は粗く描いています)" value={lab.size} min={25} max={100} step={25} show={`${lab.size} mm`} color="#6d28d9" onChange={(v) => change({ size: v })} />
+          )}
+          {lab.type === 'solid' && <LabSlider label="板厚の方向の層" value={layers} min={1} max={4} step={1} show={`${layers} 層`} color="#6d28d9" onChange={setLayers} />}
+        </div>
+      </Card>
+      <Card title={`${TYPE_NAME[lab.type]}要素の答え`}>
+        <dl className="space-y-2 text-sm">
+          <Row k="要素の数(目安)" v={`${fmt(cnt.elems)} 個`} />
+          <Row k="未知数(目安)" v={`${fmt(cnt.dof)} 個`} big />
+          {lab.type === 'fiber' && <Row k="真ん中の断面で降伏した面積" v={`${Math.round(yieldShare * 100)}%`} />}
+          {lab.type === 'fiber' && <Row k="真ん中のたわみ(弾性の比例に対して)" v={`${(dPl / lab.p).toFixed(2)} 倍`} />}
+        </dl>
+        {lab.type === 'beam' && lab.p > 1 && (
+          <p className="mt-2 text-sm font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(7章)。</p>
+        )}
+        {lab.type === 'fiber' && lab.p > 1 && <p className="mt-2 text-sm font-bold text-yield">外側の繊維が降伏し、たわみが比例より大きくなっています。全塑性モーメントは My の約 {SHAPE.toFixed(2)} 倍。</p>}
+        <div className="mt-3">
+          <CapTable only={lab.type} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+type Ov5 = { phase: number; k: number };
+/** 旧映像5 のアダプター。at は旧映像5 の場面の順(0〜7。7 が実験室)。中の場面の番号は MAIN[at] */
+export const SEG5: Segment<Ov5> = {
+  make: (c) => new Stage2Show(c),
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => ({ phase: (s as Stage2Show).info.phase, k: (s as Stage2Show).info.k }),
+  same: (o, i) => o.phase === i.phase && Math.abs(o.k - i.k) < 0.02,
+  info0: { phase: -1, k: 0 },
+  overlay: (at, ov) => <Overlay scene={MAIN[at]} {...ov} />,
+  side: (at) => {
+    const inner = MAIN[at];
+    return (
+      <>
+        {SIDE[inner]}
+        {inner >= 1 && inner <= 7 && <More />}
+        {inner <= 7 && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
+            <Chip color="#1f2a44" text="外力・線の要素" />
+            <Chip color="#6d28d9" text="節点・未知数・注目" />
+            {(inner === 1 || inner === 8) && <Chip color="#ea580c" text="曲げモーメント図" />}
+            {inner === 3 && <Chip color="#0284c7" text="圧縮" />}
+            {inner === 3 && <Chip color="#ea580c" text="引張" />}
+            {inner === 3 && <Chip color="#e11d48" text="降伏" />}
+          </div>
+        )}
+      </>
+    );
+  },
+  Lab: ({ show }) => <Lab5View show={show} />,
+};
+/** 旧映像5 の場面の文(MAIN の順) */
+export const SCENES5: SceneText[] = SCENES;

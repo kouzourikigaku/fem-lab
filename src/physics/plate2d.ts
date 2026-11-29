@@ -441,3 +441,40 @@ export function flowLines(mesh: PlateMesh, res: PlateResult, n = 10, step = 0.01
   }
   return lines;
 }
+
+/**
+ * 積分点(要素の中の 2×2 の点)の位置と σx。FEM が応力を「直接」計算するのはこの点で、
+ * 節点の値は、ここから要素の角へ外挿して、まわりの要素で平均したもの。
+ */
+export function gaussPoints(mesh: PlateMesh, res: PlateResult, E = 205000, nu = 0.3) {
+  const A = assemblePlate(mesh, 'x', E, nu);
+  const n = mesh.nElems * 4;
+  const x = new Float64Array(n);
+  const y = new Float64Array(n);
+  const sx = new Float64Array(n);
+  for (let e = 0; e < mesh.nElems; e++) {
+    const nd = [0, 1, 2, 3].map((k) => mesh.quads[e * 4 + k]);
+    const ue = nd.flatMap((v) => [res.ux[v], res.uy[v]]);
+    A.Bs[e].forEach((B, g) => {
+      const eps = [0, 1, 2].map((r) => {
+        let s = 0;
+        for (let k = 0; k < 8; k++) s += B[r * 8 + k] * ue[k];
+        return s;
+      });
+      const [xi, eta] = GP[g];
+      let px = 0,
+        py = 0;
+      nd.forEach((v, k) => {
+        const [cx, cy] = CORNER[k];
+        const N = ((1 + cx * xi) * (1 + cy * eta)) / 4;
+        px += N * mesh.x[v];
+        py += N * mesh.y[v];
+      });
+      const i = e * 4 + g;
+      x[i] = px;
+      y[i] = py;
+      sx[i] = A.D[0] * eps[0] + A.D[1] * eps[1] + A.D[2] * eps[2];
+    });
+  }
+  return { x, y, sx };
+}

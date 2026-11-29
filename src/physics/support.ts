@@ -88,3 +88,10 @@ export function simpleDistDefl(q: (x: number) => number, n = 400) {
     return out[i] + (out[i + 1] - out[i]) * (t - i);
   };
 }
+
+/** 長さ 1 の単純梁(左ピン・右ローラー)に集中荷重(下向き正)をかけたときの反力 */
+export function simpleReactions(loads: { x: number; P: number }[]) {
+  const total = loads.reduce((s, l) => s + l.P, 0);
+  const rR = loads.reduce((s, l) => s + l.P * l.x, 0);
+  return { rL: total - rR, rR };
+}

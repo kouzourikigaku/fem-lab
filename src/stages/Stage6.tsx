@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useMemo, useState } from 'react';
 import { DT, sdofMax, spectrum, srssTop, tower, towerHistory, epHistory } from '../physics/dyn.ts';
 import { Stage6Show } from '../three/stage6.ts';
@@ -207,7 +206,6 @@ export default function Stage6() {
   const { canvasRef, capRef, show } = useShow(
     (c) => {
       const s = new Stage6Show(c);
-      s.prelude = prelude(7);
       return s;
     },
     (sh) => {
@@ -230,7 +228,6 @@ export default function Stage6() {
   const mx = Math.max(...spec.map((s) => s.sd));
   return (
     <StoryShell
-      film={7}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}

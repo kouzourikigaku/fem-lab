@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { amp, baseMoment, sideStiffness } from '../physics/geom.ts';
@@ -191,7 +190,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage4Show['info'] }) {
     const T: [string, string, string][] = [
       ['報告書の「P-Δ効果を考慮」', 'P × Δ の曲げを入れた = 形の非線形を入れた。P-Δ は骨組み全体が傾く分', '#6d28d9'],
       ['P-δ(ピー・小さいデルタ)', '部材がたわみ、押す力の通り道がずれる分。部材を細かく分けないと入らないことがある', '#6d28d9'],
-      ['形の非線形だけでは', '材料は弾性のまま。降伏は出ない。両方入れるのは映像6', '#e11d48'],
+      ['形の非線形だけでは', '材料は弾性のまま。降伏は出ない。両方入れるのは8章', '#e11d48'],
     ];
     const [h, b, c] = T[Math.min(2, ph)];
     return (
@@ -242,7 +241,6 @@ export default function Stage4() {
   const { canvasRef, capRef, show } = useShow(
     (c) => {
       const s = new Stage4Show(c);
-      s.prelude = prelude(4);
       return s;
     },
     (sh) => {
@@ -263,7 +261,6 @@ export default function Stage4() {
   const a = amp(lab.p);
   return (
     <StoryShell
-      film={4}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}

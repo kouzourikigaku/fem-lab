@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
 import { Stage8Show, VIEW0 } from '../three/stage8.ts';
 import type { GateView } from '../three/stage8.ts';
 import { Card, StoryShell, openDerivation, useShow } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
-/** 中の場面(Stage8Show の番号 0〜5)。0〜2 は映像2「解析の名前を読む」へ移した(2026-11-25)ので、映像10 では使わない */
+/** 中の場面(Stage8Show の番号 0〜5)。0〜2 は15章「解析の名前を読む」へ移した(2026-11-25)ので、14章では使わない */
 const ALL_SCENES: SceneText[] = [
   {
     kicker: '報告書の1行目',
@@ -39,7 +41,7 @@ const ALL_SCENES: SceneText[] = [
   },
 ];
 
-/** 映像10 で見せる場面: 課題 → 手法、協議で聞く、実験室 */
+/** 14章で見せる場面: 課題 → 手法、協議で聞く、実験室 */
 const MAIN = [3, 4, 5];
 const SCENES = MAIN.map((i) => ALL_SCENES[i]);
 
@@ -196,11 +198,11 @@ function judge(p: Pick) {
     ['揺れ(固有周期・地震の応答)', p.dyn === 'static' ? '×' : p.dyn === 'modal' ? '○' : '◎', p.dyn === 'modal' ? '最大値の目安(同じ時刻の値ではない)' : p.dyn === 'th' ? '時間ごとの応答' : ''],
   ];
   const warn: string[] = [];
-  if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(映像7)');
+  if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(11章)');
   if (modal && p.imp && p.mat === 'el' && p.geo === 'small') warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
   if (p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl')) warn.push('時刻歴は、選んだ揺れの記録に対する応答。どこまで耐えるか(限界)は、揺れを段階的に大きくして解くなどで別に調べる');
-  if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(映像3・6)');
-  if (p.geo === 'nl' && !p.imp && p.dyn === 'static') warn.push('完全な形のまま押すと、座屈せずに進むことがある(映像6)');
+  if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(7・8章)');
+  if (p.geo === 'nl' && !p.imp && p.dyn === 'static') warn.push('完全な形のまま押すと、座屈せずに進むことがある(8章)');
   if (p.el === 'beam' && p.eig) warn.push('ビームでは局部座屈の倍率は出ない');
   if (p.el === 'solid') warn.push('薄い板は層と要素の種類に注意(硬すぎる答え)');
   return { name, rows, warn };
@@ -248,7 +250,7 @@ const SIDE: Record<number, ReactNode> = {
     <div className="rounded-xl border border-studio-700 bg-studio-900 px-3 py-2 text-[12px] leading-relaxed">
       <p className="text-xs font-bold text-ink-dim">あわせて確かめる3つ</p>
       <p>・支え方とつなぎ方(ピンか固定か。答えが数倍変わる)</p>
-      <p>・メッシュの細かさと、角や点の荷重の所の値(映像9)</p>
+      <p>・メッシュの細かさと、角や点の荷重の所の値(6章)</p>
       <p>・どの応力を読んだか(ミーゼス・主応力・断面力。平均した値か)</p>
     </div>
   ),
@@ -341,3 +343,67 @@ export default function Stage8() {
     />
   );
 }
+
+/** 旧映像10 の実験室(章の映像で使う): 解析を組み立てて、見えるものと判定を確かめる */
+function Lab10View({ show }: { show: RefObject<ShowBase | null> }) {
+  const [pick, setPick] = useState<Pick>({ el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' });
+  const change = (p: Partial<Pick>) => {
+    const next = { ...pick, ...p };
+    setPick(next);
+    if (show.current) (show.current as Stage8Show).lab = { view: view(next) };
+  };
+  const j = judge(pick);
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card title="解析を組み立てる">
+        <Seg label="要素" value={pick.el} options={[['beam', 'ビーム'], ['shell', 'シェル'], ['solid', 'ソリッド']]} onChange={(v) => change({ el: v })} />
+        <Seg label="材料" value={pick.mat} options={[['el', '線形弾性'], ['pl', '弾塑性']]} onChange={(v) => change({ mat: v })} />
+        <Seg label="形" value={pick.geo} options={[['small', '微小変位'], ['nl', '大変形']]} onChange={(v) => change({ geo: v })} />
+        <Seg label="荷重と時間" value={pick.dyn} options={[['static', '静的'], ['modal', '固有値 + スペクトル'], ['th', '時刻歴']]} onChange={(v) => change({ dyn: v })} />
+        <Seg label="座屈の評価: 線形固有値座屈も解く" value={pick.eig} options={[[false, 'いいえ'], [true, 'はい']]} onChange={(v) => change({ eig: v })} />
+        <Seg label="初期不整(初期のゆがみ)" value={pick.imp} options={[[false, 'なし'], [true, 'あり']]} onChange={(v) => change({ imp: v })} />
+      </Card>
+      <Card title="この組み合わせ">
+        <p className="text-lg font-bold text-comp">{j.name}</p>
+        <table className="mt-2 w-full text-[13px] leading-snug">
+          <tbody>
+            {j.rows.map(([h, v, n]) => (
+              <tr key={h} className="border-t border-studio-700">
+                <td className="py-1 pr-2">{h}</td>
+                <td className={`w-8 text-center text-base font-bold ${v === '×' ? 'text-ink-dim' : v === '◎' || v === '○' ? 'text-comp' : 'text-gold'}`}>{v}</td>
+                <td className="py-1 text-[11px] text-ink-dim">{n}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {j.warn.length > 0 && (
+          <ul className="mt-2 space-y-0.5 text-[12px] font-bold text-yield">
+            {j.warn.map((w) => (
+              <li key={w}>! {w}</li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-[11px] text-ink-dim">○ できる ◎ 得意 △ 条件つき × できない。座屈を「別途照査」にするなら、固有値座屈は「いいえ」のまま、FEM の応力を設計の式と比べます。</p>
+      </Card>
+    </div>
+  );
+}
+
+type Info10 = Stage8Show['info'];
+/** 旧映像10 のアダプター。at は旧映像10 の場面の順(0 解析を選ぶ・1 協議の4つの質問・2 実験室)。中の番号は MAIN[at] */
+export const SEG10: Segment<Info10> = {
+  make: (c) => {
+    const sh = new Stage8Show(c);
+    sh.lab = { view: view({ el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' }) };
+    return sh;
+  },
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => ({ ...(s as Stage8Show).info }),
+  same: (o, i) => o.phase === i.phase && o.step === i.step,
+  info0: { phase: -1, step: 0 },
+  overlay: (at, info) => <Overlay scene={MAIN[at]} info={info} />,
+  side: (at) => <>{SIDE[MAIN[at]]}</>,
+  Lab: ({ show }) => <Lab10View show={show} />,
+};
+/** 旧映像10 の場面の文(MAIN の順) */
+export const SCENES10: SceneText[] = SCENES;

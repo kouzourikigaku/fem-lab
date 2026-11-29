@@ -123,7 +123,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage8Show['info'] }) {
               ))}
             </tbody>
           </table>
-          {st >= 1 && <p className="mt-0.5 text-[11px] font-bold leading-snug text-comp">全部が簡単な方 = 線形静的解析(映像1)。要素はどれでもよい</p>}
+          {st >= 1 && <p className="mt-0.5 text-[11px] font-bold leading-snug text-comp">全部が簡単な方 = 線形静的解析(2章)。要素はどれでもよい</p>}
           {st >= 2 && <p className="hidden text-[10.5px] leading-snug text-ink-dim sm:block">鋼の柱・板の座屈の耐力を FEM の中で出すには、弾塑性 + 大変形 + 初期不整をそろえる(GMNIA)</p>}
         </div>
       </div>
@@ -162,13 +162,13 @@ function nameOf(p: NamePick) {
   hidden.push(`初期不整: ${p.imp ? '考慮する' : '考慮しない'}`);
   hidden.push(`座屈の評価: ${p.buck === 'sep' ? '別途照査(設計の式で)' : p.buck === 'eig' ? '線形固有値座屈も解く' : 'FEM の中で解く'}`);
   const warn: string[] = [];
-  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('降伏をともなう鋼の柱・板の座屈の耐力を FEM の中で出すなら、ふつうは弾塑性 + 大変形 + 初期不整をそろえる(GMNIA。映像6)。完全な形のまま押すと、分かれ道を拾えないことがある');
-  if (p.imp && p.geo === 'small') warn.push('微小変位では、初期不整を入れても曲がりは増え続けない(座屈は出ない。映像4・6)');
-  if (specBad) warn.push('この組合せは成り立たない: 応答スペクトル法は弾性・微小変位が前提。降伏・大変形・FEM の中の座屈まで入れるなら時刻歴応答解析(映像7)');
+  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('降伏をともなう鋼の柱・板の座屈の耐力を FEM の中で出すなら、ふつうは弾塑性 + 大変形 + 初期不整をそろえる(GMNIA。8章)。完全な形のまま押すと、分かれ道を拾えないことがある');
+  if (p.imp && p.geo === 'small') warn.push('微小変位では、初期不整を入れても曲がりは増え続けない(座屈は出ない。8章)');
+  if (specBad) warn.push('この組合せは成り立たない: 応答スペクトル法は弾性・微小変位が前提。降伏・大変形・FEM の中の座屈まで入れるなら時刻歴応答解析(11章)');
   if (p.dyn === 'spec' && p.imp && !specBad) warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
-  if ((p.el === 'beam' || p.el === 'fiber') && p.buck !== 'sep') warn.push('ビーム・ファイバーでは、板の局部座屈は出ない(部材全体の座屈は出る。映像5)');
-  if (p.el === 'beam' && p.mat === 'pl') warn.push('ビームで降伏の広がりを見るなら、ファイバーか塑性ヒンジが要る(映像5)');
-  if (p.buck === 'eig') warn.push('固有値座屈の倍率は、まっすぐ・弾性の理想の値(映像6)');
+  if ((p.el === 'beam' || p.el === 'fiber') && p.buck !== 'sep') warn.push('ビーム・ファイバーでは、板の局部座屈は出ない(部材全体の座屈は出る。3章)');
+  if (p.el === 'beam' && p.mat === 'pl') warn.push('ビームで降伏の広がりを見るなら、ファイバーか塑性ヒンジが要る(3章)');
+  if (p.buck === 'eig') warn.push('固有値座屈の倍率は、まっすぐ・弾性の理想の値(8章)');
   return { name, hidden, warn, allLeft };
 }
 
@@ -250,7 +250,7 @@ export default function StageName() {
       side={
         scene < 3 && (
           <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-            ▶ 補足: 分類の地図
+            ▶ 補足: 知識体系の地図
             <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">6項目の表・項目どうしの決まり・材料と形の4つの組合せと呼び名</span>
           </button>
         )
@@ -267,7 +267,7 @@ export default function StageName() {
           </Card>
           <Card title="解析の名前">
             <p className="text-lg font-bold leading-snug text-comp">「{r.name}」</p>
-            {r.allLeft && <p className="mt-1 text-[12px] text-ink-dim">どれも簡単な方 = 映像1 の線形静的解析</p>}
+            {r.allLeft && <p className="mt-1 text-[12px] text-ink-dim">どれも簡単な方 = 2章の線形静的解析</p>}
             <p className="mt-3 text-sm font-bold">名前に出ない項目(協議で聞く)</p>
             <ul className="mt-1 space-y-0.5 text-[13px]">
               {r.hidden.map((h) => (

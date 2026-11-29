@@ -398,6 +398,8 @@ export abstract class ShowBase {
   dispose() {
     this.unbind();
     this.renderer.dispose();
+    // 章の中で舞台を何度も替えても、WebGL の context がたまらないように
+    this.renderer.forceContextLoss();
   }
 }
 

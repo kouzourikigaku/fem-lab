@@ -1,4 +1,3 @@
-import { prelude } from '../ui/Series.tsx';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { elasticW, gmniaCurve, peOf, perry } from '../physics/buckle.ts';
@@ -369,7 +368,7 @@ const SIDE: Record<number, ReactNode> = {
   2: (
     <>
       <QA q="初期不整は、初期ひずみのこと?" a={<>いいえ。<b>はじめの曲がり(初期たわみ。形の不整)</b>と<b>残留応力(材料の中に残る力)</b>の2つです。ソフトによっては残留応力を「初期応力」として入れます。</>} />
-      <Steps title="はじめの曲がりの増え方(弾性)" steps={[['真ん中のずれ', String.raw`\dfrac{e_0}{1-P/P_{\text{座屈}}}`]]} note="e0 は はじめの曲がり。押す力が座屈の力の半分なら 2 倍(映像4 と同じ増え方)。" />
+      <Steps title="はじめの曲がりの増え方(弾性)" steps={[['真ん中のずれ', String.raw`\dfrac{e_0}{1-P/P_{\text{座屈}}}`]]} note="e0 は はじめの曲がり。押す力が座屈の力の半分なら 2 倍(前半と同じ増え方)。" />
     </>
   ),
   3: (
@@ -397,7 +396,6 @@ export default function Stage5() {
   const { canvasRef, capRef, show } = useShow(
     (c) => {
       const s = new Stage5Show(c);
-      s.prelude = prelude(6);
       return s;
     },
     (sh) => {
@@ -430,7 +428,6 @@ export default function Stage5() {
   const P = lab.plastic ? (cur.pts.find(([w]) => w >= lab.w)?.[1] ?? cur.pts[cur.pts.length - 1][1]) : Math.min(0.999 * pe, (pe * lab.w) / (lab.e0 + lab.w));
   return (
     <StoryShell
-      film={6}
       scene={scene}
       total={SCENES.length}
       text={SCENES[scene]}
