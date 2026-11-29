@@ -157,7 +157,7 @@ export function solveStrip(o: StripOpt) {
 }
 
 /** 帯の形の対称な行列の連立一次方程式(上三角の帯を行ごとに持つ)。ガウスの消去 */
-function solveBandedSym(K: Float64Array, F: Float64Array, n: number, half: number, w: number) {
+export function solveBandedSym(K: Float64Array, F: Float64Array, n: number, half: number, w: number) {
   const at = (i: number, j: number) => i * w + (j - i);
   const x = Float64Array.from(F);
   for (let k = 0; k < n; k++) {
