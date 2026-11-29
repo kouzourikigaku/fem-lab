@@ -8,6 +8,14 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
       <p className="text-[13px] leading-snug text-ink-dim">
         FEM 解析を頼む・確かめる技術者が身につけることを、6つの分野・15の章に並べました。章の番号は<b className="text-ink">学ぶ順番の目安</b>で、重要度の順位ではありません。
       </p>
+      <div className="flex flex-wrap gap-1.5">
+        <button onClick={() => onStage(1)} className="rounded-lg bg-comp px-3 py-1.5 text-left text-[13px] font-bold text-white">
+          はじめてなら ▶ 01章から順に
+        </button>
+        <button onClick={() => onStage(13)} className="rounded-lg border border-comp bg-white px-3 py-1.5 text-left text-[13px] font-bold text-comp">
+          実務の確かめなら ▶ 13〜15章(評価・検証・品質管理)から
+        </button>
+      </div>
       <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {FIELDS.map((f) => (
           <li key={f.no} className="rounded-xl border border-studio-600 bg-white px-3 py-2">
@@ -21,7 +29,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
                 <li key={c.no}>
                   <button
                     onClick={() => onStage(c.no)}
-                    className={`flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[13px] leading-tight ${cur === c.no ? 'bg-comp/10 font-bold text-comp' : 'hover:bg-studio-800'}`}
+                    className={`flex w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-[13px] leading-tight ${cur === c.no ? 'bg-comp/10 font-bold text-comp' : 'hover:bg-studio-800'}`}
                   >
                     <span className="num w-5 shrink-0 text-right text-[11px] text-ink-dim">{c.no}</span>
                     <PrioBadge prio={c.prio} />
@@ -44,7 +52,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
         <p>
           <PrioBadge prio="A" /> 重要: {LEVEL.A}
         </p>
-        <p className="sm:col-span-2 text-ink-dim">S/A: 章の中に S の論点と A の論点がある。S〜B: 担当や場合によって S から B まで変わる。B: {LEVEL.B}</p>
+        <p className="sm:col-span-2 text-ink-dim">S/A: 章の中の論点によって S と A に分かれる。S〜B: 担当によって S から B まで変わる。B: {LEVEL.B}。この優先度は学ぶ順番を決めるための提案で、公式の基準ではありません。</p>
       </div>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
         実務では、解析の目的と照査の仕方、品質の確かめ方(13〜15章)を最初に決めます。学ぶ順番と、仕事で考える順番は同じではありません。

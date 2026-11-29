@@ -106,6 +106,7 @@ export default function App() {
   viewRef.current = view;
 
   const openStage = (n: number, p = 0) => {
+    if (n !== stageRef.current) setCur({ scene: 0, total: 0 });
     setPart((o) => ({ no: p, n: o.n + 1 }));
     if (viewRef.current === 'doc') scroll.current.doc = window.scrollY;
     const same = n === stageRef.current;
@@ -173,7 +174,9 @@ export default function App() {
   };
 
   const movie = view === 'movie';
-  const all = CHAPTERS.reduce((a, c) => a + (best[c.no] ?? 0), 0) / CHAPTERS.length;
+  // 全体の進み具合は、公開している章(中身のある章)の平均
+  const open = CHAPTERS.filter((c) => READY.has(c.no));
+  const all = open.length ? open.reduce((a, c) => a + (best[c.no] ?? 0), 0) / open.length : 0;
   const st = CHAPTERS[stage - 1];
   const shown = visibleChapters(onlyS, stage);
   return (
@@ -187,7 +190,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">15章・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">公開 {open.length}章・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -227,6 +230,9 @@ export default function App() {
               const on = c.no === stage;
               const b = best[c.no] ?? 0;
               const dim = onlyS && !c.hasS && c.weakS;
+              // 絞り込みの対象でないのに、選んでいるので残している章
+              const kept = onlyS && !c.hasS && !c.weakS;
+              const ready = READY.has(c.no);
               return (
                 <button
                   key={c.no}
@@ -241,13 +247,17 @@ export default function App() {
                     <PrioBadge prio={c.prio} />
                     {c.title}
                   </span>
-                  <span className="block text-[11px] leading-tight opacity-70">{dim ? c.prioNote : READY.has(c.no) ? c.sub : '準備中'}</span>
-                  <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
-                      <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
+                  <span className="block text-[11px] leading-tight opacity-70">{kept ? '選んでいるため表示' : dim ? c.prioNote : c.sub}</span>
+                  {ready ? (
+                    <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
+                        <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
+                      </span>
+                      <span className="num text-[10px] leading-none">{b >= 1 ? '✓' : pct(b)}</span>
                     </span>
-                    <span className="num text-[10px] leading-none">{b >= 1 ? '✓' : pct(b)}</span>
-                  </span>
+                  ) : (
+                    <span className="mt-1 block text-[10px] font-bold leading-none text-yield">準備中</span>
+                  )}
                 </button>
               );
             })}
@@ -289,9 +299,9 @@ export default function App() {
         >
           <span className="text-lg font-bold">◀</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold leading-tight">映像に戻る</span>
+            <span className="block text-[15px] font-bold leading-tight">{READY.has(stage) ? '映像に戻る' : '章の案内に戻る'}</span>
             <span className="block truncate text-[11px] leading-tight opacity-90">
-              {stage}章「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
+              {READY.has(stage) && cur.total > 0 ? `${stage}章「${st.title}」 場面 ${cur.scene + 1} / ${cur.total} の続きから` : `${stage}章「${st.title}」`}
             </span>
           </span>
         </button>
