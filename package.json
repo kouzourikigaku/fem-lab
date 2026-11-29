@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test src/physics/*.test.ts",
+    "test": "node --test src/physics/*.test.ts src/*.test.ts",
     "artifact": "npm run build && node scripts/artifact.mjs"
   },
   "dependencies": {
