@@ -55,7 +55,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
         <p className="sm:col-span-2 text-ink-dim">S/A: 章の中の論点によって S と A に分かれる。S〜B: 担当によって S から B まで変わる。B: {LEVEL.B}。この優先度は学ぶ順番を決めるための提案で、公式の基準ではありません。</p>
       </div>
       <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-ink">
-        いま公開しているのは、共通の基礎(1〜7章)と、評価・検証・品質管理(13〜15章)です。8・11章は前の版の映像のまま、9・10・12章は準備中です。地震の応答(11章)や既設の構造物の改修(12章)を担当する人にとっては、まだ公開していない大事な範囲があります。
+        いま公開しているのは、共通の基礎(1〜7章)、形の非線形と座屈(8章)、評価・検証・品質管理(13〜15章)です。11章は前の版の映像のまま、9・10・12章は準備中です。地震の応答(11章)や既設の構造物の改修(12章)を担当する人にとっては、まだ公開していない大事な範囲があります。
       </p>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
         実務では、解析の目的と照査の仕方、品質の確かめ方(13〜15章)を最初に決めます。学ぶ順番と、仕事で考える順番は同じではありません。

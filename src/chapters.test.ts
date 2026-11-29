@@ -25,9 +25,9 @@ test('S で絞っても、選んでいる章は消えない', () => {
 test('古い映像番号から章へ', async () => {
   const { chapterOfFilm } = await import('./chapters.ts');
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((f) => chapterOfFilm(f).ch), [2, 15, 7, 8, 3, 8, 11, 4, 6, 14]);
-  // 8章は前半(形の非線形)と後半(座屈)。座屈の映像へのリンクは後半を開く
+  // 8章は1本。座屈の映像へのリンクは、8章の座屈の場面(0 から数えて 6 = 7番目「綱引き」)から開く
   assert.equal(chapterOfFilm(4).part, 0);
-  assert.equal(chapterOfFilm(6).part, 1);
+  assert.equal(chapterOfFilm(6).part, 6);
   // 変な番号でも、ある章を返す
   assert.equal(chapterOfFilm(0).ch, 1);
   assert.equal(chapterOfFilm(99).ch, 1);

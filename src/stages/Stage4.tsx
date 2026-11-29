@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ReactNode } from 'react';
 import { amp, baseMoment, sideStiffness } from '../physics/geom.ts';
 import { Stage4Show } from '../three/stage4.ts';
@@ -324,3 +325,31 @@ function Chip({ color, text }: { color: string; text: string }) {
     </span>
   );
 }
+
+type Info4 = Stage4Show['info'];
+/** 旧映像4 のアダプター。at は旧映像4 の場面の順(0〜5。6 が実験室) */
+export const SEG4: Segment<Info4> = {
+  make: (c) => new Stage4Show(c),
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => {
+    const i = (s as Stage4Show).info;
+    return { ...i, it: [...i.it] };
+  },
+  same: (o, i) => o.phase === i.phase && o.n === i.n && Math.abs(o.p - i.p) < 0.01,
+  info0: { phase: -1, p: 0, it: [], n: 0, amp: 1, stiff: 1 },
+  overlay: (at, info) => <Overlay scene={at} info={info} />,
+  side: (at) => (
+    <>
+      {SIDE[at]}
+      {at <= 5 && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
+          <Chip color="#1f2a44" text="外力(押す力・横の力)" />
+          <Chip color="#ea580c" text="根元を回す力" />
+          <Chip color="#6d28d9" text="ずれ・腕の長さ" />
+        </div>
+      )}
+    </>
+  ),
+};
+/** 旧映像4 の場面の文 */
+export const SCENES4: SceneText[] = SCENES;

@@ -8,8 +8,7 @@ import Ch07 from './chapters/Ch07.tsx';
 import Ch13 from './chapters/Ch13.tsx';
 import Ch14 from './chapters/Ch14.tsx';
 import Ch15 from './chapters/Ch15.tsx';
-import Stage4 from './stages/Stage4.tsx';
-import Stage5 from './stages/Stage5.tsx';
+import Ch08 from './chapters/Ch08.tsx';
 import Stage6 from './stages/Stage6.tsx';
 import Ch06 from './chapters/Ch06.tsx';
 import Ch04 from './chapters/Ch04.tsx';
@@ -23,7 +22,7 @@ import { PrioBadge } from './ui/PrioBadge.tsx';
  * 章の中身。いまは前の版の映像を、移し先の章に仮に差し込んでいる(段階ごとに章の映像として作り直す)。
  * 2つある章は、章の中の切り替えで見せる
  */
-const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
+const PARTS: Record<number, { name: string; C: ComponentType<{ start?: number }> }[]> = {
   1: [{ name: '', C: Ch01 }],
   2: [{ name: '', C: Ch02 }],
   3: [{ name: '', C: Ch03 }],
@@ -31,24 +30,22 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   5: [{ name: '', C: Ch05 }],
   6: [{ name: '', C: Ch06 }],
   7: [{ name: '', C: Ch07 }],
-  8: [
-    { name: '前半: 形の非線形', C: Stage4 },
-    { name: '後半: 座屈', C: Stage5 },
-  ],
+  8: [{ name: '', C: Ch08 }],
   11: [{ name: '', C: Stage6 }],
   13: [{ name: '', C: Ch13 }],
   14: [{ name: '', C: Ch14 }],
   15: [{ name: '', C: Ch15 }],
 };
 /** 前の版の映像のまま差し込んでいる章(作り直しの予定) */
-const OLD = new Set([8, 11]);
+const OLD = new Set([11]);
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
 /** 章の中身を出す。部品が2つある章は切り替えのボタンを付ける */
 function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fallback: ReactNode }) {
   const parts = PARTS[no];
-  const [i, setI] = useState(part);
+  // 部品が2つある章では part は前半・後半、1つの章では最初に開く場面
+  const [i, setI] = useState(parts && parts.length > 1 ? part : 0);
   if (!parts) return <>{fallback}</>;
   const P = parts[Math.min(i, parts.length - 1)].C;
   return (
@@ -72,7 +69,7 @@ function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fa
           ))}
         </div>
       )}
-      <P key={`${no}-${i}`} />
+      <P key={`${no}-${i}`} start={parts.length > 1 ? 0 : part} />
     </>
   );
 }

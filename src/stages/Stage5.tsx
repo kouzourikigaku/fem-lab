@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
 import { elasticW, gmniaCurve, peOf, perry } from '../physics/buckle.ts';
 import { RS } from '../three/stage5.ts';
@@ -531,3 +533,113 @@ function Chip({ color, text }: { color: string; text: string }) {
     </span>
   );
 }
+
+/** 旧映像6 の実験室(章の映像で使う) */
+function Lab6View({ show }: { show: RefObject<ShowBase | null> }) {
+  const [lab, setLab] = useState<Lab5>({ lam: 1, e0: 0.001, plastic: true, w: 0.003, rs: RS });
+  const change = (p: Partial<Lab5>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) (show.current as Stage5Show).lab = next;
+  };
+  const cur = useMemo(() => gmniaCurve(lab.lam, lab.e0, 70, Math.max(0.03, 30 * lab.e0), lab.rs), [lab.lam, lab.e0, lab.rs]);
+  const pe = peOf(lab.lam);
+  const el: [number, number][] = useMemo(
+    () =>
+      Array.from({ length: 60 }, (_, i) => {
+        const P = (Math.min(pe, 1.2) * 0.98 * i) / 59;
+        return [elasticW(lab.lam, lab.e0, P), P] as [number, number];
+      }),
+    [lab.lam, lab.e0, pe],
+  );
+  const xs = Math.max(0.03, 30 * lab.e0);
+  const P = lab.plastic ? (cur.pts.find(([w]) => w >= lab.w)?.[1] ?? cur.pts[cur.pts.length - 1][1]) : Math.min(0.999 * pe, (pe * lab.w) / (lab.e0 + lab.w));
+  return (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Card title="条件">
+            <div className="grid grid-cols-2 gap-1.5">
+              {([false, true] as const).map((v) => (
+                <button
+                  key={String(v)}
+                  onClick={() => change({ plastic: v })}
+                  aria-pressed={lab.plastic === v}
+                  className={`rounded-lg border px-2 py-2 text-sm font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+                >
+                  {v ? '降伏も入れる(GMNIA)' : '弾性のまま'}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3">
+              <LabSlider label="細長さ λ̄" hint="大きいほど細長い。1 で座屈の力 = 降伏の力" value={lab.lam} min={0.5} max={1.5} step={0.05} show={lab.lam.toFixed(2)} color="#6d28d9" onChange={(v) => change({ lam: v })} />
+              <div className="mb-2 grid grid-cols-2 gap-1.5">
+                {([0, RS] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => change({ rs: v })}
+                    aria-pressed={lab.rs === v}
+                    className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.rs === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+                  >
+                    {v ? '残留応力あり(0.3σy)' : '残留応力なし'}
+                  </button>
+                ))}
+              </div>
+              <LabSlider label="はじめの曲がり" hint="柱の長さに対する、真ん中のずれ" value={lab.e0} min={0.0005} max={0.004} step={0.0005} show={`L / ${Math.round(1 / lab.e0)}`} color="#6d28d9" onChange={(v) => change({ e0: v })} />
+              <LabSlider label="曲がり(変位で押す)" hint="曲がりを増やしながら、釣り合う押す力を求める" value={lab.w} min={0} max={xs} step={xs / 200} show={`L / ${lab.w > 0 ? Math.round(1 / lab.w) : '∞'}`} color="#1f2a44" onChange={(v) => change({ w: v })} />
+            </div>
+          </Card>
+          <Card title="答え">
+            <MiniPlot
+              xs={xs}
+              ys={Math.min(1.25, Math.max(1.05, pe * 1.05))}
+              xl="曲がり"
+              yl="押す力(降伏の力 = 1)"
+              lines={[
+                { pts: [[0, 1], [xs, 1]], color: '#e11d48', dash: true, w: 1 },
+                { pts: [[0, pe], [xs, pe]], color: '#6d28d9', dash: true, w: 1 },
+                { pts: el, color: lab.plastic ? '#cbd5e1' : '#1f2a44', w: lab.plastic ? 1.5 : 2 },
+                ...(lab.plastic ? [{ pts: cur.pts, color: '#1f2a44' }] : []),
+              ]}
+              dot={[lab.w, P]}
+              marks={lab.plastic ? [{ at: [cur.wPeak, cur.peak], text: `耐力 ${cur.peak.toFixed(2)}`, color: '#e11d48', dx: 6, dy: -6 }] : []}
+            />
+            <dl className="mt-1 space-y-1 text-sm">
+              <Row k="いまの押す力" v={P.toFixed(2)} big />
+              <Row k="座屈の力(線形固有値)" v={pe.toFixed(2)} />
+              <Row k="耐力(GMNIA)" v={cur.peak.toFixed(2)} />
+              <Row k="縁が初めて降伏(ペリーの式)" v={perry(lab.lam, lab.e0).toFixed(2)} />
+            </dl>
+            <p className="mt-1 text-xs text-ink-dim">紫の点線: 座屈の力、赤の点線: 降伏の力(どれも降伏の力を 1 とした比)。</p>
+          </Card>
+        </div>
+  );
+}
+
+type Info6 = Stage5Show['info'];
+/** 旧映像6 のアダプター。at は旧映像6 の場面の順(MAIN の順: 0 綱引き・1 3つの道から選ぶ・2 FEM は応力だけ・3 理想の柱・4 初期不整・5 GMNIA・6 答えが違う・7 実験室) */
+export const SEG6: Segment<Info6> = {
+  make: (c) => new Stage5Show(c),
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => ({ ...(s as Stage5Show).info }),
+  same: (o, i) => o.phase === i.phase && Math.abs(o.P - i.P) < 0.004 && Math.abs(o.w - i.w) < 0.0002 && o.stop === i.stop && Math.abs(o.tug - i.tug) < 0.01,
+  info0: { phase: -1, P: 0, w: 0, stop: 0, mode: 0, keep: 1, tug: 0 },
+  overlay: (at, info) => <Overlay scene={MAIN[at]} info={info} />,
+  side: (at) => {
+    const inner = MAIN[at];
+    return (
+      <>
+        {SIDE[inner]}
+        {inner !== 6 && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-studio-700 px-3 py-2 text-xs">
+            <Chip color="#1f2a44" text="押す力" />
+            <Chip color="#0284c7" text="圧縮" />
+            <Chip color="#ea580c" text="引張" />
+            <Chip color="#e11d48" text="降伏・座屈の形" />
+          </div>
+        )}
+      </>
+    );
+  },
+  Lab: ({ show }) => <Lab6View show={show} />,
+};
+/** 旧映像6 の場面の文(MAIN の順) */
+export const SCENES6: SceneText[] = SCENES;

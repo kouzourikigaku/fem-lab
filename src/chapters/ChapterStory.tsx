@@ -133,9 +133,11 @@ export function ChapterStory(props: {
   lab?: { seg: number; at: number; text: SceneText; cond?: string };
   hint: string;
   note: string;
+  /** 最初に開く場面(補足のリンクから途中の場面へ飛ぶとき) */
+  start?: number;
 }) {
   const total = props.scenes.length + (props.lab ? 1 : 0);
-  const [scene, setScene] = useState(0);
+  const [scene, setScene] = useState(Math.max(0, Math.min(total - 1, props.start ?? 0)));
   const go = (n: number) => setScene(Math.max(0, Math.min(total - 1, n)));
   const segNo = props.lab && scene === total - 1 ? props.lab.seg : props.scenes[scene].seg;
   // 舞台が変わるときはキャンバスごと作り直す

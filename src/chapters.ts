@@ -178,7 +178,7 @@ export function visibleChapters(onlyS: boolean, cur: number): Chapter[] {
 }
 
 /**
- * 前の版の映像番号(1〜10)を、その場面を移した章と、章の中の部品(前半 0・後半 1)へ。
+ * 前の版の映像番号(1〜10)を、その場面を移した章と、章の中の最初に開く場面(part。0 = 章の最初)へ。
  * 補足のリンクの付け替え用(段階ごとに中身を移すまでの間)
  */
 const FILM_TO_CH: Record<number, { ch: number; part: number }> = {
@@ -187,7 +187,7 @@ const FILM_TO_CH: Record<number, { ch: number; part: number }> = {
   3: { ch: 7, part: 0 },
   4: { ch: 8, part: 0 },
   5: { ch: 3, part: 0 },
-  6: { ch: 8, part: 1 },
+  6: { ch: 8, part: 6 },
   7: { ch: 11, part: 0 },
   8: { ch: 4, part: 0 },
   9: { ch: 6, part: 0 },
