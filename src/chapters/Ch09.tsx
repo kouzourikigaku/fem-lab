@@ -42,7 +42,8 @@ const Reaction = ({ i }: { i: Info9 }) => (
 );
 
 function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab9>({ e: 0.2, tension: false });
+  // 舞台は場面を移っても作り直さないので、前に動かした値から始める(つまみと 3D をそろえる)
+  const [lab, setLab] = useState<Lab9>(() => ({ ...((show.current as Ch09Show | null)?.lab ?? { e: 0.2, tension: false }) }));
   const change = (p: Partial<Lab9>) => {
     const next = { ...lab, ...p };
     setLab(next);

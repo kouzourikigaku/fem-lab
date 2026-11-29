@@ -102,6 +102,7 @@ export class Ch12Show extends ShowBase {
   private rArrow = arrow(C.red);
   private mLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: C.mark }));
   private mFill = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+  private lastOff = -1;
   private mBase = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#94a3b8' }));
   // 4: 連成
   private soil = box(1.7, 0.5, 1.1, '#d8c9a8');
@@ -238,7 +239,7 @@ export class Ch12Show extends ShowBase {
       t < 3
         ? 'H-600×300×12×20。曲げの強さは、主にフランジが受け持つ'
         : t < 11
-          ? 'さびでフランジが外から 4 mm ずつ減ると、曲げの強さは約 17% 下がる'
+          ? `さびでフランジが外から 4 mm ずつ減ると、曲げの強さは約 ${Math.round((1 - zRatio(4)) * 100)}% 下がる`
           : '劣化した断面は、点検・実測の値で入れる。穴や欠けは、まわりに応力が集まる所もつくる';
     if (narrow) this.look(0, 0.7, 1.6, 1.7, 30, 12);
     else this.look(0, 0.7, 2.0, 1.5, 30, 12);
@@ -308,7 +309,7 @@ export class Ch12Show extends ShowBase {
           ? '補強を無応力で足す。足した直後は、それまでの自重を負担しない'
           : t < 16
             ? 'この後の荷重は、2本で分担する。補強が受けるのは、取り付けた後に縮んだ分だけ'
-            : '最初から補強を入れたモデルは、補強の力を3倍に見積もり、既設の力を小さく見積もる';
+            : `最初から補強を入れたモデルは、補強の力を${Math.round(SHARE.F2all / SHARE.F2)}倍に見積もり、既設の力を小さく見積もる`;
     if (narrow) this.look(0, 1.0, 2.6, 2.0, 12, 8);
     else this.look(0, 1.0, 3.1, 1.7, 12, 8);
   }
@@ -356,6 +357,8 @@ export class Ch12Show extends ShowBase {
       const x = (2 * L * i) / 80;
       pts.push(new THREE.Vector3(x - 2, base - M(x) * ms, 0));
     }
+    if (off !== this.lastOff) {
+    this.lastOff = off;
     this.mLine.geometry.dispose();
     this.mLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
     const tri: number[] = [];
@@ -367,6 +370,7 @@ export class Ch12Show extends ShowBase {
     this.mFill.geometry.dispose();
     this.mFill.geometry = new THREE.BufferGeometry();
     this.mFill.geometry.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+    }
     this.mFill.visible = true;
     this.mLine.visible = this.mBase.visible = true;
     this.mBase.position.set(0, base, 0);
@@ -378,7 +382,7 @@ export class Ch12Show extends ShowBase {
     this.info.phase = t < 6 ? 0 : t < 12 ? 1 : 2;
     this.caption =
       t < 6
-        ? '打設の間は、仮の支え(支保工)が真ん中を支える。真ん中の曲げは小さく、上が引張'
+        ? '固まった梁(または鋼の桁)を仮の支え(支保工)が真ん中で支えている間は、真ん中の曲げは小さく、上が引張'
         : t < 12
           ? '支えを外すことは、支えが受けていた力を逆向きにかけること。その力は梁へ移る'
           : `外した後は1本の長い梁。真ん中の曲げは向きが逆になり、大きさは ${Math.abs(PROP.Mmid_after / PROP.Mmid_cont)} 倍`;
@@ -425,7 +429,7 @@ export class Ch12Show extends ShowBase {
         : t < 12
           ? '水: 揺れると水も一緒に動き、質量が増えたように効く(付加質量。11章)。水位で変わる'
           : t < 18
-            ? '温度: 打設の熱・季節の温度差・クリープ・乾燥収縮で、外から力をかけなくても応力が出る'
+            ? '温度: 打設の熱・季節の温度差・乾燥収縮は、動きを拘束されると、外から力をかけなくても応力を生む。クリープは、かかり続ける荷重で変形が増え、分担を変える'
             : '要るなら連成を入れる。要らないなら、その理由を報告書に書く';
     if (narrow) this.look(0, 0.6, 2.9, 2.0, 15, 10);
     else this.look(0, 0.6, 3.4, 1.6, 15, 10);
@@ -435,7 +439,7 @@ export class Ch12Show extends ShowBase {
     // 応力の波
     const gw = this.gW;
     gw.group.visible = true;
-    gw.group.position.set(narrow ? -1.2 : -2.6, 0.9, 0);
+    gw.group.position.set(narrow ? -1.2 : -2.6, narrow ? 1.5 : 0.9, 0);
     const wave: [number, number][] = [];
     for (let i = 0; i <= 160; i++) {
       const x = i / 160;
@@ -453,7 +457,7 @@ export class Ch12Show extends ShowBase {
     // S-N の線(両対数。横 log10 N = 5〜8、縦 log10 Δσ = 1〜2.5)
     const g = this.gSN;
     g.group.visible = t > 5;
-    g.group.position.set(narrow ? -1.2 : 0.2, narrow ? -1.6 : -0.4, 0);
+    g.group.position.set(narrow ? -1.2 : 0.2, narrow ? -0.45 : -0.4, 0);
     const X = (N: number) => (Math.log10(N) - 5) / 3;
     const Y = (ds: number) => (Math.log10(ds) - 1) / 1.5;
     const line: [number, number][] = [];
@@ -474,17 +478,17 @@ export class Ch12Show extends ShowBase {
     const gx = g.group.position.x;
     const gy = g.group.position.y;
     this.say(1, t > 8, `幅 ${Math.round(ds)} → ${Math.round(N / 1e4)}万 回`, C.mark, gx + X(N) * g.w + 0.2, gy + Y(ds) * g.h + 0.3, 0, 0.36);
-    this.say(2, t > 14, '幅が半分なら、回数は 8 倍', C.red, gx + g.w * 0.55, gy + g.h + 0.35, 0, 0.38);
+    this.say(2, t > 14, '幅が半分なら、回数は 8 倍', C.red, gx + g.w * 0.62, gy + g.h * 0.82, 0, 0.38);
     this.info.phase = t < 5 ? 0 : t < 11 ? 1 : t < 16 ? 2 : 3;
     this.caption =
       t < 5
-        ? '車や波でくり返す力。疲労で効くのは、最大の応力ではなく応力の幅'
+        ? '車や波でくり返す力。鋼の溶接継手の疲労で効くのは、最大の応力ではなく応力の幅'
         : t < 11
           ? '応力の幅と、こわれるまでの回数の関係(S-N の線)。継手の形で線が変わる'
           : t < 16
-            ? 'この線(傾き 3)では、幅が半分なら回数は 8 倍。幅の読み違いが、寿命を大きく変える'
+            ? 'この線(回数は幅の3乗に反比例)では、幅が半分なら回数は 8 倍。幅の読み違いが、寿命を大きく変える'
             : 'FEM で出すのは応力の幅。どの位置・どの応力で照査するかは、基準の決まりに合わせる';
-    if (narrow) this.look(0, 0.2, 2.0, 2.3, 0, 4);
+    if (narrow) this.look(-0.1, 1.0, 1.9, 2.0, 0, 4);
     else this.look(0, 0.5, 3.2, 1.6, 0, 4);
   }
 

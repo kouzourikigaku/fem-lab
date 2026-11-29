@@ -5,7 +5,9 @@ import { loadChecks, saveChecks, VERDICTS, type Checks } from '../checklist.ts';
  * 補足「点検表」: 解析を頼むとき・受け取るときに確かめる項目。
  * チェックと結論・メモはこの端末に残す(checklist.ts)。印刷すると、この表だけが紙に出る(index.css の [data-print])。
  */
-type Item = { id: string; text: string; ch: number[] };
+/** ch: 章の番号、または [章, 最初に開く場面] */
+type Item = { id: string; text: string; ch: (number | [number, number])[] };
+const chNo = (c: number | [number, number]) => (Array.isArray(c) ? c[0] : c);
 const GROUPS: { name: string; items: Item[] }[] = [
   {
     name: '発注と計画',
@@ -26,8 +28,8 @@ const GROUPS: { name: string; items: Item[] }[] = [
       { id: 'm4', text: '荷重の位置・向き・組合せ・かける順に、抜けや重なりがない', ch: [5] },
       { id: 'm5', text: '材料の値・材料の決まり(構成則)・硬さ・強さに根拠がある', ch: [7] },
       { id: 'm6', text: '安全係数をどこで掛けたか、二重・掛け忘れがない', ch: [13] },
-      { id: 'm7', text: '既にある劣化・初めの応力・初期不整・残留応力・施工の段階を入れている(要るとき)', ch: [12, 8] },
-      { id: 'm8', text: '単位・座標・質量の分布・単位奥行きが正しい', ch: [5, 14] },
+      { id: 'm7', text: '既にある劣化・初めの応力・初期不整・残留応力・施工の段階を入れている(要るとき)', ch: [12, [5, 3], 8] },
+      { id: 'm8', text: '単位・座標・質量の分布・単位奥行きが正しい', ch: [[3, 1], 5, 14] },
       { id: 'm9', text: '要素の大きさと形、要素の数値の癖を確かめている', ch: [6] },
     ],
   },
@@ -35,7 +37,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
     name: '解析の実行',
     items: [
       { id: 'r1', text: '要る非線形(材料・形・接触)を入れている', ch: [7, 8, 9] },
-      { id: 'r2', text: '荷重の刻み・時間の刻み・制御の方法が合っている', ch: [10] },
+      { id: 'r2', text: '荷重の刻み・時間の刻み・制御の方法が合っている', ch: [10, 11] },
       { id: 'r3', text: '収束の許容値・残り・繰り返しの履歴・終わった理由を確かめている', ch: [10] },
       { id: 'r4', text: 'ソフトの版・初期設定・安定化の影響を記録している', ch: [15] },
       { id: 'r5', text: '揺れの解析: 入力の位置・波の定義(E・2E・E+F)・境界・向き・波の数・減衰の根拠', ch: [11] },
@@ -44,7 +46,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
   {
     name: '検証・結果・照査',
     items: [
-      { id: 'v1', text: '力とモーメントが釣り合っている(入れた荷重のとおりに解けている)', ch: [14] },
+      { id: 'v1', text: '力とモーメントが釣り合っている(入れた荷重のとおりに解けている)', ch: [[5, 4], 14] },
       { id: 'v2', text: '変形・壊れ方・揺れ方が、物理としておかしくない', ch: [14] },
       { id: 'v3', text: '手計算・理論解・実験・実測・これまでの知見と比べている', ch: [15] },
       { id: 'v4', text: '照査に使う値で細かさを確かめ、特異点・軟化に対応している', ch: [6] },
@@ -106,13 +108,13 @@ export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: numb
                   {it.text}
                 </label>
                 <span className="flex shrink-0 gap-1 print:hidden">
-                  {it.ch.map((n) => (
-                    <button key={n} onClick={() => onStage(n)} className="rounded-md border border-comp/50 bg-white px-1.5 py-0.5 text-[11px] font-bold text-comp" aria-label={`${n}章へ`}>
-                      ▶{n}章
+                  {it.ch.map((c) => (
+                    <button key={chNo(c)} onClick={() => (Array.isArray(c) ? onStage(c[0], c[1]) : onStage(c))} className="rounded-md border border-comp/50 bg-white px-1.5 py-0.5 text-[11px] font-bold text-comp" aria-label={`${chNo(c)}章へ`}>
+                      ▶{chNo(c)}章
                     </button>
                   ))}
                 </span>
-                <span className="hidden shrink-0 text-[10px] text-ink-dim print:inline">{it.ch.map((n) => `${n}章`).join('・')}</span>
+                <span className="hidden shrink-0 text-[10px] text-ink-dim print:inline">{it.ch.map((c) => `${chNo(c)}章`).join('・')}</span>
               </li>
             ))}
           </ul>
@@ -136,8 +138,9 @@ export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: numb
           value={s.memo}
           onChange={(e) => setS((p) => ({ ...p, memo: e.target.value }))}
           rows={3}
-          className="mt-1 w-full rounded-lg border border-studio-600 bg-white p-2 text-sm print:min-h-[5rem] print:text-[11px]"
+          className="mt-1 w-full rounded-lg border border-studio-600 bg-white p-2 text-sm print:hidden"
         />
+        <div className="hidden min-h-[4rem] whitespace-pre-wrap rounded border border-studio-600 p-1.5 text-[11px] print:block">{s.memo}</div>
       </section>
       <button onClick={() => onStage(15)} className="rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp print:hidden">
         ▶ 15章で見る: 検証・妥当性確認と品質管理

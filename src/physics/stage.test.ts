@@ -58,3 +58,17 @@ test('疲労: 応力の幅が半分なら寿命は 8 倍(傾き 3)、マイナ�
   assert.ok(near(fatigueLife(100, ref), 2e6));
   assert.ok(near(minerSum([{ ds: 100, n: 1e6 }, { ds: 50, n: 8e6 }], ref), 1));
 });
+
+test('画面の数字: 補強の力の見積もりは3倍、外から 4 mm 減ると断面係数は約 83%', () => {
+  const r = stageShare({ k1: 1, k2: 1, W: 100, P: 50 });
+  assert.ok(near(r.F2all / r.F2, 3));
+  const z = hSection({ H: 592, B: 300, tw: 12, tf: 16 }).Z / hSection({ H: 600, B: 300, tw: 12, tf: 20 }).Z;
+  assert.ok(Math.abs(z - 0.831) < 0.001, `${z}`);
+});
+
+test('施工の順序: before は 0〜1 に切る', () => {
+  const hi = stageShare({ k1: 1, k2: 1, W: 100, P: 50, before: 1.5 });
+  const lo = stageShare({ k1: 1, k2: 1, W: 100, P: 50, before: -0.5 });
+  assert.ok(near(hi.F1 + hi.F2, 150) && near(hi.F2, 25));
+  assert.ok(near(lo.F1 + lo.F2, 150) && near(lo.F2, 75));
+});

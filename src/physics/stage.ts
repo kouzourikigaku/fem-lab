@@ -6,16 +6,17 @@
  *   補強の力 F2 = k2·Δu(取り付けた後の動きの分だけ)、既設の力 F1 = k1·(u0 + Δu)。
  *   比べ: 最初から2本で全部を受けるとしたモデル F2all = k2·(W + P)/(k1 + k2)。
  *   出てくるのは力(ばねの力)。クリープ・支えの撤去・ジャッキアップなどで、実物の分担はさらに変わる。
+ *   before は 0〜1 に切る。既設のばね k1 は正とする(k1 = 0 では自重を受けるものがなく、模型として成り立たない)。
  * propRemoval: 支えを外す。長さ L の2径間の連続梁(真ん中に仮の支え)に一様な荷重 w。
  *   真ん中の支えの力 R = 5wL/4、真ん中の曲げ −wL²/8。支えを外す = R を逆向きにかける → 長さ 2L の単純梁 w(2L)²/8。
- * hSection: H形の断面(外の寸法 H・B は保ち、板厚が減る)の面積・断面2次モーメント・断面係数。
+ * hSection: H形の断面(与えた外の寸法 H・B と板厚)の面積・断面2次モーメント・断面係数。
  * fatigueLife・minerSum: 疲労の S-N の線(傾き m、既定 3)。応力の幅 Δσ で寿命 N = N0·(Δσ0/Δσ)^m。
  *   マイナー則 D = Σ n_i/N_i。疲労の限界(打ち切り)は入れていない。
  */
 
 export function stageShare(opt: { k1: number; k2: number; W: number; P: number; before?: number }) {
   const { k1, k2, W, P } = opt;
-  const b = opt.before ?? 1;
+  const b = Math.min(1, Math.max(0, opt.before ?? 1));
   const u0 = k1 > 0 ? (b * W) / k1 : 0;
   const kk = k1 + k2;
   const du = kk > 0 ? ((1 - b) * W + P) / kk : 0;
