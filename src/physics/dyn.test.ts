@@ -38,3 +38,10 @@ test('降伏する1質点: 力は降伏の力を超えず、揺れの後に変�
   assert.ok(Math.abs(r.fs[r.fs.length - 1]) < 1e-3 * r.fy);
   assert.ok(Math.abs(r.residual) > 0.05 * sdofMax(0.5, 0.05));
 });
+
+test('レイリー減衰: 合わせた2つの振動数で決めた値、その間は小さく、外は大きい', async () => {
+  const { rayleigh } = await import('./dyn.ts');
+  const r = rayleigh(2, 8, 0.05);
+  assert.ok(Math.abs(r.h(2) - 0.05) < 1e-12 && Math.abs(r.h(8) - 0.05) < 1e-12);
+  assert.ok(r.h(4) < 0.05 && r.h(16) > 0.05 && r.h(0.5) > 0.05);
+});

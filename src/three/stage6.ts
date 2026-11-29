@@ -165,7 +165,7 @@ export class Stage6Show extends ShowBase {
       const k = Math.floor(((t - 9) / 17) * 1200) + 150;
       this.atStep(this.th.u, k, true);
       this.info.phase = 1;
-      this.caption = t < 17 ? '地面が揺れる(動的)。各階の重さが、揺れを止めまいとする力を生む' : '動的な解析は、重さ(質量)と時間を入れて解く';
+      this.caption = t < 17 ? '地面が揺れる(動的)。各階の質量が、揺れについていけずに力(慣性力)を生む' : '動的な解析は、重さ(質量)と時間を入れて解く';
     }
     this.lookT(narrow);
   }
@@ -239,7 +239,7 @@ export class Stage6Show extends ShowBase {
     retag(this.tags[0], t < 11 ? `水なし: ${this.modes.T[0].toFixed(2)} 秒` : `水あり: ${this.wet.T[0].toFixed(2)} 秒`, C.mark, 0.6);
     this.tags[0].position.set(1.9, FH * 3 + 0.5, 0);
     this.info.phase = t < 11 ? 0 : 1;
-    this.caption = t < 11 ? '水の中で揺れると、まわりの水も一緒に動く' : '水の重さが加わったように効き、周期が長くなる(付加質量)';
+    this.caption = t < 11 ? '水の中で揺れると、まわりの水も一緒に動く' : '水の質量が加わったように効き、周期が長くなる(付加質量)';
     this.lookT(narrow, true);
   }
 

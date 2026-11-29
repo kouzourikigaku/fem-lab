@@ -246,3 +246,15 @@ export function epHistory(T: number, h: number, fyRatio: number) {
   }
   return { us, fs, fy, nIn, residual: us[us.length - 1], restAt: us.length - 1 };
 }
+
+/**
+ * レイリー減衰(減衰の表 C = αM + βK)を、振動数 f1・f2(Hz)で減衰定数 h0 に合わせた係数と、
+ * 振動数 f での減衰定数 h(f) = α/(2ω) + βω/2(ω = 2πf)。
+ */
+export function rayleigh(f1: number, f2: number, h0: number) {
+  const w1 = 2 * Math.PI * f1;
+  const w2 = 2 * Math.PI * f2;
+  const alpha = (2 * h0 * w1 * w2) / (w1 + w2);
+  const beta = (2 * h0) / (w1 + w2);
+  return { alpha, beta, h: (f: number) => alpha / (2 * 2 * Math.PI * f) + (beta * 2 * Math.PI * f) / 2 };
+}

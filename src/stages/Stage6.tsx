@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import { DT, sdofMax, spectrum, srssTop, tower, towerHistory, epHistory } from '../physics/dyn.ts';
 import { Stage6Show } from '../three/stage6.ts';
 import type { Lab6 } from '../three/stage6.ts';
@@ -8,8 +10,8 @@ import type { SceneText } from '../ui/Story.tsx';
 const SCENES: SceneText[] = [
   {
     kicker: '静的と動的',
-    head: '揺れでは、「重さが力を生む」',
-    body: 'ゆっくり押すなら、力をかけた分だけ動いて止まります。地面が揺れると、重さが揺れについていけず、それが力になります。揺れの解析は、重さと時間を入れて解きます。',
+    head: '揺れでは、「質量が力を生む」',
+    body: 'ゆっくり押すなら、力をかけた分だけ動いて止まります。地面が揺れると、質量が揺れについていけず、それが力になります(慣性力 = 質量 × 加速度)。揺れの解析は、質量と時間を入れて解きます。',
   },
   {
     kicker: '固有周期',
@@ -33,7 +35,7 @@ const SCENES: SceneText[] = [
   },
   {
     kicker: '水と揺れる',
-    head: '水の中では、「重さが増えた」ように揺れる',
+    head: '水の中では、「質量が増えた」ように揺れる',
     body: '水に接する構造(水槽の壁、水の中の橋脚など)は、揺れると水も一緒に動き、重くなったように揺れます。周期が長くなり、水が押す力も加わります。',
   },
   {
@@ -264,3 +266,52 @@ export default function Stage6() {
     />
   );
 }
+
+/** 旧映像7 の実験室(章の映像で使う) */
+function Lab7View({ show }: { show: RefObject<ShowBase | null> }) {
+  const [lab, setLab] = useState<Lab6>({ T: 0.5, h: 0.05 });
+  const change = (p: Partial<Lab6>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) (show.current as Stage6Show).lab = next;
+  };
+  const spec = useMemo(() => spectrum(TS, lab.h), [lab.h]);
+  const sd = useMemo(() => sdofMax(lab.T, lab.h), [lab.T, lab.h]);
+  const mx = Math.max(...spec.map((s) => s.sd));
+  return (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Card title="条件">
+            <LabSlider label="固有周期" value={lab.T} min={0.1} max={2} step={0.02} show={`${lab.T.toFixed(2)} 秒`} color="#6d28d9" onChange={(v) => change({ T: v })} />
+            <LabSlider label="減衰" hint="揺れが収まる速さ。鋼の構造物で 2〜5% ほど" value={lab.h} min={0.02} max={0.1} step={0.01} show={`${Math.round(lab.h * 100)}%`} color="#6d28d9" onChange={(v) => change({ h: v })} />
+          </Card>
+          <Card title="この揺れの記録に対する最大の揺れ">
+            <Plot2 x0={0} x1={2} y0={0} y1={mx * 1.15} xl="周期(秒)" yl="最大の揺れ" lines={[{ pts: spec.map((s) => [s.T, s.sd]), color: '#1f2a44' }]} dot={[lab.T, sd]} />
+            <p className="mt-1 text-sm">
+              最大の揺れ(相対変位): <span className="num text-lg font-bold">{sd.toFixed(4)}</span>
+            </p>
+            <p className="mt-1 text-xs text-ink-dim">曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。</p>
+            <p className="mt-1 text-xs text-ink-dim">グラフと数値は重さ1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
+          </Card>
+        </div>
+  );
+}
+
+type Info7 = Stage6Show['info'];
+/** 旧映像7 のアダプター。at は旧映像7 の場面の順(0〜5。6 が実験室) */
+export const SEG7: Segment<Info7> = {
+  make: (c) => new Stage6Show(c),
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => ({ ...(s as Stage6Show).info }),
+  same: (o, i) => o.phase === i.phase && o.mode === i.mode && Math.abs(o.k - i.k) < 8,
+  info0: { phase: -1, t: 0, k: 0, mode: 0 },
+  overlay: (at, info) => <Overlay scene={at} info={info} />,
+  side: (at) => (
+    <>
+      {at === 1 && <Steps title="固有値解析" steps={[['式', String.raw`(K-\omega^2M)\,\phi=0`, 'd5'], ['周期', String.raw`T=\dfrac{2\pi}{\omega}`]]} note="K は硬さ、M は質量、φ は振動の形。" />}
+      {at === 3 && <Steps title="時刻歴応答" steps={[['式', String.raw`M\ddot u+C\dot u+Ku=-M\,\ddot u_g`, 'd6']]} note="u は地面に対するずれ、üg は地面の加速度、C は減衰。0.01 秒ずつ解く。" />}
+    </>
+  ),
+  Lab: ({ show }) => <Lab7View show={show} />,
+};
+/** 旧映像7 の場面の文 */
+export const SCENES7: SceneText[] = SCENES;

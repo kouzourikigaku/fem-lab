@@ -11,7 +11,7 @@ import Ch15 from './chapters/Ch15.tsx';
 import Ch08 from './chapters/Ch08.tsx';
 import Ch09 from './chapters/Ch09.tsx';
 import Ch10 from './chapters/Ch10.tsx';
-import Stage6 from './stages/Stage6.tsx';
+import Ch11 from './chapters/Ch11.tsx';
 import Ch06 from './chapters/Ch06.tsx';
 import Ch04 from './chapters/Ch04.tsx';
 import Ch05 from './chapters/Ch05.tsx';
@@ -35,13 +35,13 @@ const PARTS: Record<number, { name: string; C: ComponentType<{ start?: number }>
   8: [{ name: '', C: Ch08 }],
   9: [{ name: '', C: Ch09 }],
   10: [{ name: '', C: Ch10 }],
-  11: [{ name: '', C: Stage6 }],
+  11: [{ name: '', C: Ch11 }],
   13: [{ name: '', C: Ch13 }],
   14: [{ name: '', C: Ch14 }],
   15: [{ name: '', C: Ch15 }],
 };
 /** 前の版の映像のまま差し込んでいる章(作り直しの予定) */
-const OLD = new Set([11]);
+const OLD = new Set<number>([]);
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
