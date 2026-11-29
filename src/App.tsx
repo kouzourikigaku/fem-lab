@@ -7,7 +7,7 @@ import Stage3 from './stages/Stage3.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
-import Stage7 from './stages/Stage7.tsx';
+import Ch06 from './chapters/Ch06.tsx';
 import Stage8 from './stages/Stage8.tsx';
 import StageName from './stages/StageName.tsx';
 import Ch04 from './chapters/Ch04.tsx';
@@ -26,7 +26,7 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   3: [{ name: '', C: Ch03 }],
   4: [{ name: '', C: Ch04 }],
   5: [{ name: '', C: Ch05 }],
-  6: [{ name: '', C: Stage7 }],
+  6: [{ name: '', C: Ch06 }],
   7: [{ name: '', C: Stage3 }],
   8: [
     { name: '前半: 形の非線形', C: Stage4 },
