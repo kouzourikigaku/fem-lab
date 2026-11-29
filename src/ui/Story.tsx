@@ -94,7 +94,7 @@ export function openDerivation(id: string) {
   const tab = id.startsWith('mx')
     ? '仕組みをくわしく'
     : id.startsWith('map')
-    ? '分類の地図'
+    ? '知識体系の地図'
     : id.startsWith('rd-')
       ? '報告書の読み方'
       : id.startsWith('q')

@@ -294,7 +294,7 @@ export default function StageBC() {
           {SIDE[scene]}
           {scene <= 5 && (
             <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-              ▶ 補足: 分類の地図
+              ▶ 補足: 知識体系の地図
               <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">6項目の外で決めること(支え方・接触)</span>
             </button>
           )}

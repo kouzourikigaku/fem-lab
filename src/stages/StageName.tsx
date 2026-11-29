@@ -250,7 +250,7 @@ export default function StageName() {
       side={
         scene < 3 && (
           <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
-            ▶ 補足: 分類の地図
+            ▶ 補足: 知識体系の地図
             <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">6項目の表・項目どうしの決まり・材料と形の4つの組合せと呼び名</span>
           </button>
         )

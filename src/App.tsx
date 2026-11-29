@@ -86,7 +86,7 @@ export default function App() {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
   const [view, setView] = useState<'movie' | 'doc'>('movie');
   const [stage, setStage] = useState(1);
-  const [tab, setTab] = useState({ name: '分類の地図', n: 0 });
+  const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
   const [onlyS, setOnlyS] = useState(false);
