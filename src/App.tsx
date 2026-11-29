@@ -1,36 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Formulas from './stages/Formulas.tsx';
-import Coming from './stages/Coming.tsx';
-import Stage1 from './stages/Stage1.tsx';
-import Stage2 from './stages/Stage2.tsx';
-import Stage3 from './stages/Stage3.tsx';
-import Stage4 from './stages/Stage4.tsx';
-import Stage5 from './stages/Stage5.tsx';
-import Stage6 from './stages/Stage6.tsx';
-import Stage7 from './stages/Stage7.tsx';
-import Stage8 from './stages/Stage8.tsx';
-import StageName from './stages/StageName.tsx';
-import StageBC from './stages/StageBC.tsx';
-import { OverviewMap } from './ui/Series.tsx';
+import ComingChapter from './stages/Coming.tsx';
+import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
+import { ChapterMap } from './ui/ChapterMap.tsx';
+import { PrioBadge } from './ui/PrioBadge.tsx';
 
-/**
- * 映像の並び: 原理 → 解析の名前を読む(6項目)→ 項目ごとの対比(材料・形・要素・初期不整と座屈・荷重と時間)
- * → 共通(境界条件・答えを疑う・解析を選ぶ)。comp は中身の部品(作った順の番号のまま)
- */
-export const STAGES = [
-  { no: 1, title: 'FEM の考え方', sub: '原理: 切ってバネでつなぐ', plan: '' },
-  { no: 2, title: '解析の名前を読む', sub: '6つの項目', plan: '' },
-  { no: 3, title: '材料', sub: '弾性 ⇔ 弾塑性', plan: '' },
-  { no: 4, title: '形', sub: '微小変位 ⇔ 大変形', plan: '' },
-  { no: 5, title: '要素', sub: 'ビーム ⇔ シェル・ソリッド', plan: '' },
-  { no: 6, title: '初期不整と座屈', sub: '座屈の評価は3通り', plan: '' },
-  { no: 7, title: '荷重と時間', sub: '静的 ⇔ 動的', plan: '' },
-  { no: 8, title: '境界条件', sub: '支え方と荷重のかけ方', plan: '' },
-  { no: 9, title: '答えを疑う', sub: 'メッシュ・特異点・手計算', plan: '' },
-  { no: 10, title: '解析を選ぶ', sub: '課題 → 手法 → 協議', plan: '' },
-];
+/** 中身ができている章(ほかは準備中) */
+const READY = new Set<number>();
 
-const KEY = 'fem-lab-progress-v3';
+const KEY = 'fem-lab-progress-v4';
 function loadBest(): Record<number, number> {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -55,6 +33,12 @@ export default function App() {
   const [tab, setTab] = useState({ name: '分類の地図', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
+  const [onlyS, setOnlyS] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  // 選んだ章のボタンを、横に流れる帯の見える所へ
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [stage, onlyS]);
   const scroll = useRef({ movie: 0, doc: 0 });
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -128,8 +112,9 @@ export default function App() {
   };
 
   const movie = view === 'movie';
-  const all = STAGES.reduce((a, s) => a + (best[s.no] ?? 0), 0) / STAGES.length;
-  const st = STAGES[stage - 1];
+  const all = CHAPTERS.reduce((a, c) => a + (best[c.no] ?? 0), 0) / CHAPTERS.length;
+  const st = CHAPTERS[stage - 1];
+  const shown = visibleChapters(onlyS, stage);
   return (
     <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
       <header className="pt-3 pb-2">
@@ -141,7 +126,7 @@ export default function App() {
             className={`rounded-xl border-2 px-4 py-1.5 text-left transition-colors ${movie ? 'border-comp bg-comp text-white' : 'border-comp bg-studio-900 text-comp'}`}
           >
             <span className="block text-[15px] font-bold leading-tight">映像で学ぶ</span>
-            <span className="block text-[11px] leading-tight opacity-80">{STAGES.length}本・全体 {pct(all)}</span>
+            <span className="block text-[11px] leading-tight opacity-80">15章・全体 {pct(all)}</span>
           </button>
           <button
             onClick={() => (movie ? openDoc() : undefined)}
@@ -153,24 +138,48 @@ export default function App() {
           </button>
         </div>
         {movie && (
-          <nav className="mt-2 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="映像">
-            {STAGES.map((s) => {
-              const on = s.no === stage;
-              const b = best[s.no] ?? 0;
+          <div className="mt-2 -mx-3 flex items-center gap-1.5 overflow-x-auto px-3" role="group" aria-label="分野">
+            {FIELDS.map((f) => {
+              const on = st.field === f.no;
               return (
                 <button
-                  key={s.no}
-                  onClick={() => openStage(s.no)}
-                  aria-current={on ? 'page' : undefined}
-                  className={`shrink-0 rounded-lg border px-3 pt-1.5 pb-1 text-left transition-colors ${
-                    on ? 'border-comp bg-studio-700 text-ink' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'
-                  }`}
+                  key={f.no}
+                  onClick={() => openStage(CHAPTERS.find((c) => c.field === f.no)!.no)}
+                  aria-pressed={on}
+                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-bold ${on ? 'border-ink bg-ink text-white' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'}`}
                 >
-                  <span className="block text-[15px] font-bold leading-tight">
-                    <span className="mr-1 text-xs opacity-60">{s.no}</span>
-                    {s.title}
+                  <span className="mr-1 opacity-60">{f.no}</span>
+                  {f.name}
+                </button>
+              );
+            })}
+            <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap pl-2 text-[12.5px] font-bold text-ink-dim">
+              <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
+              S を含む章だけ
+            </label>
+          </div>
+        )}
+        {movie && (
+          <nav ref={navRef} className="mt-1.5 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="章">
+            {shown.map((c) => {
+              const on = c.no === stage;
+              const b = best[c.no] ?? 0;
+              const dim = onlyS && !c.hasS && c.weakS;
+              return (
+                <button
+                  key={c.no}
+                  onClick={() => openStage(c.no)}
+                  aria-current={on ? 'page' : undefined}
+                  className={`shrink-0 rounded-lg border px-2.5 pt-1.5 pb-1 text-left transition-colors ${
+                    on ? 'border-comp bg-studio-700 text-ink' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'
+                  } ${dim ? 'opacity-60' : ''}`}
+                >
+                  <span className="flex items-center gap-1 text-[14.5px] font-bold leading-tight">
+                    <span className="num text-xs opacity-60">{c.no}</span>
+                    <PrioBadge prio={c.prio} />
+                    {c.title}
                   </span>
-                  <span className="block text-[11px] leading-tight opacity-70">{s.sub}</span>
+                  <span className="block text-[11px] leading-tight opacity-70">{READY.has(c.no) ? c.sub : '準備中'}</span>
                   <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
                       <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
@@ -191,10 +200,11 @@ export default function App() {
             }}
             className="mt-1.5 rounded-xl border border-studio-600 bg-studio-800/60 px-3 py-1.5"
           >
-            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 10本で FEM 解析の全体像をつかむ</summary>
+            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 6分野・15章で FEM 解析の全体像をつかむ</summary>
             <div className="mt-1.5 pb-1.5">
-              <OverviewMap
+              <ChapterMap
                 cur={stage}
+                ready={(n) => READY.has(n)}
                 onStage={(n) => {
                   toggleMap(false);
                   openStage(n);
@@ -205,7 +215,7 @@ export default function App() {
         )}
       </header>
       <div hidden={!movie}>
-        {stage === 1 ? <Stage1 /> : stage === 2 ? <StageName /> : stage === 3 ? <Stage3 /> : stage === 4 ? <Stage4 /> : stage === 5 ? <Stage2 /> : stage === 6 ? <Stage5 /> : stage === 7 ? <Stage6 /> : stage === 8 ? <StageBC /> : stage === 9 ? <Stage7 /> : stage === 10 ? <Stage8 /> : <Coming key={stage} no={st.no} title={st.title} plan={st.plan} />}
+        <ComingChapter key={stage} ch={st} />
       </div>
       <div hidden={movie} className="pb-20">
         <Formulas key={tab.n} initial={tab.name} onStage={openStage} />
@@ -219,7 +229,7 @@ export default function App() {
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold leading-tight">映像に戻る</span>
             <span className="block truncate text-[11px] leading-tight opacity-90">
-              映像{stage}「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
+              {stage}章「{st.title}」 場面 {cur.scene + 1} / {cur.total} の続きから
             </span>
           </span>
         </button>
