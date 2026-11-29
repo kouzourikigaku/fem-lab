@@ -40,6 +40,8 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   14: [{ name: '', C: Ch14 }],
   15: [{ name: '', C: Ch15 }],
 };
+/** 前の版の映像のまま差し込んでいる章(作り直しの予定) */
+const OLD = new Set([8, 11]);
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
@@ -51,6 +53,11 @@ function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fa
   const P = parts[Math.min(i, parts.length - 1)].C;
   return (
     <>
+      {OLD.has(no) && (
+        <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-ink">
+          この章の映像は、前の版のものです(章の流れに合わせた作り直しを準備中)。中の「映像n」「6項目」の言い方は前の版のままです。
+        </p>
+      )}
       {parts.length > 1 && (
         <div className="mt-2 flex gap-1.5" role="group" aria-label="章の前半と後半">
           {parts.map((p, k) => (

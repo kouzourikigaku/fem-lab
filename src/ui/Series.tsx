@@ -98,7 +98,7 @@ export function prelude(film: number) {
       const step = t < 4 ? 0 : t < 7.5 ? 1 : 2;
       const caption =
         step === 0
-          ? '解析の名前は、6つの項目の選び方でできている(映像2)'
+          ? '解析の名前は、6つの項目の選び方でできている(15章)'
           : step === 1
             ? `この映像は「${its.map((i) => i.name).join('・')}」: ${its.map((i) => `${i.a} ⇔ ${i.b}`).join('、')}`
             : `知りたいこと: ${s.ask}`;
@@ -214,7 +214,7 @@ export function OverviewMap({ onStage, cur }: { onStage: (n: number) => void; cu
         </Step>
       </ol>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
-        要の一言: 「弾塑性の FEM をした」だけでは、座屈まで解いたとは限らない。座屈を別に照査したか、FEM の中で起こしたかを確かめる(<button onClick={() => onStage(6)} className="font-bold text-comp underline">映像6</button>)。
+        要の一言: 「弾塑性の FEM をした」だけでは、座屈まで解いたとは限らない。座屈を別に照査したか、FEM の中で起こしたかを確かめる(<button onClick={() => onStage(6)} className="font-bold text-comp underline">8章</button>)。
       </p>
     </div>
   );
