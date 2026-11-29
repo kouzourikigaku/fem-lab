@@ -3,7 +3,7 @@ import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
 import Ch02 from './chapters/Ch02.tsx';
 import Ch03 from './chapters/Ch03.tsx';
-import Stage3 from './stages/Stage3.tsx';
+import Ch07 from './chapters/Ch07.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
@@ -27,7 +27,7 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   4: [{ name: '', C: Ch04 }],
   5: [{ name: '', C: Ch05 }],
   6: [{ name: '', C: Ch06 }],
-  7: [{ name: '', C: Stage3 }],
+  7: [{ name: '', C: Ch07 }],
   8: [
     { name: '前半: 形の非線形', C: Stage4 },
     { name: '後半: 座屈', C: Stage5 },
