@@ -10,7 +10,7 @@ import Stage6 from './stages/Stage6.tsx';
 import Stage7 from './stages/Stage7.tsx';
 import Stage8 from './stages/Stage8.tsx';
 import StageName from './stages/StageName.tsx';
-import StageBC from './stages/StageBC.tsx';
+import Ch04 from './chapters/Ch04.tsx';
 import type { ComponentType } from 'react';
 import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
 import { ChapterMap } from './ui/ChapterMap.tsx';
@@ -23,7 +23,7 @@ import { PrioBadge } from './ui/PrioBadge.tsx';
 const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   2: [{ name: '', C: Ch02 }],
   3: [{ name: '', C: Ch03 }],
-  4: [{ name: '', C: StageBC }],
+  4: [{ name: '', C: Ch04 }],
   6: [{ name: '', C: Stage7 }],
   7: [{ name: '', C: Stage3 }],
   8: [

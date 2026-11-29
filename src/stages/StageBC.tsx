@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
+import type { Segment } from '../chapters/ChapterStory.tsx';
+import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
 import { beamBC, thermalStress } from '../physics/support.ts';
 import { StageBCShow, alphaOf } from '../three/stageBC.ts';
@@ -7,7 +9,7 @@ import { Card, LabSlider, StoryShell, openDerivation, useShow } from '../ui/Stor
 import type { SceneText } from '../ui/Story.tsx';
 
 /**
- * 映像8「境界条件」。支え方と荷重のかけ方。3D は three/stageBC.ts、計算は physics/support.ts。
+ * 4章「境界条件」。支え方と荷重のかけ方。3D は three/stageBC.ts、計算は physics/support.ts。
  */
 
 const SCENES: SceneText[] = [
@@ -355,4 +357,85 @@ function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
       <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
     </div>
   );
+}
+
+/** 旧映像8 の実験室(章の映像で使う) */
+function LabBCView({ show }: { show: RefObject<ShowBase | null> }) {
+  const [lab, setLab] = useState<LabBC>({ left: 'pin', right: 'roller', a: 2, temp: false });
+  const change = (p: Partial<LabBC>) => {
+    const next = { ...lab, ...p };
+    setLab(next);
+    if (show.current) (show.current as StageBCShow).lab = next;
+  };
+  const unstable = lab.left === 'roller' && lab.right === 'roller';
+  const r = beamBC(alphaOf(lab.left, lab.a), alphaOf(lab.right, lab.a));
+  const locked = lab.left !== 'roller' && lab.right !== 'roller';
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card title="支え方">
+        <Seg label="左の端" value={lab.left} onChange={(v) => change({ left: v })} />
+        <Seg label="右の端" value={lab.right} onChange={(v) => change({ right: v })} />
+        {(lab.left === 'spring' || lab.right === 'spring') && (
+          <div className="mt-3">
+            <LabSlider label="回転ばねの硬さ kL/EI" hint="0 でピン、大きいほど固定に近い" value={lab.a} min={0.1} max={50} step={0.1} show={lab.a.toFixed(1)} color="#6d28d9" onChange={(v) => change({ a: v })} />
+          </div>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
+          {([false, true] as const).map((v) => (
+            <button
+              key={String(v)}
+              onClick={() => change({ temp: v })}
+              aria-pressed={lab.temp === v}
+              className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.temp === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            >
+              {v ? '温度 +30℃' : '温度はそのまま'}
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="答え(真ん中を押す)">
+        {unstable ? (
+          <p className="text-base font-bold text-yield">横に止める所がないので、梁が棒ごと動けます。ソフトは「解けない(特異)」と言います。</p>
+        ) : (
+          <dl className="space-y-2 text-sm">
+            <Row k="真ん中のたわみ(両端ピンを 1)" v={r.mid.toFixed(2)} big />
+            <Row k="真ん中の曲げ(PL を 1)" v={r.mMid.toFixed(3)} />
+            <Row k="左の端の曲げ" v={r.mL.toFixed(3)} />
+            <Row k="右の端の曲げ" v={r.mR.toFixed(3)} />
+            <Row k="反力(左 / 右、P を 1)" v={`${r.rL.toFixed(2)} / ${r.rR.toFixed(2)}`} />
+          </dl>
+        )}
+        {lab.temp && !unstable && (
+          <p className={`mt-2 text-sm font-bold ${locked ? 'text-yield' : ''}`}>
+            {locked ? `両端の横を止めているので、温度で伸びられず、約 ${Math.round(thermalStress(30))} N/mm² の力がこもります。` : 'ローラーの側へ伸びて逃げるので、力はこもりません。'}
+          </p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+type InfoBC = StageBCShow['info'];
+/** 旧映像8 のアダプター。at は旧映像8 の場面の順(0〜6。6 が実験室) */
+export const SEGBC: Segment<InfoBC> = {
+  make: (c) => new StageBCShow(c),
+  setScene: (s, at) => s.setScene(at),
+  read: (s) => ({ ...(s as StageBCShow).info }),
+  same: (o, i) => o.phase === i.phase && Math.abs(o.mid - i.mid) < 0.005 && o.a === i.a,
+  info0: { phase: -1, mid: 1, mL: 0, mR: 0, a: 0, rL: 0.5, rR: 0.5 },
+  overlay: (at, info) => <Overlay scene={at} info={info} />,
+  side: (at) => <>{SIDE[at]}</>,
+  Lab: ({ show }) => <LabBCView show={show} />,
+};
+/** 旧映像8 の場面の文 */
+export const SCENESBC: SceneText[] = SCENES;
+/** 旧映像8 の場面ごとの条件の表示(場面の中の段階で変わる) */
+export function condBC(at: number, phase: number) {
+  return at === 4 && phase === 1
+    ? '弾性の梁、両端ピン(単純支持)、全体に一様な分布荷重(合計 P)'
+    : at === 4 && phase === 2
+      ? '弾性の梁、両端ピン(単純支持)、右ほど大きい分布荷重(合計 P)'
+      : at === 1 && phase >= 1
+        ? '弾性の梁(鋼)、荷重なしで温度 +30℃'
+        : '弾性の梁、真ん中に集中荷重';
 }
