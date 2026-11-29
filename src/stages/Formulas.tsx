@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Derive from '../doc/Derive.tsx';
 import Mech from '../doc/Mech.tsx';
 import { MapChapter, QAChapter, ReadChapter, SymChapter } from '../doc/Chapters.tsx';
+import { ChecklistChapter } from '../doc/Checklist.tsx';
 
 /** 章。中身は src/doc/(Derive・Mech・Chapters) */
 const TABS: { name: string; sub: string; plan: string }[] = [
@@ -54,6 +55,8 @@ export default function Formulas({ initial, onStage }: { onStage: (n: number, pa
         <ReadChapter onStage={onStage} />
       ) : tab === '質問と回答' ? (
         <QAChapter onStage={onStage} />
+      ) : tab === '点検表' ? (
+        <ChecklistChapter onStage={onStage} />
       ) : tab === '記号' ? (
         <SymChapter />
       ) : (

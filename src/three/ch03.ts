@@ -17,7 +17,7 @@ function mat(color: string, opacity = 1) {
 }
 
 /** L 形の擁壁(押出し)。奥行き方向は z */
-function wallGeometry(depth: number) {
+export function wallGeometry(depth: number) {
   const s = new THREE.Shape();
   // 底版 2.0 × 0.3、たて壁 0.3 × 1.8(左端から 0.6 の所)
   s.moveTo(0, 0);

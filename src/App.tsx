@@ -6,12 +6,12 @@ import Ch02 from './chapters/Ch02.tsx';
 import Ch03 from './chapters/Ch03.tsx';
 import Ch07 from './chapters/Ch07.tsx';
 import Ch13 from './chapters/Ch13.tsx';
+import Ch14 from './chapters/Ch14.tsx';
+import Ch15 from './chapters/Ch15.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
 import Stage6 from './stages/Stage6.tsx';
 import Ch06 from './chapters/Ch06.tsx';
-import Stage8 from './stages/Stage8.tsx';
-import StageName from './stages/StageName.tsx';
 import Ch04 from './chapters/Ch04.tsx';
 import Ch05 from './chapters/Ch05.tsx';
 import type { ComponentType } from 'react';
@@ -37,8 +37,8 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   ],
   11: [{ name: '', C: Stage6 }],
   13: [{ name: '', C: Ch13 }],
-  14: [{ name: '', C: Stage8 }],
-  15: [{ name: '', C: StageName }],
+  14: [{ name: '', C: Ch14 }],
+  15: [{ name: '', C: Ch15 }],
 };
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
