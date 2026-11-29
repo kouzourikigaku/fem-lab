@@ -42,10 +42,12 @@ export function loadChecks(): Checks {
   }
 }
 
-export function saveChecks(s: Checks) {
+/** 保存できたら true。保存できない端末(容量・設定)では false を返し、画面で知らせる */
+export function saveChecks(s: Checks): boolean {
   try {
     localStorage.setItem(CHECK_KEY, serializeChecks(s));
+    return true;
   } catch {
-    /* 保存できない端末では、画面の上だけで使う */
+    return false;
   }
 }

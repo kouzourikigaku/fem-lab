@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECK_KEY, EMPTY_CHECKS, parseChecks, serializeChecks } from './checklist.ts';
+import { CHECK_KEY, EMPTY_CHECKS, parseChecks, saveChecks, serializeChecks } from './checklist.ts';
 
 test('点検表の保存: 名前は前の版の保存とぶつからない', () => {
   assert.equal(CHECK_KEY, 'fem-lab-check-v1');
@@ -33,4 +33,16 @@ test('点検表の保存: 知らない結論の文は捨てる', () => {
 test('点検表の保存: 書き出して読み直すと同じ', () => {
   const s = { checked: { p1: true as const, m3: true as const }, verdict: '条件付きで採用', memo: '支えの根拠を追加で確認' };
   assert.deepEqual(parseChecks(serializeChecks(s)), s);
+});
+
+test('点検表の保存: 保存できたかを返す(できない端末では false)', () => {
+  const g = globalThis as { localStorage?: unknown };
+  const old = g.localStorage;
+  const box: Record<string, string> = {};
+  g.localStorage = { setItem: (k: string, v: string) => void (box[k] = v), getItem: (k: string) => box[k] ?? null };
+  assert.equal(saveChecks(EMPTY_CHECKS), true);
+  assert.ok(CHECK_KEY in box);
+  g.localStorage = { setItem: () => { throw new Error('満杯'); }, getItem: () => null };
+  assert.equal(saveChecks(EMPTY_CHECKS), false);
+  g.localStorage = old;
 });

@@ -88,6 +88,7 @@ export class Ch12Show extends ShowBase {
   private post1 = box(0.24, 1, 0.24, '#7c8aa3');
   private post2 = box(0.24, 1, 0.24, '#0284c7');
   private mark2 = box(0.5, 0.02, 0.02, C.mark);
+  private rails = [0, 1].map(() => box(0.06, 2.6, 0.06, '#cbd5e1'));
   private loadW = arrow(C.load);
   private loadP = arrow(C.tens);
   private bF1 = box(0.32, 1, 0.32, '#7c8aa3');
@@ -125,7 +126,7 @@ export class Ch12Show extends ShowBase {
     this.all = [
       this.beam0.group, ...this.sup0, this.load0, this.barDead, this.barAdd, this.yieldLine,
       this.hsec,
-      this.slab, this.post1, this.post2, this.mark2, this.loadW, this.loadP, this.bF1, this.bF2, this.gF1, this.gF2,
+      this.slab, ...this.rails, this.post1, this.post2, this.mark2, this.loadW, this.loadP, this.bF1, this.bF2, this.gF1, this.gF2,
       this.beam3.group, ...this.sup3, this.prop3, ...this.wArrows, this.rArrow, this.mLine, this.mFill, this.mBase,
       this.soil, this.foot, ...this.springs, this.pier, this.water, this.mass, this.heat,
       this.gW.group, this.gSN.group, this.rangeBar,
@@ -233,14 +234,14 @@ export class Ch12Show extends ShowBase {
     this.hsec.position.set(0, 0.6, 0);
     const r = zRatio(loss);
     this.say(0, true, `フランジの板厚 ${(SEC0.tf - loss).toFixed(0)} mm(元は ${SEC0.tf})`, '#1f2a44', 0, 1.75);
-    this.say(1, true, `曲げの強さ(断面係数) ${Math.round(r * 100)}%`, r < 0.99 ? C.red : C.mark, 0, -0.35);
+    this.say(1, true, `弾性断面係数 ${Math.round(r * 100)}%`, r < 0.99 ? C.red : C.mark, 0, -0.35);
     this.info.phase = t < 3 ? 0 : t < 11 ? 1 : 2;
     this.caption =
       t < 3
-        ? 'H-600×300×12×20。曲げの強さは、主にフランジが受け持つ'
+        ? 'H-600×300×12×20。曲げは、主にフランジが受け持つ'
         : t < 11
-          ? `さびでフランジが外から 4 mm ずつ減ると、曲げの強さは約 ${Math.round((1 - zRatio(4)) * 100)}% 下がる`
-          : '劣化した断面は、点検・実測の値で入れる。穴や欠けは、まわりに応力が集まる所もつくる';
+          ? `フランジが外から 4 mm ずつ減ると、弾性断面係数は約 ${Math.round((1 - zRatio(4)) * 100)}% 下がる(初めて降伏する曲げも同じだけ)`
+          : '局部座屈・横座屈を含む耐力は、別に確かめる。劣化した断面は点検・実測の値で入れ、穴や欠けのまわりの応力の集まりも見る';
     if (narrow) this.look(0, 0.7, 1.6, 1.7, 30, 12);
     else this.look(0, 0.7, 2.0, 1.5, 30, 12);
   }
@@ -268,8 +269,12 @@ export class Ch12Show extends ShowBase {
     const yAtt = 1.7 - r.u0 * US;
     this.mark2.visible = o.k2On;
     this.mark2.position.set(0.9, yAtt, 0.2);
-    setArrow(this.loadW, -0.3, yTop + 1.05, -0.8 * o.wOn);
-    setArrow(this.loadP, 0.45, yTop + 1.05, -0.8 * o.pOn * Math.min(1.5, o.P / 50));
+    this.rails.forEach((r, i) => {
+      r.visible = true;
+      r.position.set(i ? 1.62 : -1.62, 0.7, 0);
+    });
+    setArrow(this.loadW, -0.25, yTop + 1.05, -0.8 * o.wOn);
+    setArrow(this.loadP, 0.25, yTop + 1.05, -0.8 * o.pOn * Math.min(1.5, o.P / 50));
     const FS = 0.011;
     this.bar(this.bF1, -1.9, -0.6, r.F1 * FS);
     this.bar(this.bF2, 1.9, -0.6, r.F2 * FS);
@@ -295,7 +300,7 @@ export class Ch12Show extends ShowBase {
     const cmp = t > 16;
     fade(this.post2, ramp(t, 6.5, 8));
     const { r, all } = this.drawStage({ k2: STAGE.k2, W: STAGE.W, P: STAGE.P, before: 1, wOn, pOn, k2On, cmp });
-    this.say(0, t > 1, `自重 ${Math.round(STAGE.W * wOn)}`, C.load, -0.3, 2.95);
+    this.say(0, t > 1, `自重 ${Math.round(STAGE.W * wOn)}`, C.load, -0.75, 2.95);
     this.say(1, t > 9.5, `荷重 ${Math.round(STAGE.P * pOn)}`, C.tens, 0.75, 2.95);
     this.say(2, true, `既設 ${Math.round(r.F1)}`, '#55637b', -1.9, -0.6 + r.F1 * 0.011 + 0.25);
     this.say(3, k2On, t < 9.5 ? '補強を無応力で足す(力 0)' : `補強 ${Math.round(r.F2)}`, C.back, 1.9, -0.6 + Math.max(r.F2 * 0.011, 0.1) + 0.25);
@@ -304,7 +309,7 @@ export class Ch12Show extends ShowBase {
     Object.assign(this.info, { phase: t < 6.5 ? 0 : t < 9.5 ? 1 : t < 16 ? 2 : 3, F1: r.F1, F2: r.F2, F1all: all.F1all, F2all: all.F2all });
     this.caption =
       t < 6.5
-        ? '既設の柱(ばね)が、自重を受けて縮む'
+        ? '既設の柱(ばね)が自重で縮む。上の板は傾かず、まっすぐ下がる模型'
         : t < 9.5
           ? '補強を無応力で足す。足した直後は、それまでの自重を負担しない'
           : t < 16
@@ -430,7 +435,7 @@ export class Ch12Show extends ShowBase {
           ? '水: 揺れると水も一緒に動き、質量が増えたように効く(付加質量。11章)。水位で変わる'
           : t < 18
             ? '温度: 打設の熱・季節の温度差・乾燥収縮は、動きを拘束されると、外から力をかけなくても応力を生む。クリープは、かかり続ける荷重で変形が増え、分担を変える'
-            : '要るなら連成を入れる。要らないなら、その理由を報告書に書く';
+            : '無視できるかをまず判断する。要るなら、等価なばね・付加質量・与えた温度分布から、互いに解く連成までを選ぶ。理由は報告書に';
     if (narrow) this.look(0, 0.6, 2.9, 2.0, 15, 10);
     else this.look(0, 0.6, 3.4, 1.6, 15, 10);
   }

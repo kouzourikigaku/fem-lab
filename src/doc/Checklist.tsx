@@ -30,7 +30,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
       { id: 'm6', text: '安全係数をどこで掛けたか、二重・掛け忘れがない', ch: [13] },
       { id: 'm7', text: '既にある劣化・初めの応力・初期不整・残留応力・施工の段階を入れている(要るとき)', ch: [12, [5, 3], 8] },
       { id: 'm8', text: '単位・座標・質量の分布・単位奥行きが正しい', ch: [[3, 1], 5, 14] },
-      { id: 'm9', text: '要素の大きさと形、要素の数値の癖を確かめている', ch: [6] },
+      { id: 'm9', text: '要素の大きさと形、要素の数値の癖(要素の定式化・積分の方法)を確かめている', ch: [6] },
     ],
   },
   {
@@ -40,13 +40,13 @@ const GROUPS: { name: string; items: Item[] }[] = [
       { id: 'r2', text: '荷重の刻み・時間の刻み・制御の方法が合っている', ch: [10, 11] },
       { id: 'r3', text: '収束の許容値・残り・繰り返しの履歴・終わった理由を確かめている', ch: [10] },
       { id: 'r4', text: 'ソフトの版・初期設定・安定化の影響を記録している', ch: [15] },
-      { id: 'r5', text: '揺れの解析: 入力の位置・波の定義(E・2E・E+F)・境界・向き・波の数・減衰の根拠', ch: [11] },
+      { id: 'r5', text: '揺れの解析: 入力の位置・波の定義(E・2E・E+F)・境界・向き・波の数・減衰の根拠(降伏で吸う分と二重に数えていないか)', ch: [11] },
     ],
   },
   {
     name: '検証・結果・照査',
     items: [
-      { id: 'v1', text: '力とモーメントが釣り合っている(入れた荷重のとおりに解けている)', ch: [[5, 4], 14] },
+      { id: 'v1', text: '力とモーメントが釣り合っている(入れた荷重のとおりに解けている。揺れの解析では慣性力・減衰の力も含めて)', ch: [[5, 4], 14] },
       { id: 'v2', text: '変形・壊れ方・揺れ方が、物理としておかしくない', ch: [14] },
       { id: 'v3', text: '手計算・理論解・実験・実測・これまでの知見と比べている', ch: [15] },
       { id: 'v4', text: '照査に使う値で細かさを確かめ、特異点・軟化に対応している', ch: [6] },
@@ -62,7 +62,8 @@ const ALL = GROUPS.flatMap((g) => g.items);
 
 export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: number) => void }) {
   const [s, setS] = useState<Checks>(() => loadChecks());
-  useEffect(() => saveChecks(s), [s]);
+  const [saved, setSaved] = useState(true);
+  useEffect(() => setSaved(saveChecks(s)), [s]);
   const toggle = (id: string) =>
     setS((p) => {
       const checked = { ...p.checked };
@@ -81,6 +82,9 @@ export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: numb
         解析を頼む前の計画から、受け取った結果の確かめまで、この表で確かめます。当てはまらない項目は、その理由をメモに残します。最後に結論を1つ選びます。
         <span className="print:hidden">チェックと結論・メモはこの端末だけに残ります(送られません)。</span>
       </p>
+      {!saved && (
+        <p className="rounded-lg border border-yield bg-yield/5 px-3 py-1.5 text-sm font-bold text-yield print:hidden">この端末では保存できません。画面を閉じる前に印刷してください。</p>
+      )}
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <span className="num text-sm font-bold">
           {done} / {ALL.length} 項目

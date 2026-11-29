@@ -276,13 +276,15 @@ export default function App() {
       <div hidden={!movie}>
         <ChapterBody key={`${stage}-${part.n}`} no={stage} part={part.no} fallback={<ComingChapter ch={st} />} />
       </div>
-      <div hidden={movie} className="pb-20">
+      <div hidden={movie} className="pb-24">
         <Formulas key={tab.n} initial={tab.name} onStage={openStage} />
       </div>
       {!movie && (
+        // 補足の下端の専用の帯(本文はこの帯の上で終わる。帯は不透明で、本文の上に浮かせない)
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-studio-600 bg-studio-950 px-3 py-2 print:hidden">
         <button
           onClick={back}
-          className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-comp px-4 py-2.5 text-left text-white shadow-lg shadow-black/20"
+          className="mx-auto flex w-full max-w-md items-center gap-2 rounded-xl bg-comp px-4 py-2 text-left text-white"
         >
           <span className="text-lg font-bold">◀</span>
           <span className="min-w-0 flex-1">
@@ -292,6 +294,7 @@ export default function App() {
             </span>
           </span>
         </button>
+        </div>
       )}
     </div>
   );
