@@ -12,6 +12,7 @@ import Ch08 from './chapters/Ch08.tsx';
 import Ch09 from './chapters/Ch09.tsx';
 import Ch10 from './chapters/Ch10.tsx';
 import Ch11 from './chapters/Ch11.tsx';
+import Ch12 from './chapters/Ch12.tsx';
 import Ch06 from './chapters/Ch06.tsx';
 import Ch04 from './chapters/Ch04.tsx';
 import Ch05 from './chapters/Ch05.tsx';
@@ -33,6 +34,7 @@ const PARTS: Record<number, ComponentType<{ start?: number }>> = {
   9: Ch09,
   10: Ch10,
   11: Ch11,
+  12: Ch12,
   13: Ch13,
   14: Ch14,
   15: Ch15,

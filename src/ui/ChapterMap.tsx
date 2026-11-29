@@ -54,9 +54,6 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
         </p>
         <p className="sm:col-span-2 text-ink-dim">S/A: 章の中の論点によって S と A に分かれる。S〜B: 担当によって S から B まで変わる。B: {LEVEL.B}。この優先度は学ぶ順番を決めるための提案で、公式の基準ではありません。</p>
       </div>
-      <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-ink">
-        いま公開しているのは 1〜11章と 13〜15章です。12章(既設の構造物・施工の段階・連成)は準備中で、既設の構造物の改修を担当する人にとっては、まだ公開していない大事な範囲があります。
-      </p>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
         実務では、解析の目的と照査の仕方、品質の確かめ方(13〜15章)を最初に決めます。学ぶ順番と、仕事で考える順番は同じではありません。
       </p>
