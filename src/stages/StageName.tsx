@@ -149,7 +149,8 @@ function nameOf(p: NamePick) {
   const allLeft = p.mat === 'el' && p.geo === 'small' && !p.imp && p.buck === 'sep' && p.dyn === 'static';
   const dynWord = p.dyn === 'spec' ? '応答スペクトル' : p.dyn === 'th' ? '時刻歴応答' : '';
   // 応答スペクトル解析は弾性・微小変位の解析。弾塑性・大変形を選んでも、その名前の解析にはならない
-  const specBad = p.dyn === 'spec' && (p.mat === 'pl' || p.geo === 'large' || p.imp || p.buck === 'fem');
+  // 初期不整は「最初の形」として線形の振動解析にも入れられるので、それだけでは成り立たなくはならない
+  const specBad = p.dyn === 'spec' && (p.mat === 'pl' || p.geo === 'large' || p.buck === 'fem');
   const name = allLeft
     ? `${EL_NAME[p.el]}による線形静的解析`
     : specBad
@@ -161,9 +162,10 @@ function nameOf(p: NamePick) {
   hidden.push(`初期不整: ${p.imp ? '考慮する' : '考慮しない'}`);
   hidden.push(`座屈の評価: ${p.buck === 'sep' ? '別途照査(設計の式で)' : p.buck === 'eig' ? '線形固有値座屈も解く' : 'FEM の中で解く'}`);
   const warn: string[] = [];
-  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('鋼の柱・板の座屈の耐力を FEM の中で出すなら、弾塑性 + 大変形 + 初期不整をそろえる(GMNIA。映像6)');
+  if (p.buck === 'fem' && !(p.mat === 'pl' && p.geo === 'large' && p.imp)) warn.push('降伏をともなう鋼の柱・板の座屈の耐力を FEM の中で出すなら、ふつうは弾塑性 + 大変形 + 初期不整をそろえる(GMNIA。映像6)。完全な形のまま押すと、分かれ道を拾えないことがある');
   if (p.imp && p.geo === 'small') warn.push('微小変位では、初期不整を入れても曲がりは増え続けない(座屈は出ない。映像4・6)');
-  if (specBad) warn.push('この組合せは成り立たない: 応答スペクトル法は弾性・微小変位が前提。降伏・大変形・初期不整・FEM の中の座屈まで入れるなら時刻歴応答解析(映像7)');
+  if (specBad) warn.push('この組合せは成り立たない: 応答スペクトル法は弾性・微小変位が前提。降伏・大変形・FEM の中の座屈まで入れるなら時刻歴応答解析(映像7)');
+  if (p.dyn === 'spec' && p.imp && !specBad) warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
   if ((p.el === 'beam' || p.el === 'fiber') && p.buck !== 'sep') warn.push('ビーム・ファイバーでは、板の局部座屈は出ない(部材全体の座屈は出る。映像5)');
   if (p.el === 'beam' && p.mat === 'pl') warn.push('ビームで降伏の広がりを見るなら、ファイバーか塑性ヒンジが要る(映像5)');
   if (p.buck === 'eig') warn.push('固有値座屈の倍率は、まっすぐ・弾性の理想の値(映像6)');
@@ -181,7 +183,7 @@ function view(p: NamePick): GateView {
     def: 1,
     yieldA: p.mat === 'pl' && !spec ? 1 : 0,
     wave: p.el !== 'beam' && p.el !== 'fiber' && (p.buck === 'eig' || (p.buck === 'fem' && p.geo === 'large' && !spec)) ? 1 : 0,
-    imp: p.imp && !spec ? 1 : 0,
+    imp: p.imp ? 1 : 0,
     sway: p.dyn !== 'static' ? 1 : 0,
   };
 }

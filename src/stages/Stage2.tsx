@@ -164,7 +164,7 @@ function Overlay({ scene: sc0, phase, k }: { scene: number; phase: number; k: nu
               ))}
             </tbody>
           </table>
-          {phase >= 3 && <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">同じ梁・同じ荷重。ビームは弾性の断面(たわみは比例のまま)、ほかの3つは完全弾塑性。違うのは、降伏をどの細かさで追えるか</p>}
+          <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">同じ梁・同じ荷重。材料の扱いも違う: ビームは弾性の断面(たわみは比例のまま)、ほかの3つは完全弾塑性。見え方の違いは、要素の細かさと材料の扱いの両方による</p>
         </div>
       </div>
     );
@@ -227,7 +227,7 @@ function Overlay({ scene: sc0, phase, k }: { scene: number; phase: number; k: nu
               '出てくるもの',
               <>
                 板の各点の応力。外側から降伏が広がる(ファイバーと同じ)
-                {phase >= 2 && <b className="mt-0.5 block">さらに: フランジが波打つ形(局部座屈)も表せる(この波は模式図。実際に解くのは映像6)</b>}
+                {phase >= 2 && <b className="mt-0.5 block">さらに: フランジが波打つ形(局部座屈)も表せる(この波は模式図で、この板の局部座屈は計算していない。座屈を解析する考え方は映像6)</b>}
               </>,
             ],
             ['見えないもの', '板厚の中の細かい応力(溶接の止端など)'],

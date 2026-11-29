@@ -1445,7 +1445,7 @@ export class Stage1Show extends ShowBase {
     if (withGrid) {
       if (narrow) this.look(-0.45, 1.3, 2.75, 1.95, 0, 36, 0.3);
       else this.look(0.4, 1.4, 3.1, 1.5, 0, 36, 0.3);
-    } else if (narrow) this.look(0.2, BY + cyOff + 0.2, 3.7, 2.2, 8, 16);
+    } else if (narrow) this.look(0.45, BY + cyOff + 0.2, 4.2, 2.3, 8, 16);
     else this.look(0.25, BY + cyOff, 4.4, 1.7, 8, 16);
   }
 

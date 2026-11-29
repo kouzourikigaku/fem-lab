@@ -185,7 +185,7 @@ export class Stage5Show extends ShowBase {
 
   private lookCol(narrow: boolean, cx = 0) {
     if (narrow) this.look(cx + 0.6, 3.3, 2.8, 4.0, 12, 8);
-    else this.look(cx - 0.3, 3.3, 3.4, 3.7, 12, 8);
+    else this.look(cx - 0.3, 3.45, 3.4, 4.3, 12, 8);
   }
 
   protected tick() {

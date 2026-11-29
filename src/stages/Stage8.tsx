@@ -108,7 +108,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage8Show['info'] }) {
   }
   if (scene === 3) {
     const T: [string, string][] = [
-      ['ふだんの応力の照査', 'シェル + 線形静的。座屈は別途照査(または固有値座屈)'],
+      ['ふだんの応力の照査', 'シェル + 線形静的。座屈の安全は設計の式で別途照査(固有値座屈は座屈が始まる倍率の目安で、照査の代わりではない)'],
       ['座屈の余裕', '線形固有値座屈で倍率 α_cr と座屈の形。理想化したモデル(まっすぐ・弾性)で座屈が始まる倍率で、最終の耐力や安全率とは別'],
       ['壊れるまでの余力', '材料 + 形の非線形 + 初期のゆがみ(GMNIA)。解析の耐力を設計でどう扱うかも決める'],
       ['地震で揺れたとき', '固有値解析 → 応答スペクトル、または時刻歴(水の付加質量も)'],
@@ -176,9 +176,11 @@ function judge(p: Pick) {
     ['局部座屈(板の波打ち)', plate && (p.eig || (!modal && p.geo === 'nl')) ? '○' : '×', !plate ? '板がない' : p.eig || (!modal && p.geo === 'nl') ? '' : '座屈の扱いがない'],
     [
       'モデルに入れた壊れ方での耐力(限界の荷重)',
-      modal ? '×' : p.mat === 'pl' && p.geo === 'nl' && p.imp ? (p.el === 'beam' ? '△' : '○') : p.mat === 'pl' || p.geo === 'nl' ? '△' : '×',
+      modal ? '×' : p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl') ? '△' : p.mat === 'pl' && p.geo === 'nl' && p.imp ? (p.el === 'beam' ? '△' : '○') : p.mat === 'pl' || p.geo === 'nl' ? '△' : '×',
       modal
         ? '応答スペクトルは弾性・微小変位が前提'
+        : p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl')
+          ? '選んだ揺れに対する応答まで。限界(崩壊する揺れの大きさ)は、揺れを段階的に大きくする解析などで別に探す'
         : p.mat === 'pl' && p.geo === 'nl' && p.imp
           ? p.el === 'beam'
             ? '部材全体の座屈まで。断面の降伏の入れ方(ファイバー・塑性ヒンジ)を確かめる。局部座屈は入らない'
@@ -194,7 +196,9 @@ function judge(p: Pick) {
     ['揺れ(固有周期・地震の応答)', p.dyn === 'static' ? '×' : p.dyn === 'modal' ? '○' : '◎', p.dyn === 'modal' ? '最大値の目安(同じ時刻の値ではない)' : p.dyn === 'th' ? '時間ごとの応答' : ''],
   ];
   const warn: string[] = [];
-  if (modal && (p.mat === 'pl' || p.geo === 'nl' || p.imp)) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形・初期不整まで入れるなら時刻歴応答解析(映像7)');
+  if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(映像7)');
+  if (modal && p.imp && p.mat === 'el' && p.geo === 'small') warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
+  if (p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl')) warn.push('時刻歴は、選んだ揺れの記録に対する応答。どこまで耐えるか(限界)は、揺れを段階的に大きくして解くなどで別に調べる');
   if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(映像3・6)');
   if (p.geo === 'nl' && !p.imp && p.dyn === 'static') warn.push('完全な形のまま押すと、座屈せずに進むことがある(映像6)');
   if (p.el === 'beam' && p.eig) warn.push('ビームでは局部座屈の倍率は出ない');
@@ -214,7 +218,7 @@ function view(p: Pick): GateView {
     def: 1,
     yieldA: p.mat === 'pl' && !modal ? 1 : 0,
     wave: p.el !== 'beam' && (p.eig || (p.geo === 'nl' && !modal)) ? 1 : 0,
-    imp: p.imp && !modal ? 1 : 0,
+    imp: p.imp ? 1 : 0,
     sway: p.dyn !== 'static' ? 1 : 0,
   };
 }

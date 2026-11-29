@@ -165,14 +165,14 @@ export default function Derive({ onStage }: { onStage: (n: number) => void }) {
           <P>
             基準の荷重 <M>{String.raw`P_{ref}`}</M> を決めて <M>{String.raw`P=\alpha P_{ref}`}</M> と書くと、<M>{String.raw`(k_r-\alpha P_{ref}L)\theta=0`}</M>。<M>{String.raw`K=k_r`}</M>、<M>{String.raw`K_G=-P_{ref}L`}</M> とすれば、FEM の形
           </P>
-          <Eq n="14" strong tex={String.raw`(K+\alpha_{cr}K_G)\,\phi=0`} note="たくさんの節点があるときも同じ形。この式を満たす α(固有値)と φ(固有ベクトル = 座屈の形)を求める。いちばん小さな α が α_cr。" />
+          <Eq n="14" strong tex={String.raw`(K+\alpha_{cr}K_G)\,\phi=0`} note="たくさんの節点があるときも同じ形。この式を満たす α(固有値)と φ(固有ベクトル = 座屈の形)を求める。指定した向きに荷重を増やすときの、いちばん小さな正の α が α_cr(負の α は、荷重を逆向きにかけたときの座屈)。" />
         </Step>
         <Step n={3} title="前提">
           <UL
             items={[
               '座屈の前は線形(降伏しない、形の変化は小さい)。',
               'K_G は基準の荷重に比例させる。倍率を掛けたくない荷重(自重など)は、別に扱わないと意味が変わる。',
-              '答えは理想の模型が弾性で座屈する倍率で、実際の強さではない(初期のゆがみと降伏で下がる)。',
+              '答えは理想の模型が弾性で座屈し始める倍率で、最終の耐力でも設計の照査でもない(柱は初期のゆがみと降伏で下がる。薄い板は座屈の後も耐えることがある)。',
             ]}
           />
         </Step>

@@ -814,7 +814,9 @@ export class Stage2Show extends ShowBase {
       const g = new THREE.Group();
       this.rows.push(g);
       this.scene.add(g);
-      const n = tag(['ビーム', 'ファイバー', 'シェル', 'ソリッド'][k], C.mark, 0.85);
+      // 比べる場面の名札。材料の扱いの違いも書く(ビームだけ弾性の断面)
+      const n = tag(['ビーム(弾性)', 'ファイバー(弾塑性)', 'シェル(弾塑性)', 'ソリッド(弾塑性)'][k], C.mark, 1.6);
+      n.renderOrder = 20; // 手前の梁に隠れないよう、最後に描く
       this.names.push(n);
       this.scene.add(n);
     }
@@ -1064,7 +1066,7 @@ export class Stage2Show extends ShowBase {
       fade(g, split);
       const n = this.names[k];
       n.visible = split > 0.6;
-      n.position.set(X0 - 0.85, 0.05, zs[k] * smooth(split));
+      n.position.set(X0 - 1.25, 0.05, zs[k] * smooth(split));
     });
     this.fiberSec.group.visible = false;
     // 要素ごとの断面(9 秒〜)と、応力の色(12 秒〜)。4つとも同じ式の色
@@ -1330,7 +1332,7 @@ export class Stage2Show extends ShowBase {
       g.position.set(0, 0, zs[k]);
       const n = this.names[k];
       n.visible = true;
-      n.position.set(X0 - 0.85, 0.05, zs[k]);
+      n.position.set(X0 - 1.25, 0.05, zs[k]);
     });
     this.fiberSec.group.visible = false;
     this.elemSections(P, 1, 1);
