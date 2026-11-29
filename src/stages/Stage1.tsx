@@ -264,7 +264,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
     const T: [string, string][] = [
       ['3つの要素に切る', '要素 = 切った1つ1つ'],
       ['つなぎ目が節点', '隣の要素は同じ節点を共有する。片方の端が動けば、もう片方の端も同じだけ動く'],
-      ['細かさは人が決める', '細かいほど答えは正確に近づき、計算は重くなる(映像9)'],
+      ['細かさは人が決める', '細かいほど答えは正確に近づき、計算は重くなる(6章)'],
     ];
     const [h, b] = T[Math.min(2, phase)];
     return (
@@ -637,7 +637,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
               <span className="num">{nodes.toLocaleString()}</span> × 2 = <span className="num">{dof.toLocaleString()}</span> 個
             </p>
             <p className="text-[10.5px] leading-snug">平面の要素: 板は曲がらず、節点は横と縦に動く</p>
-            <p className="text-[10px] leading-tight text-ink-dim">板が曲がることも扱うシェルは、節点ごとに移動3つ + 回転3つ = 6つ(映像5)</p>
+            <p className="text-[10px] leading-tight text-ink-dim">板が曲がることも扱うシェルは、節点ごとに移動3つ + 回転3つ = 6つ(3章)</p>
           </div>
         )}
         {phase === 5 && (
@@ -669,11 +669,11 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
   }
   if (scene === 8) {
     const A: [string, string, string][] = [
-      ['材料は弾性', 'バネのまま。降伏しない', '項目「材料」: 弾性 ⇔ 弾塑性(映像3)'],
-      ['動きは小さい(微小変位)', '変位は求めるが、力のかかり方(向き・腕の長さ)は動く前の形で計算する。③ の硬さも1回だけ作る', '項目「形」: 微小変位 ⇔ 大変形(映像4)'],
-      ['荷重はゆっくり(静的)', '時間で変わらない。揺れは考えない', '項目「荷重と時間」: 静的 ⇔ 動的(映像7)'],
+      ['材料は弾性', 'バネのまま。降伏しない', '材料: 弾性 ⇔ 弾塑性(7章)'],
+      ['動きは小さい(微小変位)', '変位は求めるが、力のかかり方(向き・腕の長さ)は動く前の形で計算する。③ の硬さも1回だけ作る', '形: 微小変位 ⇔ 大変形(8章)'],
+      ['荷重はゆっくり(静的)', '時間で変わらない。揺れは考えない', '荷重と時間: 静的 ⇔ 動的(11章)'],
       ['支え方は変わらない', '離れたり、当たったりしない', '外すと → 接触の解析(補足の地図)'],
-      ['だから 硬さ K は一定', '上の約束の結果。荷重と答えが比例する', '座屈は起きない。座屈は別に照査する(映像6)'],
+      ['だから 硬さ K は一定', '上の約束の結果。荷重と答えが比例する', '座屈は起きない。座屈は別に照査する(8章)'],
     ];
     return (
       <div className={box}>
@@ -693,7 +693,7 @@ export function Overlay({ scene, phase, peak, elems, nodes, dof, load }: { scene
         )}
         {phase >= 1 && phase <= 4 && (
           <div className={`${card} border-studio-600`}>
-            <p className="text-[11px] font-bold text-ink">線形静的解析の約束(映像2 で、解析の名前の6項目につなぐ)</p>
+            <p className="text-[11px] font-bold text-ink">線形静的解析の約束(15章で、解析の名前の読み方につなぐ)</p>
             <ul className="mt-0.5 space-y-1">
               {A.slice(0, phase >= 4 ? 5 : phase).map(([h, b, n], i) => (
                 <li key={h} className={i < (phase >= 4 ? 4 : phase - 1) ? 'hidden sm:block' : ''}>
@@ -915,7 +915,7 @@ export default function Stage1() {
                 : '細かい分割の答えとの差は 3% 以内です。'}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-              引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(映像3)。
+              引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。
             </p>
           </Card>
         </div>
@@ -946,7 +946,7 @@ function Chip({ color, text }: { color: string; text: string }) {
   );
 }
 
-/** 旧映像1 の実験室(章の映像で使う) */
+/** 旧2章 の実験室(章の映像で使う) */
 function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
   const [lab, setLab] = useState<Lab1>({ m: 8, d: 0.2, load: 1 });
   const change = (p: Partial<Lab1>) => {
@@ -991,7 +991,7 @@ function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
 
 type Ov1 = { phase: number; peak: number; elems: number; nodes: number; dof: number; load: number; iter: number };
 /**
- * 旧映像1 のアダプター。at は旧映像1 の場面の順(0〜9。MAIN の番号)。
+ * 旧2章 のアダプター。at は旧2章 の場面の順(0〜9。MAIN の番号)。
  * 9 は実験室。中の場面の番号は MAIN[at]
  */
 export const SEG1: Segment<Ov1> = {
@@ -1033,5 +1033,5 @@ export const SEG1: Segment<Ov1> = {
   },
   Lab: ({ show }) => <Lab1View show={show} />,
 };
-/** 旧映像1 の場面の文(MAIN の順) */
+/** 旧2章 の場面の文(MAIN の順) */
 export const SCENES1: SceneText[] = MAIN.map((i) => ALL_SCENES[i]);

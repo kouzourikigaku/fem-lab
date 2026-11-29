@@ -61,3 +61,17 @@ test('1つずつ釣り合わせる解き方(反復法)は、一度に解いた�
   for (let i = 0; i < me.nNodes; i++) if (me.x[i] < 0.3) near = Math.max(near, Math.abs(first[2 * i]));
   assert.equal(near, 0);
 });
+
+test('積分点の応力: 要素の中の点なので、穴の縁の節点の値(外挿して平均)より小さく出る。細かくすると近づく', async () => {
+  const { gaussPoints } = await import('./plate2d.ts');
+  const coarse = meshPlate(4, 0.2);
+  const rc = solvePlate(coarse);
+  const gc = gaussPoints(coarse, rc);
+  assert.equal(gc.x.length, coarse.nElems * 4);
+  const maxC = Math.max(...gc.sx);
+  assert.ok(maxC < rc.peak, `粗い: 積分点の最大 ${maxC} < 節点 ${rc.peak}`);
+  const fine = meshPlate(16, 0.2);
+  const rf = solvePlate(fine);
+  const maxF = Math.max(...gaussPoints(fine, rf).sx);
+  assert.ok((rf.peak - maxF) / rf.peak < (rc.peak - maxC) / rc.peak, '細かいほど差が小さい');
+});
