@@ -5,7 +5,7 @@ import { ChapterStory, type ChapterScene } from './ChapterStory.tsx';
 
 const S4 = SCENES4;
 const S6 = SCENES6;
-const C4 = '片持ちの柱の弾性の厳密な式。降伏は入れていない';
+const C4 = '片持ちの柱の二次解析の式(変形後の釣り合い、傾きは小さいとする)。弾性、降伏は入れていない';
 const C6 = '簡略 GMNIA(真ん中の断面を繊維で解く)';
 
 const note = (t: string) => <p className="rounded-xl bg-studio-800 px-3 py-2 text-[12.5px] leading-snug">{t}</p>;
@@ -47,7 +47,22 @@ const scenes: ChapterScene[] = [
     cond: C6,
     side: note('線形固有値座屈の倍率は、理想化した模型(まっすぐ・弾性)で座屈が始まる倍率です。耐力でも、安全率でもなく、耐力の上限とも限りません(薄い板は座屈が始まった後も耐えることがある)。'),
   },
-  { text: S6[4], seg: 1, at: 4, cond: C6 },
+  {
+    text: S6[4],
+    seg: 1,
+    at: 4,
+    cond: C6,
+    side: (
+      <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
+        <p className="font-bold">初期不整で聞くこと</p>
+        <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+          <li>はじめの曲がりの形と大きさの根拠(作り方・実測・採用する基準)。ここでは長さの 1/1000 の正弦の形</li>
+          <li>形を変えたら(座屈の形・ほかの向き)、大きさを変えたら、耐力がどれだけ変わるか</li>
+          <li>残留応力の分布の根拠(溶接・圧延など作り方で違う)。はじめの曲がりの大きさに、残留応力の分も含めて見込んでいないか(二重に数える)</li>
+        </ul>
+      </div>
+    ),
+  },
   {
     text: S6[5],
     seg: 1,
@@ -68,7 +83,7 @@ export default function Ch08({ start }: { start?: number }) {
       start={start}
       lab={{ seg: 1, at: 7, text: S6[7], cond: C6 }}
       hint="ずれ・曲がりは見やすく誇張しています(倍率・曲げ・押す力・耐力は計算値。色は真ん中の断面の計算からの近似)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      note="前半の柱: 根元固定・上は自由(片持ち)、曲げの硬さは一定の弾性。上に横の力 H と押す力 P。ずれの倍率は f = 3(tan kL − kL)/(kL)³(kL = (π/2)√(P/Pcr))、根元の曲げは HL + PΔ、座屈の力は Pcr = π²EI/(4L²)。繰り返しの場面の数字は考え方を示す近似。後半の柱: 両端ピンの鋼の柱を、真ん中の断面を繊維で解く簡略 GMNIA で計算(はじめの曲がりは正弦の形、残留応力は 0.3σy の分布)。座屈の形・色は計算からの近似。"
+      note="前半の柱: 根元固定・上は自由(片持ち)、曲げの硬さは一定の弾性。変形後の釣り合いを入れた梁柱の式(二次解析。傾きは小さいとする)で、大きな回転まで正確な解ではありません。上に横の力 H と押す力 P。ずれの倍率は f = 3(tan kL − kL)/(kL)³(kL = (π/2)√(P/Pcr))、根元の曲げは HL + PΔ、座屈の力は Pcr = π²EI/(4L²)。繰り返しの場面の数字は考え方を示す近似。後半の柱: 両端ピンの鋼の柱を、真ん中の断面を繊維で解く簡略 GMNIA で計算(はじめの曲がりは正弦の形、残留応力は 0.3σy の分布)。座屈の形・色は計算からの近似。"
     />
   );
 }

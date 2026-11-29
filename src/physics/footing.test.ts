@@ -32,3 +32,16 @@ test('合力が底面の外なら、圧縮の反力だけでは釣り合えな�
   const r = footingContact({ ...base, n: 40, M: 100 * 2 * 0.6 });
   assert.equal(r.ok, false);
 });
+
+test('離散のばねの浮き上がり始めは B/6 × (1 + 1/n)。本数を増やすと B/6 に近づく', () => {
+  for (const n of [24, 100]) {
+    const e0 = (2 / 6) * (1 + 1 / n);
+    assert.ok(footingContact({ ...base, n, M: 100 * e0 * 0.999 }).contact.every((c) => c));
+    assert.ok(footingContact({ ...base, n, M: 100 * e0 * 1.01 }).contact.some((c) => !c));
+  }
+});
+
+test('外側のばねより外で底面の内は「離散の模型では表せない」、底面の外は「釣り合えない」と分ける', () => {
+  assert.equal(footingContact({ ...base, n: 24, M: 100 * 0.97 }).reason, 'discrete');
+  assert.equal(footingContact({ ...base, n: 24, M: 100 * 1.05 }).reason, 'outside');
+});

@@ -12,7 +12,9 @@ import { C, fade, retag, tag } from './parts.ts';
  * 4: 実験室 — 荷重の偏りと、つなぎ方を選ぶ
  */
 
-export const FOOT = { B: 2, n: 24, k: 1000, N: 100 };
+export const FOOT = { B: 2, n: 100, k: 1000, N: 100 };
+/** この離散のばねで浮き上がり始める偏心(連続なら B/6) */
+export const E_LIFT = (FOOT.B / 6) * (1 + 1 / FOOT.n);
 /** 引張も伝える(完全につないだ)ばねの反力 */
 export function bonded(M: number) {
   const { B, n, k, N } = FOOT;
@@ -31,10 +33,10 @@ export interface Lab9 {
 }
 
 const SC = 1.6; // 1 m → 1.6
-const RS = 0.06; // 反力 1 kN → 0.06(棒の高さ)
+const RS = 0.25; // 反力 1 kN → 0.25(棒の高さ。ばね 100 本で1本あたりは小さいので大きめに)
 
 export class Ch09Show extends ShowBase {
-  info = { phase: -1, e: 0, ok: true, lift: 0, rmax: 0, rmin: 0 };
+  info = { phase: -1, e: 0, ok: true, lift: 0, rmax: 0, rmin: 0, tension: false, reason: '' };
   lab: Lab9 = { e: 0.2, tension: false };
   private block = new THREE.Mesh(new THREE.BoxGeometry(FOOT.B * SC, 0.35, 1.2), new THREE.MeshStandardMaterial({ color: '#9aa8bd', metalness: 0.2, roughness: 0.6 }));
   private load = arrow(C.load);
@@ -54,7 +56,8 @@ export class Ch09Show extends ShowBase {
     super(canvas);
     this.addFloor(-0.6);
     for (let i = 0; i < FOOT.n; i++) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(((FOOT.B * SC) / FOOT.n) * 0.7, 1, 0.5), new THREE.MeshBasicMaterial({ color: C.react, transparent: true, toneMapped: false }));
+      // 100 本のばねは細すぎるので、4 本に 1 本を幅を広げて描く
+      const b = new THREE.Mesh(new THREE.BoxGeometry(((FOOT.B * SC) / FOOT.n) * 3, 1, 0.5), new THREE.MeshBasicMaterial({ color: C.react, transparent: true, toneMapped: false }));
       this.bars.push(b);
     }
     this.ground.position.set(0, -0.04, 0);
@@ -81,7 +84,7 @@ export class Ch09Show extends ShowBase {
   /** 偏心 e(m)、引張も伝えるか、で基礎と反力を描く */
   private drawFooting(e: number, tension: boolean) {
     const M = FOOT.N * e;
-    const r = tension ? { ...bonded(M), ok: true, w: 0, theta: 0 } : footingContact({ ...FOOT, M });
+    const r = tension ? { ...bonded(M), ok: true, w: 0, theta: 0, reason: '' } : footingContact({ ...FOOT, M });
     this.block.visible = this.ground.visible = this.load.visible = true;
     // 基礎の傾き(絵): 反力の分布から(誇張)
     const R = r.R;
@@ -94,15 +97,16 @@ export class Ch09Show extends ShowBase {
     setArrow(this.load, e * SC, 1.55, -0.95);
     R.forEach((v, i) => {
       const b = this.bars[i];
-      b.visible = r.ok;
+      b.visible = r.ok && i % 4 === 0;
       const h = Math.max(0.002, Math.abs(v) * RS);
       b.scale.set(1, h, 1);
       // 圧縮の反力は基礎の下から上向き(地面の中に描く)。引張は地面の上へ赤で
       b.position.set(x[i] * SC, v >= 0 ? -0.08 - h / 2 : 0.2 + h / 2, 0.75);
       (b.material as THREE.MeshBasicMaterial).color.set(v < -1e-9 ? C.red : v < 1e-9 ? '#cbd5e1' : C.react);
     });
-    const lift = r.ok ? R.filter((v) => v <= 1e-9).length / R.length : 0;
-    return { ok: r.ok, rmax, rmin, lift };
+    // 引張を伝えないなら「浮き上がった幅」、くっついたままなら「引張の反力が出る幅」
+    const lift = r.ok ? R.filter((v) => (tension ? v < -1e-9 : v <= 1e-9)).length / R.length : 0;
+    return { ok: r.ok, rmax, rmin, lift, tension, reason: r.reason ?? '' };
   }
 
   private tickLift(t: number, narrow: boolean) {
@@ -113,9 +117,9 @@ export class Ch09Show extends ShowBase {
     a.visible = true;
     retag(a, `偏心 e = ${e.toFixed(2)} m(B/6 = ${(FOOT.B / 6).toFixed(2)})`, C.mark, 0.42);
     a.position.set(0, 2.0, 0);
-    Object.assign(this.info, { phase: e < FOOT.B / 6 ? 0 : 1, e, ...r });
+    Object.assign(this.info, { phase: e < E_LIFT ? 0 : 1, e, ...r });
     this.caption =
-      e < FOOT.B / 6
+      e < E_LIFT
         ? '荷重が真ん中に近いうちは、底の全体で押し返す(反力は台形)'
         : '偏心が幅の 1/6 を超えると、片側が浮き上がる。押し返す幅が狭くなり、反対側の反力が大きくなる';
     if (narrow) this.look(0, 0.6, 2.4, 1.6, 15, 14);

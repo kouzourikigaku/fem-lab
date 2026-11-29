@@ -1,6 +1,7 @@
 import { CHAPTERS } from '../chapters.ts';
 import { ARCH } from '../physics/arch.ts';
 import { ARC_STEPS, Ch10Show, DISP_STEPS, LOAD_STEPS, PEAK } from '../three/ch10.ts';
+import { openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -12,13 +13,14 @@ type Info10 = { phase: number; k: number };
 const LoadTable = () => (
   <div className={box}>
     <div className={`${card} border-studio-600`}>
-      <p className="text-[11px] font-bold text-ink">荷重制御のステップ(計算値)</p>
+      <p className="text-[11px] font-bold text-ink">荷重制御のステップ(計算値。残り = 釣り合いのずれ、許容値 10⁻¹⁰)</p>
       <table className="mt-0.5 w-full text-[11px] leading-snug">
         <thead>
           <tr className="text-ink-dim">
             <th className="text-left font-normal">荷重 / 頂上</th>
             <th className="text-right font-normal">押し下げ / 高さ</th>
             <th className="text-right font-normal">反復</th>
+            <th className="text-right font-normal">残り</th>
             <th className="text-right font-normal">収束</th>
           </tr>
         </thead>
@@ -28,6 +30,7 @@ const LoadTable = () => (
               <td>{(s.P / PEAK).toFixed(2)}</td>
               <td className="text-right">{s.converged ? (s.v / ARCH.h).toFixed(2) : '—'}</td>
               <td className="text-right">{s.iters}</td>
+              <td className="text-right">{s.residual.toExponential(0)}</td>
               <td className="text-right">{s.converged ? '○' : '×'}</td>
             </tr>
           ))}
@@ -67,6 +70,14 @@ const CONV = (
       <li>許容値を緩めて通しても、根拠にはならない。人工の減衰などで安定させたら、その影響を確かめる</li>
       <li>見るもの: 荷重-変位の線、各ステップの残りと繰り返しの回数、刻みの自動調整、終わった理由</li>
     </ul>
+      <button onClick={() => openDerivation('d3')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+        ▶ 補足: 荷重を刻んで解く(式の導出)
+        <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">接線の硬さ・残り・繰り返しの式</span>
+      </button>
+      <button onClick={() => openDerivation('mx-pl')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+        ▶ 補足: 弾塑性解析の中身(荷重と変位の制御)
+        <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">荷重で刻むか、変位で刻むか</span>
+      </button>
   </div>
 );
 
@@ -104,7 +115,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '変位制御',
       head: '押し下げで刻むと、「下り坂」も追える',
-      body: '押し下げ(変位)を指定して刻むと、荷重が下がる下り坂も追えます。ただし、押し下げ自体が途中で戻るような道(折り返し)は、この方法でも追えません。',
+      body: '押し下げ(変位)を指定して刻むと、荷重が下がる下り坂も追えます。荷重が負の所は、引き上げないと釣り合わない状態です(矢印が上向き)。この模型では押し下げは単調に増えますが、ほかの構造では押し下げ自体が途中で戻る道(スナップバック)があり、変位制御でも追えません。',
     },
     seg: 0,
     at: 2,
@@ -114,7 +125,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '弧長法',
       head: '線に沿って刻むと、「頂上の先まで一続き」に',
-      body: '荷重と押し下げを合わせた「線の上の距離」で刻むと(弧長法)、頂上・下り坂・裏返った先まで一続きにたどれます。座屈の後の道を見るときによく使います。',
+      body: '荷重と押し下げを合わせた「線の上の距離」で刻むと(弧長法)、頂上・下り坂・裏返った先まで一続きにたどれます。点線の所(押し下げると荷重が減る所)は、荷重で押す実物では留まれない不安定な状態です。計算でたどれることと、実物がそこに留まれることは別です。',
     },
     seg: 0,
     at: 3,
@@ -124,8 +135,8 @@ const scenes: ChapterScene[] = [
   {
     text: {
       kicker: '実物の飛び移り',
-      head: '実物の飛び移りは、「勢いのある運動」',
-      body: '実物は、頂上で勢いよく裏返り、揺れながら止まります。弧長法がたどる静的な道とは別です。運動まで見るなら、質量と減衰を入れて時間で解きます(11章)。',
+      head: '荷重で押す実物の飛び移りは、「勢いのある運動」',
+      body: '荷重を加えて押す実物は、頂上の荷重に達すると、同じ荷重で釣り合う裏返った形へ勢いよく飛び、揺れながら止まります。弧長法がたどる静的な道とは別です。運動まで見るなら、質量と減衰を入れて時間で解きます(11章)。',
     },
     seg: 0,
     at: 4,

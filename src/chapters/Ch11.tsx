@@ -18,7 +18,7 @@ const MODES = (
     <p className="font-bold">固有値解析で確かめること</p>
     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
       <li>振動の形が、思った揺れ方か(どこがよく揺れるか)</li>
-      <li>有効質量: 揺れの形ごとに、全体の質量のどれだけが動くか。足して十分(よく 9 割ほど)になるまで形を数えたか</li>
+      <li>有効質量: 指定した入力の向き(水平・鉛直など)に対して、それぞれの揺れの形がどれだけ寄与するか。向きごとに、足し合わせが採用する基準の目安(よく 9 割ほど)に届くまで形を数えたか</li>
       <li>周期は質量と硬さで決まる。「周期は質量の平方根に比例」は、硬さが同じで質量を一様に何倍かにする(または1自由度の)ときの話</li>
       <li>固有値はモデルの質量と硬さの確かめにもなる(実測の周期と比べる)</li>
     </ul>
@@ -51,8 +51,35 @@ const INPUT = (
 
 const S7 = SCENES7;
 const C7 = '3階の塔(せん断型)と、説明用に作った揺れの記録';
+const AXES = (
+  <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12px] leading-snug">
+    <p className="text-[13px] font-bold">静的・動的と、線形・非線形は別の軸</p>
+    <table className="mt-1 w-full">
+      <thead>
+        <tr className="text-ink-dim">
+          <th className="text-left font-normal" />
+          <th className="text-left font-normal">線形</th>
+          <th className="text-left font-normal">非線形</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr className="border-t border-studio-700 align-top">
+          <td className="pr-1 font-bold">静的</td>
+          <td className="pr-1">線形静的(2章)</td>
+          <td>弾塑性・大変形・接触(7〜10章)、荷重を増やして押す解析(プッシュオーバー)</td>
+        </tr>
+        <tr className="border-t border-studio-700 align-top">
+          <td className="pr-1 font-bold">動的</td>
+          <td className="pr-1">固有値・応答スペクトル・線形の時刻歴</td>
+          <td>非線形の時刻歴(降伏・残ったずれ)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+);
+
 const scenes: ChapterScene[] = [
-  { text: S7[0], seg: 0, at: 0, cond: C7 },
+  { text: S7[0], seg: 0, at: 0, cond: C7, side: AXES },
   { text: S7[1], seg: 0, at: 1, cond: C7, side: MODES },
   { text: S7[2], seg: 0, at: 2, cond: C7 },
   {
@@ -78,11 +105,11 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '地震動の入力',
       head: '与えた揺れが「E か 2E か E+F か」',
-      body: '地震の波は基盤から上がり(E)、地表で返って下がります(F)。層の中の揺れは E + F、岩が地表に出た所では 2E。どの定義の波を、どこに入れたかを取り違えると、入力が2倍ずれます。',
+      body: '地震の波は基盤から上がり(E)、地表で返って下がります(F)。層の中の揺れは E + F、岩が地表に出た所では 2E。E と 2E を取り違えると入力は2倍ずれます。E + F との換えは、地盤の層と境界の性質に応じた計算が要ります(単純な倍率ではない)。',
     },
     seg: 1,
     at: 1,
-    cond: '模式図',
+    cond: '模式図(波は真下から上がるとした。矢印は波の進む向き)',
     side: INPUT,
   },
   {

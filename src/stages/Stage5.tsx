@@ -25,7 +25,7 @@ const ALL_SCENES: SceneText[] = [
   {
     kicker: '③ 初期不整',
     head: '「初期不整」 = はじめの曲がり + 残留応力',
-    body: 'ここから ③ の道です。現実の柱には、はじめの曲がりと、溶接で残った力(残留応力)があります。6項目の「初期不整を考慮する」は、これを最初に入れておくこと。完全にまっすぐなままだと、座屈のきっかけがありません。',
+    body: 'ここから ③ の道です。現実の柱には、はじめの曲がりと、溶接で残った力(残留応力)があります。解析の条件の「初期不整を考慮する」は、これを最初に入れておくこと。完全にまっすぐなままだと、座屈のきっかけがありません。',
   },
   {
     kicker: '③ GMNIA',
@@ -50,7 +50,7 @@ const ALL_SCENES: SceneText[] = [
   {
     kicker: '3つの道',
     head: '「座屈の評価」は、3つの道から選ぶ',
-    body: '6項目の「座屈の評価」で、3つの道から選びます。① 別途照査、② 線形固有値座屈、③ FEM の中で座屈させる。③ は1つの項目ではなく、材料・形・初期不整の3項目をそろえた組み合わせで、GMNIA と呼びます。',
+    body: '解析の条件の「座屈の評価」で、3つの道から選びます。① 別途照査、② 線形固有値座屈、③ FEM の中で座屈させる。③ は1つの項目ではなく、材料・形・初期不整の3項目をそろえた組み合わせで、GMNIA と呼びます。',
   },
   {
     kicker: '① 別途照査',
@@ -132,7 +132,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage5Show['info'] }) {
       <div className={wide}>
         <div className={`${card} border-violet-300`}>
           <p className="text-[11px] font-bold" style={{ color: '#6d28d9' }}>
-            座屈の評価 = 3つの道。それぞれの6項目の選び方
+            座屈の評価 = 3つの道。それぞれの解析の条件の選び方
           </p>
           <table className="mt-0.5 w-full text-[11px] leading-snug">
             <thead>
@@ -226,9 +226,9 @@ function Overlay({ scene, info }: { scene: number; info: Stage5Show['info'] }) {
             <p className="text-[11px] font-bold" style={{ color: '#6d28d9' }}>
               初期不整 = 2つ
             </p>
-            <p className={`text-[11.5px] leading-snug ${ph === 0 ? 'font-bold' : ''}`}>① はじめの曲がり(形): 長さの 1/1000 ほど</p>
-            {ph >= 1 && <p className="text-[11.5px] font-bold leading-snug">② 残留応力(材料の中の力): フランジの先は圧縮、真ん中は引張</p>}
-            <p className="mt-0.5 text-[10.5px] leading-snug text-ink-dim">6項目の「初期不整を考慮する」= これを入れること</p>
+            <p className={`text-[11.5px] leading-snug ${ph === 0 ? 'font-bold' : ''}`}>① はじめの曲がり(形): この例では長さの 1/1000</p>
+            {ph >= 1 && <p className="text-[11.5px] font-bold leading-snug">② 残留応力(材料の中の力): この溶接 H形鋼の例ではフランジの先が圧縮、真ん中は引張</p>}
+            <p className="mt-0.5 text-[10.5px] leading-snug text-ink-dim">解析の条件の「初期不整を考慮する」= これを入れること</p>
           </div>
         </div>
       );
@@ -353,7 +353,7 @@ function QA({ q, a }: { q: string; a: ReactNode }) {
 const SIDE: Record<number, ReactNode> = {
   7: (
     <QA
-      q="GMNIA や初期不整は、6項目のどれ?"
+      q="GMNIA や初期不整は、解析の条件のどれ?"
       a={
         <>
           項目は<b>「座屈の評価」</b>(① 別途照査 / ② 線形固有値座屈 / ③ FEM の中で)と<b>「初期不整」</b>(考慮する / しない)の2つです。<b>GMNIA は項目ではなく、③ を選んだときの組み合わせの名前</b>です(材料 = 弾塑性、形 = 大変形、初期不整 = 考慮する)。初期不整だけを入れない GMNA もよく使われます(② と ③ の間)。荷重が曲げる向きの壊れ方は出ますが、きっかけのない座屈は出ないので、別途照査と組み合わせます。

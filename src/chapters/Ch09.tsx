@@ -1,15 +1,15 @@
 import { useState, type RefObject } from 'react';
 import { CHAPTERS } from '../chapters.ts';
 import { footingContact } from '../physics/footing.ts';
-import { Ch09Show, FOOT, bonded, type Lab9 } from '../three/ch09.ts';
+import { Ch09Show, E_LIFT, FOOT, bonded, type Lab9 } from '../three/ch09.ts';
 import type { ShowBase } from '../three/kit.ts';
-import { Card, LabSlider } from '../ui/Story.tsx';
+import { Card, LabSlider, openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
 const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[46%] max-w-[300px] flex-col gap-1.5 sm:left-4';
 
-type Info9 = { phase: number; e: number; ok: boolean; lift: number; rmax: number; rmin: number };
+type Info9 = { phase: number; e: number; ok: boolean; lift: number; rmax: number; rmin: number; tension: boolean; reason: string };
 
 /** 反力の数字のカード(1本のばねあたり。kN) */
 const Reaction = ({ i }: { i: Info9 }) => (
@@ -22,8 +22,8 @@ const Reaction = ({ i }: { i: Info9 }) => (
             <td>偏心 e / 幅 B</td>
             <td className="text-right font-bold">{(i.e / FOOT.B).toFixed(3)}</td>
           </tr>
-          <tr>
-            <td>浮き上がった幅</td>
+          <tr className={i.tension && i.lift > 0 ? 'text-yield' : ''}>
+            <td>{i.tension ? '引張の反力が出る幅' : '浮き上がった幅'}</td>
             <td className="text-right font-bold">{Math.round(i.lift * 100)}%</td>
           </tr>
           <tr>
@@ -36,7 +36,7 @@ const Reaction = ({ i }: { i: Info9 }) => (
           </tr>
         </tbody>
       </table>
-      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">幅 {FOOT.B} m の剛な基礎、{FOOT.n} 本のばね、鉛直の力 {FOOT.N} kN。1 本あたりの反力</p>
+      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">幅 {FOOT.B} m の剛な基礎、{FOOT.n} 本のばね、鉛直の力 {FOOT.N} kN。1 本あたりの反力。ばねが飛び飛びなので、浮き上がり始めは B/6 より少し大きい {E_LIFT.toFixed(3)} m</p>
     </div>
   </div>
 );
@@ -49,13 +49,13 @@ function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
     if (show.current) (show.current as Ch09Show).lab = next;
   };
   const M = FOOT.N * lab.e;
-  const r = lab.tension ? { ...bonded(M), ok: true } : footingContact({ ...FOOT, M });
+  const r = lab.tension ? { ...bonded(M), ok: true, reason: '' } : footingContact({ ...FOOT, M });
   const rmax = r.ok ? Math.max(...r.R) : 0;
   const rmin = r.ok ? Math.min(...r.R) : 0;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card title="条件">
-        <LabSlider label="荷重の偏り(偏心 e)" hint={`基礎の中心から。幅の 1/6 は ${(FOOT.B / 6).toFixed(2)} m`} value={lab.e} min={0} max={0.95} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
+        <LabSlider label="荷重の偏り(偏心 e)" hint={`基礎の中心から。幅の 1/6 は ${(FOOT.B / 6).toFixed(2)} m、底面の端は ${FOOT.B / 2} m`} value={lab.e} min={0} max={1.1} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {([false, true] as const).map((v) => (
             <button
@@ -71,7 +71,11 @@ function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
       </Card>
       <Card title="答え">
         {!r.ok ? (
-          <p className="text-base font-bold text-yield">合力が底面の外です。押し返す力だけでは釣り合えません(基礎は倒れる)。</p>
+          <p className="text-base font-bold text-yield">
+            {'reason' in r && r.reason === 'discrete'
+              ? '合力は底面の内ですが、いちばん外のばねより外です。連続の地盤なら端の近くで押し返して釣り合えますが、この飛び飛びのばねの模型では表せません。'
+              : '合力が底面の外です。押し返す力だけでは釣り合えません(基礎は倒れる)。'}
+          </p>
         ) : (
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between">
@@ -99,7 +103,7 @@ const SEG_N: Segment<Info9> = {
   setScene: (s, at) => s.setScene(at),
   read: (s) => ({ ...(s as Ch09Show).info }),
   same: nearlySame,
-  info0: { phase: -1, e: 0, ok: true, lift: 0, rmax: 0, rmin: 0 },
+  info0: { phase: -1, e: 0, ok: true, lift: 0, rmax: 0, rmin: 0, tension: false, reason: '' },
   overlay: (at, i) => (at <= 1 || at === 4) && i.phase >= -1 && i.rmax > 0 ? <Reaction i={i} /> : null,
   Lab: ({ show }) => <Lab9View show={show} />,
 };
@@ -113,6 +117,10 @@ const CHECK = (
       <li>めり込み(貫入)の量、接触の状態が変わった所</li>
       <li>収束の具合(接触の入れ替わりで解きにくくなる。10章)</li>
     </ul>
+      <button onClick={() => openDerivation('map-other')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+        ▶ 補足: 接触・疲労・破壊の解析で決めること
+        <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">当たる面・摩擦の係数・確かめ方の一覧</span>
+      </button>
   </div>
 );
 

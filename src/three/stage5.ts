@@ -185,7 +185,7 @@ export class Stage5Show extends ShowBase {
 
   private lookCol(narrow: boolean, cx = 0) {
     if (narrow) this.look(cx + 0.6, 3.3, 2.8, 4.0, 12, 8);
-    else this.look(cx - 0.3, 3.45, 3.4, 4.3, 12, 8);
+    else this.look(cx - 0.3, 3.3, 3.6, 4.9, 12, 8);
   }
 
   protected tick() {
@@ -239,7 +239,7 @@ export class Stage5Show extends ShowBase {
             ? '押す力を上げると、曲げる力が戻す力に追いつく。そこが座屈の力(理想の柱)'
             : t < 23
               ? '現実の柱は、はじめの曲がりと縁の降伏で戻す力の上限が削られ、もっと手前で座屈する'
-              : 'FEM で座屈を扱う道は3つ。6項目の「座屈の評価」で選ぶ';
+              : 'FEM で座屈を扱う道は3つ。解析の条件の「座屈の評価」で選ぶ';
     this.lookCol(narrow);
   }
 
@@ -366,14 +366,14 @@ export class Stage5Show extends ShowBase {
     else this.look(0.2, 3.3, 4.6, 4.0, 8, 8);
   }
 
-  // 7 3つの道(6項目の「座屈の評価」)
+  // 7 3つの道(解析の条件の「座屈の評価」)
   private tickRoutes(t: number, narrow: boolean) {
     const show = t < 3 ? 0 : t < 13 ? ((t - 3) / 10) * 1.0 : 1;
     this.threeRoutes(show, ['① 別途照査', '② 線形固有値座屈', '③ FEM の中で(GMNIA)']);
     this.info.phase = t < 3 ? 0 : t < 6.3 ? 1 : t < 9.6 ? 2 : t < 13 ? 3 : 4;
     this.caption =
       t < 3
-        ? '6項目の「座屈の評価」は、3つの道から選ぶ'
+        ? '解析の条件の「座屈の評価」は、3つの道から選ぶ'
         : t < 6.3
           ? '① 別途照査: FEM は応力だけ。座屈は設計の式で見る'
           : t < 9.6
