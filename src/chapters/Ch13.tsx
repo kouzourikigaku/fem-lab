@@ -25,14 +25,20 @@ const SEG_N: Segment<{ phase: number }> = {
                 </td>
               </tr>
               {i.phase >= 1 && (
+                <tr>
+                  <td>全部の強さを割る</td>
+                  <td className="text-right font-bold">66.7(せん断)</td>
+                </tr>
+              )}
+              {i.phase >= 2 && (
                 <tr className="text-yield">
-                  <td>曲げの強さを割る</td>
+                  <td>曲げの強さだけ割る</td>
                   <td className="text-right font-bold">
                     {CASE_IN.value.toFixed(0)}({MODE_NAME[CASE_IN.mode]})
                   </td>
                 </tr>
               )}
-              {i.phase >= 2 && (
+              {i.phase >= 3 && (
                 <tr style={{ color: '#0284c7' }}>
                   <td>耐力を割る</td>
                   <td className="text-right font-bold">
@@ -139,7 +145,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '安全係数の位置',
       head: '係数を「どこで掛けるか」で、結論が変わることがある',
-      body: '壊れ方が1つなら、強さを下げて解いても、出た耐力を下げても同じです。壊れ方が2つ以上あると、片方の強さだけを下げたときに、先に来る壊れ方が入れ替わることがあります。係数を掛ける位置は、採用する基準に従って先に決めます。',
+      body: 'この模型のように耐力が強さに比例するなら、全部の強さを同じ係数で割っても、出た耐力を割っても同じです。比例しない場合や、壊れ方ごとに違う係数を掛ける場合は、先に来る壊れ方が入れ替わり、結論が変わることがあります。係数を掛ける位置と相手は、採用する基準に従って先に決めます。',
     },
     seg: 0,
     at: 3,

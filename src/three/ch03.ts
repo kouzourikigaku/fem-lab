@@ -183,10 +183,10 @@ export class Ch03Show extends ShowBase {
     tg.position.set(0.4, 2.45, 2.5 * s);
     const u = this.tags[1];
     u.visible = t > 7;
-    retag(u, '力は kN/m、断面力は kN·m/m(1 m あたり)', C.red, 0.42);
+    retag(u, '軸力・せん断力は kN/m、曲げは kN·m/m', C.red, 0.42);
     u.position.set(0.0, 2.9, 2.5 * s);
     this.info.phase = t < 7 ? 0 : 1;
-    this.caption = t < 7 ? '2D の答えは、奥行き 1 m(または決めた厚さ)あたりの値' : '全体の力にするには、奥行きの長さを掛ける。単位の「/m」を見落とさない';
+    this.caption = t < 7 ? '平面ひずみの断面では、力の答えは奥行き 1 m あたりの値' : '全体の力にするには奥行きを掛ける(応力と変位は掛けない)。単位の「/m」を見落とさない';
     if (narrow) this.look(0.1, 1.4, 3.0, 2.0, 40, 18, 1.0);
     else this.look(0.1, 1.4, 3.6, 1.7, 40, 16, 1.0);
   }

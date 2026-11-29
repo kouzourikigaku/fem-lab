@@ -14,8 +14,11 @@ export const GROUND_CASES: { L: number; side: 'roller' | 'fixed' }[] = [
   { L: 4, side: 'roller' },
   { L: 8, side: 'roller' },
   { L: 16, side: 'roller' },
+  { L: 32, side: 'roller' },
   { L: 4, side: 'fixed' },
 ];
+/** 見る深さ(基礎の真ん中の下、m) */
+export const GROUND_DEPTH = 4;
 export const GROUND = { H: 10, b: 2, q: 100, E: 30000, nu: 0.3, ny: 20 };
 /** 4つのケースの答え(基礎の真ん中の沈下 mm) */
 export const GROUND_RES = GROUND_CASES.map((c) => solveStrip({ ...GROUND, ...c, nx: 4 * c.L }));
@@ -98,7 +101,7 @@ export class Ch04Show extends ShowBase {
     this.hide();
     const narrow = this.aspect < 1.2;
     if (this.sceneIndex === 0) this.tickJoint(this.cyc(20), narrow);
-    else this.tickGround(this.cyc(32), narrow);
+    else this.tickGround(this.cyc(38), narrow);
   }
 
   private tickJoint(t: number, narrow: boolean) {
@@ -133,7 +136,8 @@ export class Ch04Show extends ShowBase {
   private drawGround(k: number) {
     const r = GROUND_RES[k];
     const c = GROUND_CASES[k];
-    const nx = r.nx;
+    // 32 m は絵に収まらないので、16 m までを描く(側面の印は描かない)
+    const nx = Math.min(r.nx, Math.round(16 / r.dx));
     const ny = r.ny;
     const pos: number[] = [];
     const P = (i: number, j: number, sx: number) => {
@@ -168,6 +172,7 @@ export class Ch04Show extends ShowBase {
         if (n >= m.length) break;
         const s = m[n++];
         s.visible = true;
+        s.visible = c.L <= 16;
         s.position.set(sx * (c.L * SC + 0.05), r.yAt(j) * SC, 0);
         s.scale.setScalar(c.side === 'fixed' ? 1.6 : 1);
         (s.material as THREE.MeshStandardMaterial).color.set(c.side === 'fixed' ? C.red : '#1f2a44');
@@ -183,8 +188,8 @@ export class Ch04Show extends ShowBase {
   }
 
   private tickGround(t: number, narrow: boolean) {
-    // 0〜7: L = 4 ローラー / 7〜14: 8 / 14〜21: 16 / 21〜32: 4 固定
-    const k = t < 7 ? 0 : t < 14 ? 1 : t < 21 ? 2 : 3;
+    // 0〜7: L = 4 ローラー / 7〜14: 8 / 14〜21: 16 / 21〜28: 32 / 28〜38: 4 固定
+    const k = t < 7 ? 0 : t < 14 ? 1 : t < 21 ? 2 : t < 28 ? 3 : 4;
     this.gLines.visible = this.footing.visible = this.sides.visible = true;
     const r = this.drawGround(k);
     const c = GROUND_CASES[k];
@@ -203,8 +208,10 @@ export class Ch04Show extends ShowBase {
         : k === 1
           ? '側面を遠ざける(8 m)。答えが動いたら、範囲が足りていない'
           : k === 2
-            ? '16 m では、これ以上遠ざけても沈下はほとんど変わらない(この厚さの層では落ち着く)'
-            : '側面が近いままだと、境界の種類(ローラーか固定か)でも答えが大きく変わる';
+            ? '16 m。沈下・沈下の差・深い所の応力を、続けて比べる'
+            : k === 3
+              ? '32 m でも 16 m とほとんど同じ。この厚さの層では、16 m で落ち着いたと判断できる'
+              : '側面が近いままだと、境界の種類(ローラーか固定か)でも答えが大きく変わる';
     if (narrow) this.look(0, -0.75, 2.9, 1.6, 0, 4);
     else this.look(0, -0.55, 3.0, 1.15, 0, 4);
   }

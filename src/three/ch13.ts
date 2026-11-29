@@ -90,7 +90,7 @@ export class Ch13Show extends ShowBase {
     if (s === 0) this.tickLimit(this.cyc(28), narrow);
     else if (s === 1) this.tickModes(this.cyc(20), narrow);
     else if (s === 2) this.tickStrength(this.cyc(18), narrow);
-    else this.tickFactor(this.cyc(24), narrow);
+    else this.tickFactor(this.cyc(30), narrow);
   }
 
   private tickLimit(t: number, narrow: boolean) {
@@ -177,13 +177,11 @@ export class Ch13Show extends ShowBase {
   }
 
   private tickFactor(t: number, narrow: boolean) {
-    // 0〜7: 2つの限界 / 7〜15: 強さで割る(曲げだけ) / 15〜: 耐力で割る
-    const k = t < 7 ? 0 : t < 15 ? 1 : 2;
+    // 0〜6: 2つの限界 / 6〜12: 全部の強さを同じ係数で割る(耐力を割るのと同じ) / 12〜20: 曲げの強さだけ割る / 20〜: 耐力を割る
+    const k = t < 6 ? 0 : t < 12 ? 1 : t < 20 ? 2 : 3;
     const sc = 1.6 / 120;
-    const bendV = k === 1 ? LIM.bend / 1.5 : LIM.bend;
-    const shearV = LIM.shear;
-    const vals = [bendV, shearV];
-    const gov = k === 1 ? CASE_IN.mode : 'shear';
+    const vals = k === 1 ? [LIM.bend / 1.5, LIM.shear / 1.5] : k === 2 ? [LIM.bend / 1.5, LIM.shear] : [LIM.bend, LIM.shear];
+    const gov = k === 2 ? CASE_IN.mode : 'shear';
     ['bend', 'shear'].forEach((m, i) => {
       const b = this.bars[i];
       b.visible = true;
@@ -193,29 +191,25 @@ export class Ch13Show extends ShowBase {
       (b.material as THREE.MeshStandardMaterial).color.set(m === gov ? C.red : '#94a3b8');
       const tg = this.tags[i];
       tg.visible = true;
-      retag(tg, `${MODE_NAME[m]}の限界 ${vals[i].toFixed(0)}`, m === gov ? C.red : '#1f2a44', 0.38);
+      retag(tg, `${MODE_NAME[m]} ${vals[i].toFixed(k === 1 && i === 1 ? 1 : 0)}`, m === gov ? C.red : '#1f2a44', 0.38);
       tg.position.set(-0.9 + 1.0 * i, h + 0.2, 0);
     });
-    // 耐力を割る(出力): 支配する値の線
     const out = this.bars[2];
-    out.visible = k === 2;
+    out.visible = k === 3;
     const h2 = CASE_OUT.value * sc;
     out.scale.set(1, h2, 1);
     out.position.set(1.2, h2 / 2, 0);
     (out.material as THREE.MeshStandardMaterial).color.set('#0284c7');
     const t2 = this.tags[2];
-    t2.visible = k === 2;
-    retag(t2, `耐力 100 を 1.5 で割る → ${CASE_OUT.value.toFixed(1)}`, '#0284c7', 0.38);
+    t2.visible = k === 3;
+    retag(t2, `耐力を割る ${CASE_OUT.value.toFixed(1)}`, '#0284c7', 0.38);
     t2.position.set(1.2, h2 + 0.2, 0);
-    const t3 = this.tags[3];
-    t3.visible = k === 1;
-    retag(t3, '曲げの強さだけ 1.5 で割る → 支配する壊れ方が入れ替わる', C.red, 0.38);
-    t3.position.set(0.1, 2.0, 0);
     this.info.phase = k;
     this.caption = [
       '教育用の例: 曲げで壊れる限界 120、せん断で壊れる限界 100。いまはせん断が先(小さいほうが支配する)',
-      '曲げに効く材料の強さだけを係数で下げて解くと、曲げの限界が 80 になり、曲げが先に来る',
-      '先に耐力を決めてから係数で割ると 66.7(せん断のまま)。どこで係数を掛けるかで、結論が変わる',
+      '全部の強さを同じ係数 1.5 で割ると 80 と 66.7。この模型は耐力が強さに比例するので、耐力 100 を割るのと同じ 66.7',
+      '曲げに効く強さだけを割ると、曲げの限界が 80 になり、曲げが先に来る(係数を掛ける相手が違う比べ)',
+      '先に耐力を決めてから割ると 66.7(せん断のまま)。どこに・何に係数を掛けるかで、結論が変わることがある',
     ][k];
     if (narrow) this.look(0.1, 1.0, 2.0, 1.4, 8, 8);
     else this.look(0.1, 1.0, 2.3, 1.2, 8, 8);

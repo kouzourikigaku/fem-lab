@@ -2,7 +2,7 @@ import { CHAPTERS } from '../chapters.ts';
 import { beamBC } from '../physics/support.ts';
 import { SCENESBC, SEGBC, condBC } from '../stages/StageBC.tsx';
 import { SCENES5, SEG5 } from '../stages/Stage2.tsx';
-import { Ch04Show, GROUND, GROUND_CASES, GROUND_RES } from '../three/ch04.ts';
+import { Ch04Show, GROUND, GROUND_CASES, GROUND_DEPTH, GROUND_RES } from '../three/ch04.ts';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -19,22 +19,33 @@ const SEG_N: Segment<InfoN> = {
     at !== 1 || i.phase < 0 ? null : (
       <div className={box}>
         <div className={`${card} border-violet-300`}>
-          <p className="text-[11px] font-bold text-ink">基礎の真ん中の沈下(計算値)</p>
-          <table className="mt-0.5 w-full text-[11.5px] leading-snug">
-            <tbody>
+          <p className="text-[11px] font-bold text-ink">3つの値で範囲を確かめる(計算値)</p>
+          <table className="mt-0.5 w-full text-[11px] leading-snug">
+            <thead>
+              <tr className="text-ink-dim">
+                <th className="text-left font-normal">側面</th>
+                <th className="text-right font-normal">沈下</th>
+                <th className="text-right font-normal">沈下の差</th>
+                <th className="text-right font-normal">深さ {GROUND_DEPTH} m の応力</th>
+              </tr>
+            </thead>
+            <tbody className="num">
               {GROUND_CASES.map((c, k) =>
                 k > i.k ? null : (
                   <tr key={k} className={k === i.k ? 'font-bold' : 'text-ink-dim'}>
                     <td className="pr-1">
-                      {c.L} m・{c.side === 'roller' ? 'ローラー' : '固定'}
+                      {c.L} m{c.side === 'fixed' ? '・固定' : ''}
                     </td>
-                    <td className="num text-right">{(GROUND_RES[k].settleCenter * 1000).toFixed(1)} mm</td>
+                    <td className="text-right">{(GROUND_RES[k].settleCenter * 1000).toFixed(1)} mm</td>
+                    <td className="text-right">{((GROUND_RES[k].settleCenter - GROUND_RES[k].settleEdge) * 1000).toFixed(1)} mm</td>
+                    <td className="text-right">{(-GROUND_RES[k].sigmaYAt(0.1, GROUND_DEPTH)).toFixed(0)} kN/m²</td>
                   </tr>
                 ),
               )}
             </tbody>
           </table>
-          {i.k >= 3 && <p className="mt-0.5 text-[10.5px] leading-tight text-yield">近い境界では、境界の種類で 3 割近く違う</p>}
+          <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">沈下の差 = 基礎の真ん中と端の差。側面は特に書かない所はローラー</p>
+          {i.k >= 4 && <p className="mt-0.5 text-[10.5px] leading-tight text-yield">近い境界では、境界の種類で沈下が 3 割近く違う</p>}
         </div>
       </div>
     ),
@@ -80,7 +91,7 @@ const PinFix = () => (
         </tr>
       </tbody>
     </table>
-    <p className="mt-1">固定にすると真ん中は楽になりますが、端と接合部に曲げが集まります。実物の接合が固定ほど硬くなければ、端の照査を甘く見ることになります。</p>
+    <p className="mt-1">実物より<b>硬く</b>(固定に近く)仮定すると、真ん中の曲げとたわみを小さく見積もります。実物より<b>柔らかく</b>(ピンに近く)仮定すると、端と接合部の曲げを小さく見積もります。どちらに外れても、どこかの照査が甘くなります。接合の硬さの根拠を確かめ、迷うなら両方の仮定で確かめます。</p>
   </div>
 );
 
@@ -92,7 +103,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '接合の回転の拘束',
       head: '接合の回転の拘束を、「ピン・回転ばね・固定」で比べる',
-      body: '実物の接合の回転の拘束は、ピンと固定の間のことが多く、回転ばねで表せます。固定に近づけると真ん中のたわみは減りますが、端の曲げは増えます。硬くすれば安全側とは限りません。',
+      body: '実物の接合の回転の拘束は、ピンと固定の間のことが多く、回転ばねで表せます。固定に近づけると真ん中のたわみと曲げは減り、端の曲げは増えます。硬く仮定しても柔らかく仮定しても、どこかを小さく見積もります。',
     },
     seg: 0,
     at: 2,

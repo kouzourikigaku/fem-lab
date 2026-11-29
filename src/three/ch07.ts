@@ -20,10 +20,11 @@ export class Graph {
     public w: number,
     public h: number,
     yNeg = 0,
+    xNeg = 0.1,
   ) {
     const m = new THREE.LineBasicMaterial({ color: '#94a3b8' });
     const ax = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-0.1, 0, 0),
+      new THREE.Vector3(-xNeg, 0, 0),
       new THREE.Vector3(w, 0, 0),
       new THREE.Vector3(0, -yNeg, 0),
       new THREE.Vector3(0, h, 0),
@@ -71,7 +72,8 @@ export function path(...seg: [number, number][]): [number, number][] {
 }
 
 // 履歴(模式図): 弾性の傾き 4、降伏 0.5、硬化の傾き 0.25
-const MONO = path([0, 0], [0.125, 0.5], [0.5, 0.594], [0.35, -0.006], [0.37, 0]);
+// 除荷: (0.5, 0.594) から弾性の傾き 4 で応力 0 まで → ひずみ 0.5 − 0.594/4 = 0.3515 が残る
+const MONO = path([0, 0], [0.125, 0.5], [0.5, 0.594], [0.3515, 0]);
 const LOOP = path([0, 0], [0.125, 0.5], [0.45, 0.58], [0.2, -0.42], [-0.15, -0.5], [0.1, 0.5], [0.45, 0.58]);
 // コンクリート(模式図): 圧縮(正)は頂上 0.8 の後に下がる。引張は 0.08 でひび割れ
 const CONC_C = (() => {
@@ -84,7 +86,8 @@ const CONC_C = (() => {
   }
   return p;
 })();
-const CONC_T = path([0, 0], [0.04, -0.09], [0.09, -0.01], [0.2, 0]);
+// 引張(負の応力・負のひずみ): 小さな力でひび割れ、その後は力が下がる
+const CONC_T = path([0, 0], [-0.04, -0.09], [-0.09, -0.02], [-0.2, 0]);
 // 地盤(模式図): 拘束圧が大きいほど硬く強い
 const soil = (k: number): [number, number][] => {
   const p: [number, number][] = [];
@@ -97,7 +100,7 @@ const soil = (k: number): [number, number][] => {
 
 export class Ch07Show extends ShowBase {
   info = { phase: -1 };
-  private g = new Graph(2.4, 1.6, 0.9);
+  private g = new Graph(2.4, 1.6, 0.9, 0.55);
   private bar: THREE.Mesh;
   private barBase: Float32Array;
   private block: THREE.Mesh;
@@ -168,7 +171,7 @@ export class Ch07Show extends ShowBase {
     retag(this.g.yl, '応力', '#55637b', 0.36);
     const [a] = this.tags;
     a.visible = true;
-    retag(a, mono ? '引いて戻すと、伸びが残る' : '押し引きを繰り返すと、ループを描く(エネルギーを吸う)', C.mark, 0.4);
+    retag(a, mono ? '引いて戻すと、伸びが残る' : '押し引きでループを描く', C.mark, 0.4);
     a.position.set(0.9, 1.6, 0);
     this.info.phase = mono ? 0 : 1;
     this.caption = mono
@@ -187,8 +190,8 @@ export class Ch07Show extends ShowBase {
     this.g.draw(0, f);
     this.g.draw(1, comp ? 0 : ramp(t, 14, 19));
     this.g.at(comp ? CONC_C : CONC_T, comp ? f : ramp(t, 14, 19));
-    retag(this.g.xl, 'ひずみ', '#55637b', 0.36);
-    retag(this.g.yl, '圧縮の応力(上) / 引張(下)', '#55637b', 0.36);
+    retag(this.g.xl, 'ひずみ(縮みが右・伸びが左)', '#55637b', 0.36);
+    retag(this.g.yl, '応力(圧縮が上・引張が下)', '#55637b', 0.36);
     const cr = comp ? 0 : ramp(t, 15.5, 16.5);
     this.cracks.visible = cr > 0.02;
     fade(this.cracks, cr);

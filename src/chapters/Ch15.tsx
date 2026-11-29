@@ -34,6 +34,49 @@ const WALL_STEPS = [
   '④ 採否: 地盤の値の感度で合否が変わらないか → 採用 / 条件付き / 再解析',
 ];
 
+/** 擁壁の照査表(教育用の仮の値。計算した値ではない) */
+const WALL_TABLE: [string, string, string, string, string][] = [
+  ['滑り(安全性)', '抵抗 ÷ 押す力', '1.5 以上', '1.62', '○'],
+  ['壁の根元の曲げ(安全性)', '断面力 ÷ 耐力', '1.0 以下', '0.84', '○'],
+  ['ひび割れの幅(使用性)', '幅', '0.2 mm 以下', '0.17 mm', '○'],
+  ['検証', '手計算の土圧と反力', '桁と釣り合いが合う', '合う', '○'],
+  ['妥当性確認', '似た壁の実測の変位', '解析と比べられる資料', 'なし', '△'],
+  ['感度', '地盤の硬さ −30%', '滑り 1.5 以上', '1.44', '×'],
+];
+const WallCheck = () => (
+  <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12px] leading-snug">
+    <p className="text-[13px] font-bold">照査表の例(教育用の仮の値)</p>
+    <table className="mt-1 w-full">
+      <thead>
+        <tr className="text-ink-dim">
+          <th className="text-left font-normal">項目</th>
+          <th className="text-left font-normal">限界・基準</th>
+          <th className="text-right font-normal">結果</th>
+          <th className="text-right font-normal" />
+        </tr>
+      </thead>
+      <tbody>
+        {WALL_TABLE.map(([n, q, l, v, j]) => (
+          <tr key={n} className="border-t border-studio-700 align-top">
+            <td className="py-0.5 pr-1">
+              <b>{n}</b>
+              <br />
+              <span className="text-ink-dim">{q}</span>
+            </td>
+            <td className="py-0.5 pr-1">{l}</td>
+            <td className="num py-0.5 text-right">{v}</td>
+            <td className={`py-0.5 text-right font-bold ${j === '×' ? 'text-yield' : j === '△' ? 'text-gold' : 'text-comp'}`}>{j}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p className="mt-1">
+      <b>判断: 条件付きで採用はしない → 地盤の追加の調査をしてから再解析。</b>計算は正しく解けていても(検証 ○)、実物と比べる資料がなく(妥当性 △)、地盤の硬さの不確かさで滑りの合否が入れ替わる(感度 ×)ため。
+    </p>
+    <p className="mt-1 text-ink-dim">表の数字は判断の流れを示すための仮の値で、この教材で計算した値ではありません。</p>
+  </div>
+);
+
 const UNCERT = (
   <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
     <p className="font-bold">不確かさは3つに分けて聞く</p>
@@ -126,7 +169,8 @@ const scenes: ChapterScene[] = [
     },
     seg: 0,
     at: 3,
-    cond: '擁壁の形は模式図',
+    cond: '擁壁の形は模式図。照査表の数字は教育用の仮の値',
+    side: <WallCheck />,
   },
 ];
 

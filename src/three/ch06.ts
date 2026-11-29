@@ -119,7 +119,7 @@ export class Ch06Show extends ShowBase {
     retag(b, '正解の曲がり(点線)', C.red, 0.4);
     b.position.set(this.X(LEN) - 0.3, LOCK_CASES[0].r.exact * AMP * SC + 0.25, 0);
     c.visible = sh > 0.6;
-    retag(c, '紫の点: 本来ないせん断ひずみ', C.mark, 0.4);
+    retag(c, '紫の点: 本来ないせん断ひずみが出る所(大きさは模式)', C.mark, 0.4);
     c.position.set(this.X(2.5), -0.75, 0);
     this.info.phase = t < 6 ? 0 : t < 13 ? 1 : 2;
     this.info.k = k;

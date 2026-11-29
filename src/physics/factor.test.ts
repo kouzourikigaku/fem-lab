@@ -13,3 +13,10 @@ test('壊れ方が2つで、片方の強さだけを割ると、支配する壊�
   assert.ok(Math.abs(factorOutput(lim, 1.5).value - 66.67) < 0.01);
   assert.equal(factorOutput(lim, 1.5).mode, 'shear');
 });
+
+test('耐力が強さに比例するこの模型では、全部の強さを同じ係数で割ると、耐力を割るのと同じになる(壊れ方が2つでも)', () => {
+  const lim = { bend: 120, shear: 100 };
+  const all = governing(factorInputs(lim, { bend: 1.5, shear: 1.5 }));
+  assert.equal(all.mode, factorOutput(lim, 1.5).mode);
+  assert.ok(Math.abs(all.value - factorOutput(lim, 1.5).value) < 1e-9);
+});

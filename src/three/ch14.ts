@@ -40,7 +40,7 @@ export class Ch14Show extends ShowBase {
     // 曲げた板(上下の面の色を分ける)
     const g = new THREE.BoxGeometry(2.4, 0.08, 1.2, 40, 1, 1);
     this.sheetBase = Float32Array.from(g.attributes.position.array as Float32Array);
-    const mats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ color: i === 2 ? '#fb923c' : i === 3 ? '#60a5fa' : '#cbd5e1', transparent: true }));
+    const mats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ color: i === 2 ? '#60a5fa' : i === 3 ? '#fb923c' : '#cbd5e1', transparent: true }));
     this.sheet = new THREE.Mesh(g, mats);
     this.sheet.frustumCulled = false;
     const axis = (color: string, dir: THREE.Vector3, name: string) => {
@@ -108,7 +108,7 @@ export class Ch14Show extends ShowBase {
     fade(this.local, ax);
     const [a, bt] = this.tags;
     a.visible = t > 3;
-    retag(a, '上の面: 引張(橙) / 下の面: 圧縮(青)', '#1f2a44', 0.4);
+    retag(a, '真ん中が下がる曲げ: 上の面は圧縮(青)、下の面は引張(橙)', '#1f2a44', 0.4);
     a.position.set(0, 1.55, 0);
     bt.visible = ax > 0.6;
     retag(bt, '要素の向きの座標と、全体の座標で、同じ応力の数字が違う', C.mark, 0.38);
