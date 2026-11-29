@@ -10,7 +10,7 @@ import { C, fade, retag, tag } from './parts.ts';
  */
 
 /** 3D の空間に置く 2D のグラフ(軸・曲線・動く点) */
-class Graph {
+export class Graph {
   group = new THREE.Group();
   private curves: THREE.Line[] = [];
   dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0284c7', emissiveIntensity: 0.5 }));
@@ -63,7 +63,7 @@ class Graph {
 }
 
 /** 点の列を細かくつなぐ */
-function path(...seg: [number, number][]): [number, number][] {
+export function path(...seg: [number, number][]): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i + 1 < seg.length; i++) for (let k = 0; k < 20; k++) out.push([seg[i][0] + ((seg[i + 1][0] - seg[i][0]) * k) / 20, seg[i][1] + ((seg[i + 1][1] - seg[i][1]) * k) / 20]);
   out.push(seg[seg.length - 1]);

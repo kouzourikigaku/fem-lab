@@ -42,3 +42,14 @@ test('ニュートン法: どのステップも曲線の上に戻り、降伏の
   assert.ok(iters[0] <= 1);
   assert.ok(iters[3] >= iters[0]);
 });
+
+test('並んだばねの力の分担: 降伏の前は硬さに比例、降伏したばねは力が増えず、残りをほかが受ける', async () => {
+  const { shareParallel } = await import('./plastic.ts');
+  const a = shareParallel([2, 1], [1, 1], 0.9);
+  assert.ok(Math.abs(a.f[0] - 0.6) < 1e-9 && Math.abs(a.f[1] - 0.3) < 1e-9, `${a.f}`);
+  const b = shareParallel([2, 1], [1, 1], 1.8);
+  assert.ok(Math.abs(b.f[0] - 1) < 1e-9 && Math.abs(b.f[1] - 0.8) < 1e-9, `${b.f}`);
+  assert.deepEqual(b.yielded, [true, false]);
+  assert.equal(b.ult, 2);
+  assert.equal(shareParallel([2, 1], [1, 1], 2.5).u, Infinity);
+});

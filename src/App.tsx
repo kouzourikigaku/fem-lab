@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
+import Ch01 from './chapters/Ch01.tsx';
 import Ch02 from './chapters/Ch02.tsx';
 import Ch03 from './chapters/Ch03.tsx';
 import Ch07 from './chapters/Ch07.tsx';
@@ -22,6 +23,7 @@ import { PrioBadge } from './ui/PrioBadge.tsx';
  * 2つある章は、章の中の切り替えで見せる
  */
 const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
+  1: [{ name: '', C: Ch01 }],
   2: [{ name: '', C: Ch02 }],
   3: [{ name: '', C: Ch03 }],
   4: [{ name: '', C: Ch04 }],
