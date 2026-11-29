@@ -111,9 +111,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 02章 FEM の基本原理(前の版の映像の場面 + 新しい場面) */
-export default function Ch02() {
+export default function Ch02({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[1]}
       segments={[SEG1, SEG_G]}
       scenes={scenes}

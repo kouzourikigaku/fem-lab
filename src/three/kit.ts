@@ -123,12 +123,6 @@ export abstract class ShowBase {
   /** 一時停止中は場面の時計と動きを止める(カメラの操作は効く) */
   paused = false;
   private view = { ...VIEW };
-  /**
-   * 最初の場面の頭に置くふり返り(映像3〜7 の「解析の名前の6項目」)。len 秒のあいだ、場面の中身は最初の姿で止め、
-   * 説明文は at(t) の caption にする。preStep はその段階(ふり返りの外は -1)。画面のカードは StoryShell が出す
-   */
-  prelude: { len: number; at: (t: number) => { step: number; caption: string } } | null = null;
-  preStep = -1;
   /** 映像の上に重ねた見出しの高さ(px)。その分、絵を下へずらす */
   private hdr = 0;
 
@@ -229,20 +223,7 @@ export abstract class ShowBase {
     this.time += adv;
     this.durSet = false;
     this.dur = 0;
-    // ふり返りのあいだは、場面の時計を 0 に止めて中身を動かす(終われば len 秒遅れで進む)
-    const pre = this.sceneIndex === 0 && this.prelude ? this.prelude.len : 0;
-    const real = this.clock;
-    if (pre > 0) this.clock = Math.max(0, real - pre);
     this.tick(adv);
-    this.clock = real;
-    if (pre > 0) {
-      if (this.dur > 0) this.dur += pre;
-      if (real < pre) {
-        const a = this.prelude!.at(real);
-        this.preStep = a.step;
-        this.caption = a.caption;
-      } else this.preStep = -1;
-    } else this.preStep = -1;
     const k = this.first ? 1 : 1 - Math.exp(-dt * 2.4);
     const kAz = this.first ? 1 : 1 - Math.exp(-dt * 5);
     this.first = false;

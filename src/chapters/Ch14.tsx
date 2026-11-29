@@ -89,9 +89,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 14章 結果の読み方と照査 */
-export default function Ch14() {
+export default function Ch14({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[13]}
       segments={[SEG_N, SEG9, SEG10]}
       scenes={scenes}

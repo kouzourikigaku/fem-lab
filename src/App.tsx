@@ -20,62 +20,31 @@ import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
 import { ChapterMap } from './ui/ChapterMap.tsx';
 import { PrioBadge } from './ui/PrioBadge.tsx';
 
-/**
- * 章の中身。いまは前の版の映像を、移し先の章に仮に差し込んでいる(段階ごとに章の映像として作り直す)。
- * 2つある章は、章の中の切り替えで見せる
- */
-const PARTS: Record<number, { name: string; C: ComponentType<{ start?: number }> }[]> = {
-  1: [{ name: '', C: Ch01 }],
-  2: [{ name: '', C: Ch02 }],
-  3: [{ name: '', C: Ch03 }],
-  4: [{ name: '', C: Ch04 }],
-  5: [{ name: '', C: Ch05 }],
-  6: [{ name: '', C: Ch06 }],
-  7: [{ name: '', C: Ch07 }],
-  8: [{ name: '', C: Ch08 }],
-  9: [{ name: '', C: Ch09 }],
-  10: [{ name: '', C: Ch10 }],
-  11: [{ name: '', C: Ch11 }],
-  13: [{ name: '', C: Ch13 }],
-  14: [{ name: '', C: Ch14 }],
-  15: [{ name: '', C: Ch15 }],
+/** 章の中身(章の映像の部品)。start は最初に開く場面(補足のリンクから途中の場面へ飛ぶとき) */
+const PARTS: Record<number, ComponentType<{ start?: number }>> = {
+  1: Ch01,
+  2: Ch02,
+  3: Ch03,
+  4: Ch04,
+  5: Ch05,
+  6: Ch06,
+  7: Ch07,
+  8: Ch08,
+  9: Ch09,
+  10: Ch10,
+  11: Ch11,
+  13: Ch13,
+  14: Ch14,
+  15: Ch15,
 };
-/** 前の版の映像のまま差し込んでいる章(作り直しの予定) */
-const OLD = new Set<number>([]);
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
-/** 章の中身を出す。部品が2つある章は切り替えのボタンを付ける */
+/** 章の中身を出す。まだ無い章は fallback(準備中の案内) */
 function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fallback: ReactNode }) {
-  const parts = PARTS[no];
-  // 部品が2つある章では part は前半・後半、1つの章では最初に開く場面
-  const [i, setI] = useState(parts && parts.length > 1 ? part : 0);
-  if (!parts) return <>{fallback}</>;
-  const P = parts[Math.min(i, parts.length - 1)].C;
-  return (
-    <>
-      {OLD.has(no) && (
-        <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-ink">
-          この章の映像は、前の版のものです(章の流れに合わせた作り直しを準備中)。中の「映像n」「6項目」の言い方は前の版のままです。
-        </p>
-      )}
-      {parts.length > 1 && (
-        <div className="mt-2 flex gap-1.5" role="group" aria-label="章の前半と後半">
-          {parts.map((p, k) => (
-            <button
-              key={p.name}
-              onClick={() => setI(k)}
-              aria-pressed={k === i}
-              className={`rounded-lg border px-3 py-1 text-[13px] font-bold ${k === i ? 'border-comp bg-comp text-white' : 'border-studio-600 bg-studio-900 text-ink-dim'}`}
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-      )}
-      <P key={`${no}-${i}`} start={parts.length > 1 ? 0 : part} />
-    </>
-  );
+  const P = PARTS[no];
+  if (!P) return <>{fallback}</>;
+  return <P key={no} start={part} />;
 }
 
 const KEY = 'fem-lab-progress-v4';

@@ -48,7 +48,7 @@ const SEGS: { pts: [number, number][]; stable: boolean }[] = (() => {
 })();
 
 const SA = 1.3; // 模型の横の縮尺
-const SH = 6; // 模型の高さの誇張(浅いので)
+export const SH = 6; // 模型の高さの誇張(浅いので)
 
 export class Ch10Show extends ShowBase {
   info = { phase: -1, k: 0 };

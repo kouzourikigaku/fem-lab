@@ -85,9 +85,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 07章 材料の非線形(前の版の映像3 の場面 + 新しい場面) */
-export default function Ch07() {
+export default function Ch07({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[6]}
       segments={[SEG3, SEG_N]}
       scenes={scenes}

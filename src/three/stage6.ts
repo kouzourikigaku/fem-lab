@@ -5,7 +5,7 @@ import { C, fade, retag, tag } from './parts.ts';
 
 /**
  * 映像7「揺れを解析する」。3階の塔(質量3つ・層のバネ3つ)。1次の固有周期 0.5 秒。
- *  0 静的と動的(重さが力を生む)→ 1 固有周期と振動の形 → 2 応答スペクトル → 3 時刻歴 → 4 降伏まで(非線形の時刻歴)
+ *  0 静的と動的(質量が力を生む)→ 1 固有周期と振動の形 → 2 応答スペクトル → 3 時刻歴 → 4 降伏まで(非線形の時刻歴)
  *  → 5 水の付加質量 → 6 実験室
  * 変位は誇張(SC 倍)。周期・形・応答は計算値。揺れの記録は説明用に作ったもので、実際の地震ではない。
  */
@@ -142,7 +142,7 @@ export class Stage6Show extends ShowBase {
     const kk = Math.max(0, Math.min(u.length - 1, k));
     const g = groundDisp(kk * DT) * SC;
     const r = u[kk].map((v) => v * SC);
-    // 重さが生む力(慣性力)= −質量 × 絶対加速度(地面の加速度 + 揺れの加速度)。いちばん大きいときを 0.6 の長さに
+    // 質量が生む力(慣性力)= −質量 × 絶対加速度(地面の加速度 + 揺れの加速度)。いちばん大きいときを 0.6 の長さに
     const th = this.th;
     if (inertia && !this.fMax) this.fMax = Math.max(...th.acc.flatMap((a) => a.map((x, i) => Math.abs(x * th.tw.m[i]))));
     const f = inertia ? th.acc[kk].map((x, i) => (-x * th.tw.m[i] * 0.6) / (this.fMax || 1)) : [0, 0, 0];
@@ -165,7 +165,7 @@ export class Stage6Show extends ShowBase {
       const k = Math.floor(((t - 9) / 17) * 1200) + 150;
       this.atStep(this.th.u, k, true);
       this.info.phase = 1;
-      this.caption = t < 17 ? '地面が揺れる(動的)。各階の質量が、揺れについていけずに力(慣性力)を生む' : '動的な解析は、重さ(質量)と時間を入れて解く';
+      this.caption = t < 17 ? '地面が揺れる(動的)。各階の質量が、揺れについていけずに力(慣性力)を生む' : '動的な解析は、質量と時間を入れて解く';
     }
     this.lookT(narrow);
   }

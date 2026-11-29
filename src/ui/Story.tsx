@@ -351,7 +351,6 @@ export function useShow<T extends ShowBase>(make: (c: HTMLCanvasElement) => T, o
     const s = make(canvasRef.current!);
     show.current = s;
     let raf = 0;
-    let lastPre = -1;
     let last = performance.now();
     const tick = (now: number) => {
       // rAF の時刻は、最初の1回だけ performance.now() より前になることがある(負の dt で場面の時計がマイナスになっていた)
@@ -370,10 +369,6 @@ export function useShow<T extends ShowBase>(make: (c: HTMLCanvasElement) => T, o
         el.dataset.t = s.caption;
         el.innerHTML = keyHtml(s.caption);
         el.style.opacity = s.caption ? '1' : '0';
-      }
-      if (s.preStep !== lastPre) {
-        lastPre = s.preStep;
-        window.dispatchEvent(new CustomEvent('prelude-step', { detail: lastPre }));
       }
       cb.current?.(s);
       updateClip(canvasRef.current?.closest('[data-shell]') ?? null, s.clip());
@@ -432,7 +427,6 @@ export function StoryShell(props: {
   const replay = () => window.dispatchEvent(new CustomEvent('replay-scene'));
   // 場面が変わったら再生に戻す
   useEffect(() => setPaused(false), [scene]);
-  // 映像3〜6 の頭のふり返り(ShowBase.preStep)の段階
   // 進み具合を App に知らせる(ナビのメーターと「映像に戻る」の表示に使う)
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('scene-change', { detail: { scene, total } }));

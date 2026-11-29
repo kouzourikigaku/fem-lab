@@ -98,7 +98,7 @@ const scenes: ChapterScene[] = [
     },
     seg: 1,
     at: 0,
-    cond: `レイリー減衰の式の値(α = ${RAY.alpha.toFixed(2)}、β = ${RAY.beta.toFixed(4)})`,
+    cond: `レイリー減衰の式の値(α = ${RAY.alpha.toFixed(2)}、β = ${RAY.beta.toFixed(4)})。塔とは別の、説明用の振動数`,
     side: DAMP,
   },
   {
@@ -122,9 +122,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 11章 静的・動的・地震動(前の版の映像7 の場面 + 新しい場面) */
-export default function Ch11() {
+export default function Ch11({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[10]}
       segments={[SEG7, SEG_N]}
       scenes={scenes}

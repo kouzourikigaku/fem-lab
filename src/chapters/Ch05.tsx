@@ -109,9 +109,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 05章 荷重と初期状態(前の版の映像8 の場面 + 新しい場面) */
-export default function Ch05() {
+export default function Ch05({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[4]}
       segments={[SEGBC, SEG_N]}
       scenes={scenes}

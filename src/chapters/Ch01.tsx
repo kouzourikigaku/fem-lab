@@ -100,9 +100,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 01章 力の流れと剛性 */
-export default function Ch01() {
+export default function Ch01({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[0]}
       segments={[SEG_N]}
       scenes={scenes}

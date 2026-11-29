@@ -110,9 +110,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 03章 次元と要素(前の版の映像5 の場面 + 新しい場面) */
-export default function Ch03() {
+export default function Ch03({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[2]}
       segments={[SEG5, SEG_N]}
       scenes={scenes}

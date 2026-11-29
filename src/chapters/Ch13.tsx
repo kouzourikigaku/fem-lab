@@ -155,9 +155,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 13章 壊れ方と安全係数 */
-export default function Ch13() {
+export default function Ch13({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[12]}
       segments={[SEG_N]}
       scenes={scenes}

@@ -175,9 +175,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 15章 検証・妥当性確認と品質管理 */
-export default function Ch15() {
+export default function Ch15({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[14]}
       segments={[SEG_N, SEG10]}
       scenes={scenes}

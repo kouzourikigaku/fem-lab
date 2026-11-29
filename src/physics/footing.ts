@@ -16,7 +16,8 @@ export function footingContact(opt: { B: number; n: number; k: number; N: number
   const x = Array.from({ length: n }, (_, i) => -B / 2 + ((i + 0.5) * B) / n);
   const ki = (k * B) / n;
   const fail = (reason: 'outside' | 'discrete' | 'solver') => ({ w: NaN, theta: NaN, R: x.map(() => 0), x, contact: x.map(() => false), ok: false, reason });
-  if (N <= 0 || Math.abs(M / N) >= B / 2) return fail('outside');
+  if (N <= 0) return fail('solver');
+  if (Math.abs(M / N) >= B / 2) return fail('outside');
   if (Math.abs(M / N) >= B / 2 - B / (2 * n)) return fail('discrete');
   let contact = x.map(() => true);
   let w = 0;

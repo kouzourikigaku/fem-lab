@@ -111,9 +111,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 06章 メッシュと数値の癖(前の版の映像9 の場面 + 新しい場面) */
-export default function Ch06() {
+export default function Ch06({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[5]}
       segments={[SEG9, SEG_N]}
       scenes={scenes}

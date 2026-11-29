@@ -49,9 +49,10 @@ export class Ch11Show extends ShowBase {
   private tickDamp(t: number, narrow: boolean) {
     this.g.group.visible = true;
     const pts: [number, number][] = [];
-    for (let i = 1; i <= 200; i++) {
-      const f = (i / 200) * FMAX;
-      pts.push([f / FMAX, Math.min(1, RAY.h(f) / 0.15)]);
+    // 0.6 Hz より低いと減衰が 15%(グラフの上端)を超えるので、0.6 Hz から描く(頭打ちにしない)
+    for (let i = 0; i <= 200; i++) {
+      const f = 0.6 + (i / 200) * (FMAX - 0.6);
+      pts.push([f / FMAX, RAY.h(f) / 0.15]);
     }
     const flat: [number, number][] = [
       [0, 0.05 / 0.15],

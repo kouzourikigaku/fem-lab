@@ -184,7 +184,7 @@ function Overlay({ scene, info }: { scene: number; info: Stage6Show['info'] }) {
             1次の固有周期
           </p>
           <p className="text-[12px]">水なし {TW.T[0].toFixed(2)} 秒 → 水あり {wet.T[0].toFixed(2)} 秒</p>
-          <p className="text-[10px] leading-tight text-ink-dim">下の2階に、それぞれの重さの半分の水が付いた、とした例</p>
+          <p className="text-[10px] leading-tight text-ink-dim">下の2階に、それぞれの質量の半分の水が付いた、とした例</p>
         </div>
       </div>
     );
@@ -225,7 +225,7 @@ function Lab7View({ show }: { show: RefObject<ShowBase | null> }) {
               最大の揺れ(相対変位): <span className="num text-lg font-bold">{sd.toFixed(4)}</span>
             </p>
             <p className="mt-1 text-xs text-ink-dim">曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。</p>
-            <p className="mt-1 text-xs text-ink-dim">グラフと数値は重さ1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
+            <p className="mt-1 text-xs text-ink-dim">グラフと数値は質量1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
           </Card>
         </div>
   );

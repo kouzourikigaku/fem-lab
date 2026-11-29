@@ -111,7 +111,7 @@ export function MapChapter({ onStage }: Go) {
         <MovieLink n={6} label="座屈を解析する" onStage={onStage} />
       </Section>
 
-      <Section id="map-other" no="地図5" title="ほかの解析: 接触・疲労・破壊" lead="評価する現象のうち、接触・疲労・破壊は映像では扱っていません。協議で名前が出たときに、何を仮定した解析かが分かるよう、要点だけを並べます。">
+      <Section id="map-other" no="地図5" title="ほかの解析: 接触・疲労・破壊" lead="評価する現象のうち、接触は9章で扱います。疲労・破壊は映像では扱っていません。協議で名前が出たときに、何を仮定した解析かが分かるよう、要点だけを並べます。">
         <Table
           head={['解析', '何を解くか', 'FEM で入れるもの', '報告書で確かめること']}
           rows={[

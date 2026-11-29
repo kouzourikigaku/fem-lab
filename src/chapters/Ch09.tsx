@@ -139,7 +139,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: 'くっついたまま',
       head: '「くっついたまま」のモデルは、力の流れを変える',
-      body: '浮き上がる基礎や、引張を伝えない支承を「くっついたまま」にすると、離れるはずの所に引張の反力が出て、反対側の反力や部材の力を小さく見積もります。',
+      body: '浮き上がる基礎や、引張を伝えない支承を「くっついたまま」にすると、離れるはずの所に引張の反力が出て、反対側の反力を小さく見積もり、部材の力の分担も変わります。',
     },
     seg: 0,
     at: 1,
@@ -169,9 +169,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 09章 接触と剥離 */
-export default function Ch09() {
+export default function Ch09({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[8]}
       segments={[SEG_N]}
       scenes={scenes}

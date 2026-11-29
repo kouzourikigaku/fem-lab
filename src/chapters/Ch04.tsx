@@ -147,9 +147,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 04章 範囲・境界・接合(前の版の映像8・5 の場面 + 新しい場面) */
-export default function Ch04() {
+export default function Ch04({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[3]}
       segments={[SEGBC, SEG5, SEG_N]}
       scenes={scenes}

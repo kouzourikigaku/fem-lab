@@ -38,6 +38,8 @@ const MAXIT = 30;
 export function solveLoadControl(Ps: number[]): Step[] {
   let v = 0;
   return Ps.map((P) => {
+    // 前のステップが収束しなかったら、最後に収束した所から始める
+    const v0 = v;
     let it = 0;
     let r = archP(v) - P;
     for (; it < MAXIT && Math.abs(r) > TOL; it++) {
@@ -46,7 +48,10 @@ export function solveLoadControl(Ps: number[]): Step[] {
       v -= r / k;
       r = archP(v) - P;
     }
-    return { P, v, iters: it, residual: Math.abs(r), converged: Math.abs(r) <= TOL && Number.isFinite(v) };
+    const converged = Math.abs(r) <= TOL && Number.isFinite(v);
+    const out = { P, v, iters: it, residual: Math.abs(r), converged };
+    if (!converged) v = v0;
+    return out;
   });
 }
 

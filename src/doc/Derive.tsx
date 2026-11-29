@@ -139,10 +139,10 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         </Step>
         <Step n={3} title="頂上の先は、変位で刻む">
           <P>
-            荷重で刻むと、荷重が頭打ちになる所(耐力)で「次の荷重」に届く答えがなくなり、計算が止まります。変位で刻む(変位制御)、または荷重と変位の両方を見ながら進む弧長法を使うと、頂上の先の下り坂まで追えます(8章)。
+            荷重で刻むと、荷重が頭打ちになる所(耐力)で「次の荷重」に届く答えがなくなり、計算が止まります。変位で刻む(変位制御)、または荷重と変位の両方を見ながら進む弧長法を使うと、頂上の先の下り坂まで追えます(10章)。
           </P>
         </Step>
-        <MovieLink n={3} label="材料の非線形(解き方)" onStage={onStage} />
+        <MovieLink n={3} ch={10} label="非線形の解き方(荷重制御・変位制御・弧長法)" onStage={onStage} />
       </Section>
 
       <Section
@@ -176,7 +176,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
             ]}
           />
         </Step>
-        <MovieLink n={6} label="座屈を解析する(線形固有値)" onStage={onStage} />
+        <MovieLink n={6} ch={8} at={9} label="座屈を解析する(線形固有値)" onStage={onStage} />
       </Section>
 
       <Section
@@ -186,7 +186,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         goal={String.raw`(K-\omega^2M)\,\phi=0`}
         goalNote="M = 質量の表、ω = 固有円振動数、φ = 振動の形(モード)。周期 T = 2π/ω"
         needs={[['d1', '導出1 バネから K u = F へ']]}
-        lead="揺れでは、ばねの力に「重さが加速度に逆らう力」が加わる。外から揺らさずに自由に揺れる形を探すと、固有値の問題になる。"
+        lead="揺れでは、ばねの力に「質量が加速度に逆らう力(慣性力)」が加わる。外から揺らさずに自由に揺れる形を探すと、固有値の問題になる。"
       >
         <Step n={1} title="重さ1つ・バネ1本">
           <P>
@@ -197,7 +197,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         <Step n={2} title="たくさんの節点">
           <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。11章の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
         </Step>
-        <MovieLink n={7} label="揺れを解析する(固有周期)" onStage={onStage} />
+        <MovieLink n={7} ch={11} at={1} label="揺れを解析する(固有周期)" onStage={onStage} />
       </Section>
 
       <Section
@@ -207,7 +207,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         goal={String.raw`M\ddot u+C\dot u+Ku=-M\,\iota\,\ddot u_g`}
         goalNote="u = 地面に対するずれ、C = 減衰の表、ü_g = 地面の加速度、ι = 揺れの向きに 1 を並べた列"
         needs={[['d5', '導出5 揺れやすい形と周期']]}
-        lead="地面が揺れると、地面に対するずれ u で見れば、各節点の重さに「地面の加速度 × 重さ」の力がかかったのと同じになる。"
+        lead="地面が揺れると、地面に対するずれ u で見れば、各節点の質量に「地面の加速度 × 重さ」の力がかかったのと同じになる。"
       >
         <Step n={1} title="時刻歴: 小さな時間ずつ解く">
           <P>
@@ -220,7 +220,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           </P>
           <Eq n="17" tex={String.raw`u_{\max}\approx\sqrt{\sum_i\left(\beta_i\,\phi_i\,S_d(T_i)\right)^2}`} note="β_i は刺激係数(そのモードがどれだけ揺らされるか)、S_d は変位の応答スペクトル。二乗和の平方根(SRSS)。最大どうしの組合せなので、同じ時刻の値ではなく、向きもない。周期の近いモードが並ぶときは、モードどうしの相関を入れる CQC を使う。" />
         </Step>
-        <MovieLink n={7} label="揺れを解析する(時刻歴・応答スペクトル)" onStage={onStage} />
+        <MovieLink n={7} ch={11} at={2} label="揺れを解析する(時刻歴・応答スペクトル)" onStage={onStage} />
       </Section>
     </div>
   );

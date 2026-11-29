@@ -1,6 +1,6 @@
 import { CHAPTERS } from '../chapters.ts';
 import { ARCH } from '../physics/arch.ts';
-import { ARC_STEPS, Ch10Show, DISP_STEPS, LOAD_STEPS, PEAK } from '../three/ch10.ts';
+import { ARC_STEPS, Ch10Show, DISP_STEPS, LOAD_STEPS, PEAK, SH } from '../three/ch10.ts';
 import { openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
@@ -13,7 +13,7 @@ type Info10 = { phase: number; k: number };
 const LoadTable = () => (
   <div className={box}>
     <div className={`${card} border-studio-600`}>
-      <p className="text-[11px] font-bold text-ink">荷重制御のステップ(計算値。残り = 釣り合いのずれ、許容値 10⁻¹⁰)</p>
+      <p className="text-[11px] font-bold text-ink">荷重制御のステップ(計算値。残り = 釣り合いのずれ ÷ 頂上の荷重)</p>
       <table className="mt-0.5 w-full text-[11px] leading-snug">
         <thead>
           <tr className="text-ink-dim">
@@ -30,7 +30,7 @@ const LoadTable = () => (
               <td>{(s.P / PEAK).toFixed(2)}</td>
               <td className="text-right">{s.converged ? (s.v / ARCH.h).toFixed(2) : '—'}</td>
               <td className="text-right">{s.iters}</td>
-              <td className="text-right">{s.residual.toExponential(0)}</td>
+              <td className="text-right">{(s.residual / PEAK).toExponential(0)}</td>
               <td className="text-right">{s.converged ? '○' : '×'}</td>
             </tr>
           ))}
@@ -46,7 +46,7 @@ const ArcNote = () => (
     <div className={`${card} border-studio-600`}>
       <p className="text-[11px] font-bold text-ink">弧長法(計算値)</p>
       <p className="text-[11.5px] leading-snug">
-        {ARC_STEPS.length} ステップ、どれも収束(反復は多くて {Math.max(...ARC_STEPS.map((s) => s.iters))} 回)。荷重はいちばん低い所で頂上の {(Math.min(...ARC_STEPS.map((s) => s.P)) / PEAK).toFixed(2)} 倍(負 = 引き上げないと釣り合わない)
+        {ARC_STEPS.length} ステップ、{ARC_STEPS.every((s) => s.converged) ? 'どれも収束' : '収束しないステップあり'}(反復は多くて {Math.max(...ARC_STEPS.map((s) => s.iters))} 回)。荷重はいちばん低い所で頂上の {(Math.min(...ARC_STEPS.map((s) => s.P)) / PEAK).toFixed(2)} 倍(負 = 引き上げないと釣り合わない)
       </p>
     </div>
   </div>
@@ -88,7 +88,7 @@ const EXPLICIT = (
   </div>
 );
 
-const NOTE_D = `2本の棒の浅いアーチ(水平の長さ ${ARCH.a}、高さ ${ARCH.h}、軸の硬さ ${ARCH.EA}。弾性・大変形)の頂点を押し下げる1自由度の模型。釣り合いの式 P = 2N(h − v)/L を、荷重制御(ニュートン法)・変位制御・弧長法(荷重と押し下げを合わせた距離で刻む)で解いた値。許容値は釣り合いのずれ 10⁻¹⁰。模型は高さを ${6} 倍に誇張して描いています。飛び移りの運動の場面は模式図です。`;
+const NOTE_D = `2本の棒の浅いアーチ(水平の長さ ${ARCH.a}、高さ ${ARCH.h}、軸の硬さ ${ARCH.EA}。弾性・大変形)の頂点を押し下げる1自由度の模型。釣り合いの式 P = 2N(h − v)/L を、荷重制御(ニュートン法)・変位制御・弧長法(荷重と押し下げを合わせた距離で刻む)で解いた値。許容値は釣り合いのずれ 10⁻¹⁰。模型は高さを ${SH} 倍に誇張して描いています。飛び移りの運動の場面は模式図です。`;
 
 const scenes: ChapterScene[] = [
   {
@@ -146,9 +146,10 @@ const scenes: ChapterScene[] = [
 ];
 
 /** 10章 非線形の解き方 */
-export default function Ch10() {
+export default function Ch10({ start }: { start?: number }) {
   return (
     <ChapterStory
+      start={start}
       ch={CHAPTERS[9]}
       segments={[SEG_N]}
       scenes={scenes}
