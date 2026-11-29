@@ -171,3 +171,9 @@ export const CHAPTERS: Chapter[] = [
 export function visibleChapters(onlyS: boolean, cur: number): Chapter[] {
   return CHAPTERS.filter((c) => !onlyS || c.hasS || c.weakS || c.no === cur);
 }
+
+/** 前の版の映像番号(1〜10)を、その場面を移した章の番号へ。補足のリンクの付け替え用(段階ごとに中身を移すまでの間) */
+const FILM_TO_CH = [0, 2, 15, 7, 8, 3, 8, 11, 4, 6, 14];
+export function chapterOfFilm(film: number): number {
+  return FILM_TO_CH[film] ?? 1;
+}

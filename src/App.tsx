@@ -1,12 +1,68 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
+import Stage1 from './stages/Stage1.tsx';
+import Stage2 from './stages/Stage2.tsx';
+import Stage3 from './stages/Stage3.tsx';
+import Stage4 from './stages/Stage4.tsx';
+import Stage5 from './stages/Stage5.tsx';
+import Stage6 from './stages/Stage6.tsx';
+import Stage7 from './stages/Stage7.tsx';
+import Stage8 from './stages/Stage8.tsx';
+import StageName from './stages/StageName.tsx';
+import StageBC from './stages/StageBC.tsx';
+import type { ComponentType } from 'react';
 import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
 import { ChapterMap } from './ui/ChapterMap.tsx';
 import { PrioBadge } from './ui/PrioBadge.tsx';
 
+/**
+ * 章の中身。いまは前の版の映像を、移し先の章に仮に差し込んでいる(段階ごとに章の映像として作り直す)。
+ * 2つある章は、章の中の切り替えで見せる
+ */
+const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
+  2: [{ name: '', C: Stage1 }],
+  3: [{ name: '', C: Stage2 }],
+  4: [{ name: '', C: StageBC }],
+  6: [{ name: '', C: Stage7 }],
+  7: [{ name: '', C: Stage3 }],
+  8: [
+    { name: '前半: 形の非線形', C: Stage4 },
+    { name: '後半: 座屈', C: Stage5 },
+  ],
+  11: [{ name: '', C: Stage6 }],
+  14: [{ name: '', C: Stage8 }],
+  15: [{ name: '', C: StageName }],
+};
 /** 中身ができている章(ほかは準備中) */
-const READY = new Set<number>();
+const READY = new Set<number>(Object.keys(PARTS).map(Number));
+
+/** 章の中身を出す。部品が2つある章は切り替えのボタンを付ける */
+function ChapterBody({ no, fallback }: { no: number; fallback: ReactNode }) {
+  const parts = PARTS[no];
+  const [i, setI] = useState(0);
+  if (!parts) return <>{fallback}</>;
+  const P = parts[Math.min(i, parts.length - 1)].C;
+  return (
+    <>
+      {parts.length > 1 && (
+        <div className="mt-2 flex gap-1.5" role="group" aria-label="章の前半と後半">
+          {parts.map((p, k) => (
+            <button
+              key={p.name}
+              onClick={() => setI(k)}
+              aria-pressed={k === i}
+              className={`rounded-lg border px-3 py-1 text-[13px] font-bold ${k === i ? 'border-comp bg-comp text-white' : 'border-studio-600 bg-studio-900 text-ink-dim'}`}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <P key={`${no}-${i}`} />
+    </>
+  );
+}
 
 const KEY = 'fem-lab-progress-v4';
 function loadBest(): Record<number, number> {
@@ -215,7 +271,7 @@ export default function App() {
         )}
       </header>
       <div hidden={!movie}>
-        <ComingChapter key={stage} ch={st} />
+        <ChapterBody key={stage} no={stage} fallback={<ComingChapter ch={st} />} />
       </div>
       <div hidden={movie} className="pb-20">
         <Formulas key={tab.n} initial={tab.name} onStage={openStage} />

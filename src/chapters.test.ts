@@ -26,3 +26,8 @@ test('公開の文に、設備に寄せた語を使わない', () => {
   const text = JSON.stringify({ FIELDS, CHAPTERS, LEVEL });
   for (const w of ['ゲート', '扉体', '動水圧', '水圧鉄管', 'ダム', '取水', '水車', '発電']) assert.ok(!text.includes(w), w);
 });
+
+test('古い映像番号から章へ', async () => {
+  const { chapterOfFilm } = await import('./chapters.ts');
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(chapterOfFilm), [2, 15, 7, 8, 3, 8, 11, 4, 6, 14]);
+});
