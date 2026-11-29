@@ -126,10 +126,10 @@ export class Ch15Show extends ShowBase {
     setArrow(this.loads[1], 0, 0.8, -0.55);
     const [a, b] = this.tags;
     a.visible = true;
-    retag(a, `モデル: 両端固定。正しく解いた(検証は合格)`, '#1f2a44', 0.38);
+    retag(a, 'モデル: 両端固定(正しく解いた)', '#1f2a44', 0.38);
     a.position.set(0, 2.55, 0);
     b.visible = real > 0.6;
-    retag(b, `実物: 支えはピンに近い → たわみは ${(1 / FIX_MID).toFixed(0)} 倍`, C.red, 0.38);
+    retag(b, `実物: ピンに近い → たわみ ${(1 / FIX_MID).toFixed(0)} 倍`, C.red, 0.38);
     b.position.set(0, -0.75, 0);
     this.info.phase = t < 8 ? 0 : 1;
     this.caption =
@@ -160,8 +160,8 @@ export class Ch15Show extends ShowBase {
       }
       const tg = this.tags[i];
       tg.visible = show > 0.5;
-      retag(tg, `${r.name}  ${r.loLab}: ${r.lo.toFixed(1)} / ${r.hiLab}: ${r.hi.toFixed(1)} mm`, '#1f2a44', 0.34);
-      tg.position.set(-1.9, y + 0.22, 0);
+      retag(tg, r.name, '#1f2a44', 0.36);
+      tg.position.set(-1.55, y, 0);
     });
     this.baseLine.visible = true;
     this.baseLine.position.set(0, 0.95, 0);
@@ -174,7 +174,7 @@ export class Ch15Show extends ShowBase {
     retag(a, `基準のケース: ${base.toFixed(1)} mm`, '#1f2a44', 0.36);
     a.position.set(0, 2.3, 0);
     b.visible = lim > 0.6;
-    retag(b, `限界 ${LIMIT_MM} mm(教育用の値)`, C.red, 0.36);
+    retag(b, `限界 ${LIMIT_MM} mm`, C.red, 0.36);
     b.position.set(x0(LIMIT_MM) + 0.1, -0.35, 0);
     this.info.phase = t < 9 ? 0 : t < 15 ? 1 : 2;
     this.caption =

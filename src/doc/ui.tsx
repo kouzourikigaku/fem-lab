@@ -270,10 +270,12 @@ export function Toc({ items }: { items: [string, string][] }) {
 
 /** 映像へのリンク */
 /** n は前の版の映像番号。いまの章へ付け替えて開く */
-export function MovieLink(props: { n: number; label: string; onStage: (n: number, part?: number) => void }) {
+export function MovieLink(props: { n: number; label: string; onStage: (n: number, part?: number) => void; ch?: number }) {
+  // ch を渡したときは、旧映像の番号より優先して、その章へ(場面を別の章へ移した所)
+  const to = props.ch !== undefined ? { ch: props.ch, part: 0 } : chapterOfFilm(props.n);
   return (
-    <button onClick={() => props.onStage(chapterOfFilm(props.n).ch, chapterOfFilm(props.n).part)} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp">
-      ▶ {chapterOfFilm(props.n).ch}章で見る: {props.label}
+    <button onClick={() => props.onStage(to.ch, to.part)} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp">
+      ▶ {to.ch}章で見る: {props.label}
     </button>
   );
 }

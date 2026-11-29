@@ -57,7 +57,7 @@ export function MapChapter({ onStage }: Go) {
             ['評価する現象', '応力・変位 → 座屈 → 疲労 → 破壊', '何を答えとして読むか', '地図5'],
           ]}
         />
-        <MovieLink n={2} label="解析の名前を読む" onStage={onStage} />
+        <MovieLink n={2} label="解析を組み立てる実験室(名前と選んだ条件)" onStage={onStage} />
       </Section>
 
       <Section id="map-2x2" no="地図2" title="材料と形の4つの組合せと、呼び名" lead="いちばん混同しやすいのが「弾性・弾塑性」(材料)と「線形・非線形」の関係です。線形は、材料も形も線形のとき(荷重が2倍なら答えも2倍)。弾性は材料の性質(力を抜くと戻る)で、弾性でも形の非線形を入れれば線形ではありません。">
@@ -170,7 +170,7 @@ export function ReadChapter({ onStage }: Go) {
             ['初期不整', '考慮 / 非考慮', '非線形座屈で非考慮なら、強さを高く見積もるおそれ'],
           ]}
         />
-        <MovieLink n={2} label="解析の名前を読む(6項目)" onStage={onStage} />
+        <MovieLink n={2} label="解析を組み立てる実験室(6項目)" onStage={onStage} />
       </Section>
 
       <Section id="rd-more" no="読み方2" title="後から効いてくる5つの欄" lead="6項目は「どんな解析か」を決めます。次の5つは「その解析が正しく使われたか」を決めます。報告書の後ろの方に書いてあることが多いので、見落としやすい欄です。">
@@ -237,7 +237,7 @@ export function ReadChapter({ onStage }: Go) {
             ['溶接部の繰り返しの応力', '線形静的で応力の範囲 + 疲労の照査', '応力の取り方(ホットスポットなど)と S-N 曲線の組'],
           ]}
         />
-        <MovieLink n={10} label="課題 → 手法" onStage={onStage} />
+        <MovieLink n={10} ch={15} label="課題 → 手法(解析を組み立てる)" onStage={onStage} />
       </Section>
 
       <Section id="rd-ask" no="読み方6" title="協議で聞く質問" lead="最初の4つで、解析の中身と限界がはっきりします。残りは、答えに応じて深掘りする質問です。">

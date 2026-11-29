@@ -2,10 +2,10 @@
  * 補足「点検表」: 解析を頼むとき・受け取るときに確かめる項目。
  * (チェックを付けて残す・印刷の形にするのは、後の段階で)
  */
-const GROUPS: { name: string; ch: string; items: string[] }[] = [
+const GROUPS: { name: string; ch: number[]; items: string[] }[] = [
   {
     name: '発注と計画',
-    ch: '13・15章',
+    ch: [13, 15],
     items: [
       '解析の目的、要求性能、確かめる限界状態(使用性・安全性)が決まっている',
       '採用する基準、照査の方法、合否の決め方を、解析の前に合意している',
@@ -16,7 +16,7 @@ const GROUPS: { name: string; ch: string; items: string[] }[] = [
   },
   {
     name: 'モデル化と入力',
-    ch: '3〜7・12章',
+    ch: [3, 4, 5, 6, 7, 12],
     items: [
       '2D か 3D か、対称で切るか、要素の種類に根拠がある',
       '切り出しの範囲と人工の境界の影響を、変えて確かめている',
@@ -31,7 +31,7 @@ const GROUPS: { name: string; ch: string; items: string[] }[] = [
   },
   {
     name: '解析の実行',
-    ch: '7〜11章',
+    ch: [7, 8, 9, 10, 11],
     items: [
       '要る非線形(材料・形・接触)を入れている',
       '荷重の刻み・時間の刻み・制御の方法が合っている',
@@ -42,7 +42,7 @@ const GROUPS: { name: string; ch: string; items: string[] }[] = [
   },
   {
     name: '検証・結果・照査',
-    ch: '6・14・15章',
+    ch: [6, 14, 15],
     items: [
       '力とモーメントが釣り合っている(入れた荷重のとおりに解けている)',
       '変形・壊れ方・揺れ方が、物理としておかしくない',
@@ -65,10 +65,15 @@ export function ChecklistChapter({ onStage }: { onStage: (n: number, part?: numb
       </p>
       {GROUPS.map((g) => (
         <section key={g.name} className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-          <h3 className="text-base font-bold">
-            {g.name}
-            <span className="ml-2 text-xs font-normal text-ink-dim">関係する章: {g.ch}</span>
-          </h3>
+          <h3 className="text-base font-bold">{g.name}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-ink-dim">関係する章:</span>
+            {g.ch.map((n) => (
+              <button key={n} onClick={() => onStage(n)} className="rounded-md border border-comp/50 bg-white px-2 py-0.5 font-bold text-comp">
+                ▶ {n}章
+              </button>
+            ))}
+          </div>
           <ul className="mt-2 space-y-1.5 text-sm leading-snug">
             {g.items.map((it) => (
               <li key={it} className="flex gap-2">

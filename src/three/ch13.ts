@@ -132,10 +132,10 @@ export class Ch13Show extends ShowBase {
     fade(this.shearCracks, sc);
     const [a, b] = this.tags;
     a.visible = true;
-    retag(a, '曲げのひび割れ(縦): ファイバーのモデルで追える', '#1f2a44', 0.4);
+    retag(a, '曲げのひび割れ(縦): 追える', '#1f2a44', 0.4);
     a.position.set(0, -0.85, 0.3);
     b.visible = sc > 0.6;
-    retag(b, 'せん断のひび割れ(斜め): ファイバーでは出てこない → 別に照査', C.red, 0.4);
+    retag(b, 'せん断(斜め): 出てこない', C.red, 0.4);
     b.position.set(0, 1.25, 0);
     this.info.phase = t < 8 ? 0 : 1;
     this.caption =
@@ -148,7 +148,7 @@ export class Ch13Show extends ShowBase {
 
   private tickStrength(t: number, narrow: boolean) {
     const vals = [1.0, 0.82, 0.62];
-    const names = ['平均の強さ', '特性値(ばらつきを考えた下のほうの値)', '設計値(係数で割った値)'];
+    const names = ['平均', '特性値', '設計値'];
     const cols = ['#94a3b8', '#0284c7', C.red];
     this.bars.forEach((b, i) => {
       if (i > 2) return;
@@ -168,7 +168,7 @@ export class Ch13Show extends ShowBase {
     fade(this.dots, dt);
     const tg = this.tags[3];
     tg.visible = dt > 0.6;
-    retag(tg, '実測(試験の値): 全体の平均とは限らない', '#0284c7', 0.36);
+    retag(tg, '実測(ばらつく)', '#0284c7', 0.36);
     tg.position.set(1.65, 2.05, 0);
     this.info.phase = t < 11 ? 0 : 1;
     this.caption = t < 11 ? '同じ「強さ」でも、平均・特性値・設計値で値が違う。どれを入れたかを確かめる' : '試験の値は、その場所・その数の値。構造物全体の平均や下限とは限らない';

@@ -190,17 +190,17 @@ export class Ch07Show extends ShowBase {
     this.g.draw(0, f);
     this.g.draw(1, comp ? 0 : ramp(t, 14, 19));
     this.g.at(comp ? CONC_C : CONC_T, comp ? f : ramp(t, 14, 19));
-    retag(this.g.xl, 'ひずみ(縮みが右・伸びが左)', '#55637b', 0.36);
-    retag(this.g.yl, '応力(圧縮が上・引張が下)', '#55637b', 0.36);
+    retag(this.g.xl, 'ひずみ(縮み →)', '#55637b', 0.36);
+    retag(this.g.yl, '応力(圧縮 ↑)', '#55637b', 0.36);
     const cr = comp ? 0 : ramp(t, 15.5, 16.5);
     this.cracks.visible = cr > 0.02;
     fade(this.cracks, cr);
     const [a, b] = this.tags;
     a.visible = true;
-    retag(a, comp ? '圧縮: 頂上の後、力が下がる(軟化)' : '引張: 小さな力でひび割れる', comp ? '#0284c7' : C.red, 0.4);
+    retag(a, comp ? '圧縮: 頂上の後に下がる' : '引張: すぐ割れる', comp ? '#0284c7' : C.red, 0.4);
     a.position.set(1.1, 1.55, 0);
     b.visible = !comp && t > 17;
-    retag(b, 'ひび割れの表し方で、再現できる現象が変わる', C.red, 0.38);
+    retag(b, 'ひび割れの表し方が効く', C.red, 0.38);
     b.position.set(1.1, -1.05, 0);
     this.info.phase = comp ? 0 : 1;
     this.caption = comp
@@ -237,7 +237,7 @@ export class Ch07Show extends ShowBase {
     });
     const [a] = this.tags;
     a.visible = true;
-    retag(a, k ? 'まわりから強く押さえる → 硬く、強い' : 'まわりから弱く押さえる', '#1f2a44', 0.4);
+    retag(a, k ? '強く押さえる → 硬く強い' : '弱く押さえる', '#1f2a44', 0.4);
     a.position.set(1.0, 1.6, 0);
     this.info.phase = k;
     this.caption = k

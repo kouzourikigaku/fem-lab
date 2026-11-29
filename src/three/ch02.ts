@@ -70,7 +70,7 @@ export class Ch02Show extends ShowBase {
     retag(this.gTag, `積分点: ${this.gaussV.toFixed(2)}倍`, C.mark, 0.42);
     this.gTag.position.set(this.gPos.x + 0.32, this.gPos.y + 0.05, this.gPos.z - 0.06);
     this.nTag.visible = nIn > 0.6;
-    retag(this.nTag, `節点(外挿して平均): ${this.nodeV.toFixed(2)}倍`, C.red, 0.42);
+    retag(this.nTag, `節点(平均): ${this.nodeV.toFixed(2)}倍`, C.red, 0.42);
     this.nTag.position.set(this.nodeDot.position.x - 0.1, this.nodeDot.position.y + 0.05, this.nodeDot.position.z - 0.28);
     this.info.phase = t < 3 ? 0 : t < 9 ? 1 : t < 16 ? 2 : 3;
     this.info.nodeV = this.nodeV;
