@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
 import Ch02 from './chapters/Ch02.tsx';
-import Stage2 from './stages/Stage2.tsx';
+import Ch03 from './chapters/Ch03.tsx';
 import Stage3 from './stages/Stage3.tsx';
 import Stage4 from './stages/Stage4.tsx';
 import Stage5 from './stages/Stage5.tsx';
@@ -22,7 +22,7 @@ import { PrioBadge } from './ui/PrioBadge.tsx';
  */
 const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
   2: [{ name: '', C: Ch02 }],
-  3: [{ name: '', C: Stage2 }],
+  3: [{ name: '', C: Ch03 }],
   4: [{ name: '', C: StageBC }],
   6: [{ name: '', C: Stage7 }],
   7: [{ name: '', C: Stage3 }],
