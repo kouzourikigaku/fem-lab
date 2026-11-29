@@ -3,10 +3,11 @@ import Derive from '../doc/Derive.tsx';
 import Mech from '../doc/Mech.tsx';
 import { MapChapter, QAChapter, ReadChapter, SymChapter } from '../doc/Chapters.tsx';
 import { ChecklistChapter } from '../doc/Checklist.tsx';
+import { LearnChapter } from '../doc/Learn.tsx';
 
 /** 章。中身は src/doc/(Derive・Mech・Chapters) */
 const TABS: { name: string; sub: string; plan: string }[] = [
-  { name: '知識体系の地図', sub: '分野・章・解析の名前の読み方', plan: '' },
+  { name: '知識体系の地図', sub: '6分野・15章と、解析の名前の読み方', plan: '' },
   { name: '仕組みをくわしく', sub: '映像の続き', plan: '' },
   { name: '式の導出', sub: 'K u = F から', plan: 'K u = F の組み立て、荷重を刻む収束計算、K_G と固有値座屈、K − ω²M、運動方程式。' },
   { name: '報告書の読み方', sub: 'チェック表と協議の論点', plan: '6項目のチェック表に、支え方・メッシュ・結果の読み方・足し合わせの可否・検証の欄。課題 → 手法の対応。' },
@@ -57,6 +58,8 @@ export default function Formulas({ initial, onStage }: { onStage: (n: number, pa
         <QAChapter onStage={onStage} />
       ) : tab === '点検表' ? (
         <ChecklistChapter onStage={onStage} />
+      ) : tab === '学び方' ? (
+        <LearnChapter onStage={onStage} />
       ) : tab === '記号' ? (
         <SymChapter />
       ) : (

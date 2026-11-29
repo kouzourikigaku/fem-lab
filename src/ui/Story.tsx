@@ -94,6 +94,8 @@ export function openDerivation(id: string) {
     ? '仕組みをくわしく'
     : id.startsWith('map')
     ? '知識体系の地図'
+    : id.startsWith('lp')
+    ? '学び方'
     : id.startsWith('rd-')
       ? '報告書の読み方'
       : id.startsWith('q')
