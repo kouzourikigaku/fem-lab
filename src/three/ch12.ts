@@ -172,7 +172,7 @@ export class Ch12Show extends ShowBase {
     });
     setArrow(this.load0, 0, 2.0, -(0.9 * ramp(t, 4, 6)));
     const S = 0.0075;
-    const bx = narrow ? 3.0 : 3.2;
+    const bx = narrow ? 2.9 : 2.75;
     const slide = ramp(t, 9, 12);
     this.bar(this.barDead, bx, -0.5, t < 5 ? EX0.dead * S * ramp(t, 0.5, 2.5) : slide > 0 ? EX0.dead * S : 0);
     this.barDead.visible = t < 5 || slide > 0;

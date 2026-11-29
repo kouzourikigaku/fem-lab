@@ -70,7 +70,7 @@ export function MapChapter({ onStage }: Go) {
             ['評価する現象', '応力・変位 → 座屈 → 疲労 → 破壊', '何を答えとして読むか', '13・地図6'],
           ]}
         />
-        <MovieLink n={2} label="解析を組み立てる実験室(名前と選んだ条件)" onStage={onStage} />
+        <MovieLink n={2} ch={15} at={4} label="解析を組み立てる実験室(名前と選んだ条件)" onStage={onStage} />
       </Section>
 
       <Section id="map-2x2" no="地図3" title="材料と形の4つの組合せと、呼び名" lead="いちばん混同しやすいのが「弾性・弾塑性」(材料)と「線形・非線形」の関係です。線形は、材料も形も線形のとき(荷重が2倍なら答えも2倍)。弾性は材料の性質(力を抜くと戻る)で、弾性でも形の非線形を入れれば線形ではありません。">
@@ -121,7 +121,7 @@ export function MapChapter({ onStage }: Go) {
         <P>
           報告書に「非線形座屈解析」とだけ書いてあるときは、この表のどれにあたるかを聞くと、中身がはっきりします。特に、<B>初期不整(I)が入っているか</B>は大事です。完全にまっすぐな模型は、座屈の荷重を超えてもまっすぐのまま進んでしまうことがあり、強さを高く見積もります。
         </P>
-        <MovieLink n={6} label="座屈を解析する" onStage={onStage} />
+        <MovieLink n={6} label="座屈の解析" onStage={onStage} />
       </Section>
 
       <Section id="map-other" no="地図6" title="ほかの解析: 接触・疲労・破壊" lead="評価する現象のうち、接触は9章、疲労の考え方は12章で扱います。破壊は映像では扱っていません。協議で名前が出たときに、何を仮定した解析かが分かるよう、要点だけを並べます。">
@@ -183,7 +183,7 @@ export function ReadChapter({ onStage }: Go) {
             ['初期不整', '考慮 / 非考慮', '非線形座屈で非考慮なら、強さを高く見積もるおそれ'],
           ]}
         />
-        <MovieLink n={2} label="解析を組み立てる実験室(6項目)" onStage={onStage} />
+        <MovieLink n={2} ch={15} at={4} label="解析を組み立てる実験室(6項目)" onStage={onStage} />
       </Section>
 
       <Section id="rd-more" no="読み方2" title="後から効いてくる5つの欄" lead="6項目は「どんな解析か」を決めます。次の5つは「その解析が正しく使われたか」を決めます。報告書の後ろの方に書いてあることが多いので、見落としやすい欄です。">
@@ -197,7 +197,7 @@ export function ReadChapter({ onStage }: Go) {
             ['検証', '反力の合計、手計算・理論解との比較', '8・9'],
           ]}
         />
-        <MovieLink n={9} label="答えを疑う" onStage={onStage} />
+        <MovieLink n={9} label="メッシュと数値の癖" onStage={onStage} />
       </Section>
 
       <Section id="rd-two" no="読み方3" title="座屈の2つの道" lead="座屈の安全の言い方には、まったく違う2つの道があります。報告書がどちらの道かを、最初にはっきりさせます。">
@@ -216,7 +216,7 @@ export function ReadChapter({ onStage }: Go) {
         <Callout title="線形固有値座屈は、その間にある">
           固有値座屈の倍率 α_cr は、理想の模型が弾性のまま座屈する荷重の倍率で、実際の強さではありません。座屈の形を知る、初期不整の形を決める、細長さの目安を得る、のに使います。α_cr が十分大きければ(座屈が支配しない)と判断する使い方もありますが、その基準は採用する規格で確かめます。
         </Callout>
-        <MovieLink n={6} label="座屈を解析する" onStage={onStage} />
+        <MovieLink n={6} label="座屈の解析" onStage={onStage} />
       </Section>
 
       <Section id="rd-result" no="読み方4" title="結果の数字の読み方" lead="同じ解析でも、どの数字をどう読むかで結論が変わります。">
@@ -250,7 +250,7 @@ export function ReadChapter({ onStage }: Go) {
             ['溶接部の繰り返しの応力', '線形静的で応力の範囲 + 疲労の照査', '応力の取り方(ホットスポットなど)と S-N 曲線の組'],
           ]}
         />
-        <MovieLink n={10} ch={15} label="課題 → 手法(解析を組み立てる)" onStage={onStage} />
+        <MovieLink n={10} ch={15} at={4} label="解析を組み立てる実験室(課題 → 手法)" onStage={onStage} />
       </Section>
 
       <Section id="rd-ask" no="読み方6" title="協議で聞く質問" lead="最初の4つで、解析の中身と限界がはっきりします。残りは、答えに応じて深掘りする質問です。">
@@ -274,7 +274,7 @@ export function ReadChapter({ onStage }: Go) {
 
 /* ------------------------------------------------------------------ 質問と回答 */
 
-const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
+const QA: { id: string; q: string; a: ReactNode; film?: [number, string, number?, number?] }[] = [
   {
     id: 'q1',
     q: 'FEM で出したミーゼス応力を、座屈の許容値と比べてよいですか?',
@@ -286,7 +286,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         <P>別途照査では、FEM から照査式に合う量(軸力・曲げ・断面の平均の応力など)を取り出し、式の許容値と比べます。応力が集中する点の最大値(特に特異点の値)を比べるのも誤りのもとです。</P>
       </>
     ),
-    film: [10, '解析を選ぶ・報告書を読む'],
+    film: [10, '局所の応力か、断面力か', 14, 2],
   },
   {
     id: 'q2',
@@ -299,7 +299,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         <P>また、倍率は「基準にした荷重」に掛かる値です。自重のように倍率を掛けない荷重を基準に含めたかどうかで、意味が変わります。座屈の前は線形、という前提もあります。</P>
       </>
     ),
-    film: [6, '座屈を解析する'],
+    film: [6, '座屈の解析'],
   },
   {
     id: 'q3',
@@ -319,7 +319,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         形は、線形固有値座屈で出た座屈の形を使うことが多く、いちばん弱くなる向きに入れます。大きさは、製作の許容差(柱なら長さの 1/1000 程度がよく使われる)や、規格が決める等価な初期不整の値を根拠にします。形を複数試して、いちばん弱いものを採ることもあります。残留応力を別に入れるか、初期不整の大きさに含めて考えるか(等価な初期不整)も、採用した規格の考え方とセットで確かめます。
       </P>
     ),
-    film: [6, '座屈を解析する'],
+    film: [6, '座屈の解析'],
   },
   {
     id: 'q5',
@@ -339,7 +339,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         線形の解析で、同じ模型・同じ支えで、支えや当たりの状態が荷重で変わらないときだけです。足せるのは変位・応力の成分・断面力で、ミーゼス応力や主応力は足せません(成分を足してから計算し直します)。非線形の解析や接触があるときは、組み合わせた荷重で解き直します。応答スペクトルの結果は、向きのない最大値なので、足し引きの扱いに注意が要ります。
       </P>
     ),
-    film: [1, 'FEM の考え方'],
+    film: [1, 'FEM の基本原理'],
   },
   {
     id: 'q7',
@@ -349,7 +349,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         決まった答えはなく、読みたい所の値が落ち着くまでです。細かさを2〜3通り変えて、値の変化が小さくなれば落ち着いたとみます。全体を細かくする必要はなく、読みたい所のまわりだけで構いません。ただし、鋭い入り隅・点の荷重・点の支えの値は、細かくするほど増え続けて落ち着きません(特異点)。そこは決まった読み方(角の丸みを入れる、少し離れた所の値、ホットスポット応力、断面力)で評価します。
       </P>
     ),
-    film: [9, '答えを疑う'],
+    film: [9, 'メッシュと数値の癖'],
   },
   {
     id: 'q8',
@@ -359,7 +359,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         目的によります。薄い板の曲げや局部座屈はシェルが得意で、未知数もずっと少なくて済みます。ソリッドは溶接の止端・厚い部材・ピンと孔のように板厚の方向の応力が効く所に向きますが、薄い板の曲げを正しく出すには板厚の方向に何層も要素が要り、少ないと硬く出すぎることがあります(ロッキング)。全体はシェル、気になる所だけソリッド、という組合せもよく使います。
       </P>
     ),
-    film: [5, '要素の選び方'],
+    film: [5, '次元と要素'],
   },
   {
     id: 'q8b',
@@ -385,7 +385,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         <P>あわせて、断面の分け方、σy の値(規格値か実際の値か)、残留応力を入れたかも確かめます。</P>
       </>
     ),
-    film: [5, '要素の選び方'],
+    film: [5, '次元と要素'],
   },
   {
     id: 'q9',
@@ -395,7 +395,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         構造物が弾性の範囲で、最大の揺れの目安が分かればよいなら、応答スペクトルが軽くて扱いやすい方法です。降伏する・浮き上がる・当たる(非線形)、時間ごとの動きや残る変形、同じ時刻の値(どの力が同時に最大か)を知りたい、などのときは時刻歴を使います。近い周期のモードが並ぶだけなら、応答スペクトルのまま、組み合わせ方を SRSS から CQC(モードどうしの相関を入れる)に変えるのがふつうです。時刻歴の答えは使った揺れの記録で変わるので、記録の選び方と本数を確かめます。
       </P>
     ),
-    film: [7, '揺れを解析する'],
+    film: [7, '静的・動的・地震動'],
   },
   {
     id: 'q10',
@@ -405,7 +405,7 @@ const QA: { id: string; q: string; a: ReactNode; film?: [number, string] }[] = [
         切り口に、全体の模型の変位(または力)を渡して解きます。切り口の近くは、渡し方の影響で値が乱れるので、応力が集まる所から十分に離して切ります。全体の模型が粗すぎると、渡す変位そのものが不正確になります。部分の模型で降伏や座屈が起きて硬さが変わるなら、全体の模型に戻して確かめます。
       </P>
     ),
-    film: [5, '要素の選び方'],
+    film: [5, '次元と要素'],
   },
   {
     id: 'q11',
@@ -428,7 +428,7 @@ export function QAChapter({ onStage }: Go) {
           <p className="text-xs font-bold tracking-[0.2em] text-comp">Q{i + 1}</p>
           <h2 className="mt-0.5 border-l-4 border-comp pl-3 text-[19px] font-bold leading-snug sm:text-xl">{x.q}</h2>
           {x.a}
-          {x.film && <MovieLink n={x.film[0]} label={x.film[1]} onStage={onStage} />}
+          {x.film && <MovieLink n={x.film[0]} label={x.film[1]} ch={x.film[2]} at={x.film[3]} onStage={onStage} />}
         </section>
       ))}
     </div>
@@ -447,7 +447,7 @@ const SYM: [string, string, string][] = [
   ['A', '断面積', '2章'],
   ['L', '長さ', '—'],
   ['I', '断面二次モーメント(曲げにくさの形の分)', '3・8章'],
-  ['Z', '断面係数(曲げの応力 σ = M/Z)', '7・6章'],
+  ['Z', '断面係数(曲げの応力 σ = M/Z)', '3・6・7・12章'],
   [String.raw`\nu`, 'ポアソン比(鋼で約 0.3)', '導出2'],
   [String.raw`\sigma,\ \varepsilon`, '応力・ひずみ', '2章'],
   [String.raw`\sigma_y`, '降伏の応力', '7章'],

@@ -203,7 +203,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
             ['⑦ 判断(人)', '限界・許容値と比べる', '線形なら「降伏に届くか」まで。届いた後は弾塑性の解析で'],
           ]}
         />
-        <MovieLink n={1} label="FEM の考え方" onStage={onStage} />
+        <MovieLink n={1} label="FEM の基本原理" onStage={onStage} />
       </Section>
 
       <Section id="mx" no="くわしく1" title="FEM の中で何が起きているか(2章の続き)" lead="2章では「コンピュータが全部の釣り合いを一度に解く」とだけ言いました。ここでは、その中身を同じ棒で見ます。協議のために必須ではありませんが、「支えの入れ方で答えが変わる」理由が分かります。">
@@ -211,7 +211,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
         <Callout tone="point" title="ここで押さえたいこと">
           全体の表 K は「どの節点を動かすと、どこにどれだけ力が要るか」の一覧です。支え(どこが動かないか)を入れて初めて解けるので、支えの入れ方は報告書で必ず確かめる所です。
         </Callout>
-        <MovieLink n={1} label="FEM の考え方" onStage={onStage} />
+        <MovieLink n={1} label="FEM の基本原理" onStage={onStage} />
       </Section>
 
       <Section id="mx-mesh" no="くわしく1b" title="面の要素と、切り方の決まり(2章の続き)" lead="2章の棒では「要素1つ = バネ1本」でした。板の要素では、何がバネにあたり、材料が違う所はどうなり、どう切ればよいのかを並べます。">
@@ -237,7 +237,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
           ]}
           note="実際の切り分けは、ソフトが自動で行います(自動メッシュ)。人が決めるのは、要素の種類・大きさ・細かくする所・さかい目を合わせる線です。"
         />
-        <MovieLink n={1} label="FEM の考え方" onStage={onStage} />
+        <MovieLink n={1} label="FEM の基本原理" onStage={onStage} />
       </Section>
 
       <Section id="mx-el" no="くわしく2" title="要素の中身(3章の続き)" lead="3章と同じく、4つの要素を同じ3つの問いで並べます。何を入れるか、何が出てくるか、何が見えないか。報告書の「モデル」の欄は、この表で読めます。">
@@ -290,7 +290,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
         <Callout tone="check" title="サブモデルの前提">
           全体のモデルの変位を部分のモデルの切り口に与える方法です。切り口は応力が集まる所から十分に離すこと、部分を細かくしても全体の動きが変わらないことが前提です。部分が全体の硬さを大きく変えるなら、全体のモデルから作り直します。
         </Callout>
-        <MovieLink n={5} label="要素の選び方" onStage={onStage} />
+        <MovieLink n={5} label="次元と要素" onStage={onStage} />
       </Section>
 
       <Section id="mx-pl" no="くわしく3" title="弾塑性解析の中身(7章の続き)" lead="7章では「降伏したら力が回る」「荷重を刻んで繰り返す」とだけ言いました。ここでは、報告書や協議で出てくる言葉を、その意味とあわせて並べます。">
@@ -338,13 +338,13 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
             ['別途照査との関係', 'FEM で座屈させたのか、FEM の応力を許容値と比べたのか', '答えの意味が違う。後者は比べる応力の取り方が要'],
           ]}
         />
-        <Callout title="頂上の先は、荷重ではなく変位で刻む(8章から移した話)">
+        <Callout title="頂上の先は、荷重ではなく変位で刻む(10章でくわしく)">
           荷重を刻んで押すと、頂上(耐力)より大きな荷重では釣り合う答えがないので、計算がそこで止まります。止まった所を耐力と読むと、本当に頂上だったのか、計算が収束しなかっただけなのかが分かりません。曲がり(変位)を刻めば下り坂まで追えて、頂上を越えたことを確かめられます。弧長法も同じ目的の解き方です。
         </Callout>
         <Callout tone="point" title="座屈ラボとのつながり">
           理想の柱の座屈の力(オイラーの式)は座屈ラボの15章、初期のゆがみと残留応力で強さが下がる理由は7章、設計の式(許容値)は8章で扱っています。
         </Callout>
-        <MovieLink n={6} label="座屈を解析する" onStage={onStage} />
+        <MovieLink n={6} label="座屈の解析" onStage={onStage} />
       </Section>
 
       <Section id="mx-dyn" no="くわしく6" title="揺れの解析の中身(11章の続き)" lead="11章では、固有値・応答スペクトル・時刻歴を並べました。ここでは、報告書や協議で確かめる点を並べます。">
@@ -362,7 +362,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
         <Callout tone="warn" title="応答スペクトルの値は「同時」ではない">
           モードごとの最大を組み合わせた値なので、同じ時刻に起きる値ではなく、向き(プラスかマイナスか)も分かりません。違う部位の値を足し引きしたり、応力の成分を組み合わせてミーゼス応力を出したりするときは、扱い方に注意が要ります。
         </Callout>
-        <MovieLink n={7} label="揺れを解析する" onStage={onStage} />
+        <MovieLink n={7} label="静的・動的・地震動" onStage={onStage} />
       </Section>
 
       <Section id="mx-check" no="くわしく7" title="答えの確かめ方(6章の続き)" lead="6章では、メッシュ・特異点・荷重の点・手計算を見ました(支え方は4章)。ここでは、報告書で確かめる点と、特異点の扱い方を並べます。">
@@ -383,7 +383,7 @@ export default function Mech({ onStage }: { onStage: (n: number, part?: number) 
         <Callout tone="point" title="収束の確かめ方の目安">
           読みたい所のまわりだけを細かくしていけばよく、全体を細かくする必要はありません。要素の大きさを半分にして、値の変化が数 % 以内なら、落ち着いたとみることが多いです(どこまでを許すかは目的による)。
         </Callout>
-        <MovieLink n={9} label="答えを疑う" onStage={onStage} />
+        <MovieLink n={9} label="メッシュと数値の癖" onStage={onStage} />
       </Section>
     </div>
   );

@@ -176,7 +176,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
             ]}
           />
         </Step>
-        <MovieLink n={6} ch={8} at={9} label="座屈を解析する(線形固有値)" onStage={onStage} />
+        <MovieLink n={6} ch={8} at={9} label="線形固有値座屈" onStage={onStage} />
       </Section>
 
       <Section
@@ -197,7 +197,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         <Step n={2} title="たくさんの節点">
           <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。11章の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
         </Step>
-        <MovieLink n={7} ch={11} at={1} label="揺れを解析する(固有周期)" onStage={onStage} />
+        <MovieLink n={7} ch={11} at={1} label="固有周期" onStage={onStage} />
       </Section>
 
       <Section
@@ -220,7 +220,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           </P>
           <Eq n="17" tex={String.raw`u_{\max}\approx\sqrt{\sum_i\left(\beta_i\,\phi_i\,S_d(T_i)\right)^2}`} note="β_i は刺激係数(そのモードがどれだけ揺らされるか)、S_d は変位の応答スペクトル。二乗和の平方根(SRSS)。最大どうしの組合せなので、同じ時刻の値ではなく、向きもない。周期の近いモードが並ぶときは、モードどうしの相関を入れる CQC を使う。" />
         </Step>
-        <MovieLink n={7} ch={11} at={2} label="揺れを解析する(時刻歴・応答スペクトル)" onStage={onStage} />
+        <MovieLink n={7} ch={11} at={2} label="応答スペクトルと時刻歴" onStage={onStage} />
       </Section>
     </div>
   );
