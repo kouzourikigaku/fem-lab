@@ -151,3 +151,27 @@ mark.key {
 @media (max-width: 639px) {
   [data-ov]:not(:empty) { min-height: 8.5rem; }
 }
+
+/* 印刷: 補足の点検表([data-print])だけを紙に出す */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  [data-print],
+  [data-print] * {
+    visibility: visible;
+  }
+  [data-print] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+  }
+  [data-print] .print\:hidden {
+    display: none !important;
+  }
+}
