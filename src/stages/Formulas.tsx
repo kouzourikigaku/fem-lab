@@ -15,7 +15,7 @@ const TABS: { name: string; sub: string; plan: string }[] = [
   { name: '記号', sub: '一覧', plan: '記号の一覧(同じ文字を別の意味で使わない)。' },
 ];
 
-export default function Formulas({ initial, onStage }: { onStage: (n: number) => void; initial?: string }) {
+export default function Formulas({ initial, onStage }: { onStage: (n: number, part?: number) => void; initial?: string }) {
   const [tab, setTab] = useState(TABS.some((t) => t.name === initial) ? initial! : TABS[0].name);
   const go = (t: string) => {
     setTab(t);

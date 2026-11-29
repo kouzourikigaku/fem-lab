@@ -270,10 +270,10 @@ export function Toc({ items }: { items: [string, string][] }) {
 
 /** 映像へのリンク */
 /** n は前の版の映像番号。いまの章へ付け替えて開く */
-export function MovieLink(props: { n: number; label: string; onStage: (n: number) => void }) {
+export function MovieLink(props: { n: number; label: string; onStage: (n: number, part?: number) => void }) {
   return (
-    <button onClick={() => props.onStage(chapterOfFilm(props.n))} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp">
-      ▶ {chapterOfFilm(props.n)}章で見る: {props.label}
+    <button onClick={() => props.onStage(chapterOfFilm(props.n).ch, chapterOfFilm(props.n).part)} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg border border-comp bg-studio-900 px-3 py-2 text-sm font-bold text-comp">
+      ▶ {chapterOfFilm(props.n).ch}章で見る: {props.label}
     </button>
   );
 }

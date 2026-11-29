@@ -38,9 +38,9 @@ const PARTS: Record<number, { name: string; C: ComponentType }[]> = {
 const READY = new Set<number>(Object.keys(PARTS).map(Number));
 
 /** 章の中身を出す。部品が2つある章は切り替えのボタンを付ける */
-function ChapterBody({ no, fallback }: { no: number; fallback: ReactNode }) {
+function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fallback: ReactNode }) {
   const parts = PARTS[no];
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(part);
   if (!parts) return <>{fallback}</>;
   const P = parts[Math.min(i, parts.length - 1)].C;
   return (
@@ -86,14 +86,18 @@ export default function App() {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
   const [view, setView] = useState<'movie' | 'doc'>('movie');
   const [stage, setStage] = useState(1);
+  /** 章の中の部品(前半・後半)。補足のリンクから後半を開くときに使う */
+  const [part, setPart] = useState({ no: 0, n: 0 });
   const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
   const [onlyS, setOnlyS] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   // 選んだ章のボタンを、横に流れる帯の見える所へ
   useEffect(() => {
     navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    fieldRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [stage, onlyS]);
   const scroll = useRef({ movie: 0, doc: 0 });
   const stageRef = useRef(stage);
@@ -101,7 +105,8 @@ export default function App() {
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  const openStage = (n: number) => {
+  const openStage = (n: number, p = 0) => {
+    setPart((o) => ({ no: p, n: o.n + 1 }));
     if (viewRef.current === 'doc') scroll.current.doc = window.scrollY;
     const same = n === stageRef.current;
     setView('movie');
@@ -194,7 +199,12 @@ export default function App() {
           </button>
         </div>
         {movie && (
-          <div className="mt-2 -mx-3 flex items-center gap-1.5 overflow-x-auto px-3" role="group" aria-label="分野">
+          <div ref={fieldRef} className="mt-2 -mx-3 flex items-center gap-1.5 overflow-x-auto px-3" role="group" aria-label="分野">
+            <label className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap pr-1 text-[12.5px] font-bold text-ink-dim">
+              <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
+              S を含む章だけ
+            </label>
+
             {FIELDS.map((f) => {
               const on = st.field === f.no;
               return (
@@ -209,10 +219,6 @@ export default function App() {
                 </button>
               );
             })}
-            <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap pl-2 text-[12.5px] font-bold text-ink-dim">
-              <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
-              S を含む章だけ
-            </label>
           </div>
         )}
         {movie && (
@@ -235,7 +241,7 @@ export default function App() {
                     <PrioBadge prio={c.prio} />
                     {c.title}
                   </span>
-                  <span className="block text-[11px] leading-tight opacity-70">{READY.has(c.no) ? c.sub : '準備中'}</span>
+                  <span className="block text-[11px] leading-tight opacity-70">{dim ? c.prioNote : READY.has(c.no) ? c.sub : '準備中'}</span>
                   <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
                       <span className="block h-full rounded-full bg-comp" style={{ width: pct(b) }} />
@@ -271,7 +277,7 @@ export default function App() {
         )}
       </header>
       <div hidden={!movie}>
-        <ChapterBody key={stage} no={stage} fallback={<ComingChapter ch={st} />} />
+        <ChapterBody key={`${stage}-${part.n}`} no={stage} part={part.no} fallback={<ComingChapter ch={st} />} />
       </div>
       <div hidden={movie} className="pb-20">
         <Formulas key={tab.n} initial={tab.name} onStage={openStage} />

@@ -4,7 +4,7 @@ import { Callout, Eq, M, MovieLink, P, Section, Step, Table, Toc, UL } from './u
  * 章「式の導出」。映像の「導き方 ›」は、ここの節の頭(d1・d2)へ飛ぶ。
  * 導出1 バネから K u = F へ(映像1 の棒)/ 導出2 面の要素(映像1 の板)/ 導出3 ニュートン法 / 導出4 固有値座屈 / 導出5 固有値解析 / 導出6 運動方程式
  */
-export default function Derive({ onStage }: { onStage: (n: number) => void }) {
+export default function Derive({ onStage }: { onStage: (n: number, part?: number) => void }) {
   return (
     <div>
       <Toc

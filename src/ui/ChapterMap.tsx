@@ -25,7 +25,10 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
                   >
                     <span className="num w-5 shrink-0 text-right text-[11px] text-ink-dim">{c.no}</span>
                     <PrioBadge prio={c.prio} />
-                    <span className="min-w-0 flex-1">{c.title}</span>
+                    <span className="min-w-0 flex-1">
+                      {c.title}
+                      {c.prioNote && <span className="block text-[10.5px] font-normal leading-snug text-ink-dim">{c.prioNote}</span>}
+                    </span>
                     {!ready(c.no) && <span className="shrink-0 text-[10.5px] text-ink-dim">準備中</span>}
                   </button>
                 </li>
@@ -41,7 +44,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
         <p>
           <PrioBadge prio="A" /> 重要: {LEVEL.A}
         </p>
-        <p className="sm:col-span-2 text-ink-dim">2つ書いた札(S/A・S〜B)は、担当や場合によって上の水準になる章です。B: {LEVEL.B}</p>
+        <p className="sm:col-span-2 text-ink-dim">S/A: 章の中に S の論点と A の論点がある。S〜B: 担当や場合によって S から B まで変わる。B: {LEVEL.B}</p>
       </div>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
         実務では、解析の目的と照査の仕方、品質の確かめ方(13〜15章)を最初に決めます。学ぶ順番と、仕事で考える順番は同じではありません。

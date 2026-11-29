@@ -186,7 +186,7 @@ function FigTwoE() {
 }
 
 /** 章「仕組みをくわしく」: 映像を簡単にするために外した中身をここに置く */
-export default function Mech({ onStage }: { onStage: (n: number) => void }) {
+export default function Mech({ onStage }: { onStage: (n: number, part?: number) => void }) {
   return (
     <div>
       <Section id="mx-flow" no="地図" title="FEM の7つの手順" lead="どんな FEM の解析も、この7つの手順で答えを出します。人がやるのは ① と ⑦(と ② の細かさを決めること)、間はソフトがやります。映像1 は、この順に1つずつ見せています。">

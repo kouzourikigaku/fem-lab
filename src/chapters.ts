@@ -1,7 +1,8 @@
 /**
  * 章と分野。FEM 解析を発注・レビューする技術者が学ぶ順番に、6つの分野・15の章で並べる。
  * 章の番号は学ぶ順番の目安で、重要度の順位ではない(実務では、解析の目的・照査・品質管理から考え始める)。
- * 優先度: S 最重要 / A 重要 / B 応用 / C 専門。2つ書いた章は、担当や場合で上の水準になる。
+ * 優先度: S 最重要 / A 重要 / B 応用 / C 専門。S/A は章の中に S の論点と A の論点がある章、S〜B は担当や場合で S から B まで変わる章。
+ * 11章は A だが、地震の応答を担当するなら S(weakS)。
  */
 
 export type Prio = 'S' | 'S/A' | 'A' | 'S〜B';
@@ -31,10 +32,10 @@ export interface Chapter {
 }
 
 export const LEVEL: Record<'S' | 'A' | 'B' | 'C', string> = {
-  S: '自分で結果の妥当性を判断し、解析の方針を指示できる',
-  A: '技術的に議論でき、問題点を指摘できる',
-  B: '原理と使える範囲を知り、その解析が要るかどうかを判断できる',
-  C: '考え方を知り、専門家に何を確かめればよいかが分かる',
+  S: '結果が正しいかを自分で見きわめ、どう解析するかを指図できる',
+  A: '解析の担当者と技術の話ができ、おかしな点を指摘できる',
+  B: '仕組みと使える範囲を知り、その解析が要るかどうかを決められる',
+  C: '考え方を知り、専門家に何を聞けばよいかが分かる',
 };
 
 export const FIELDS: Field[] = [
@@ -56,10 +57,10 @@ const ch = (no: number, field: number, prio: Prio, title: string, sub: string, g
   goal,
   scenes,
   hasS: prio.startsWith('S'),
-  weakS: no === 11,
+  weakS: false,
 });
 
-export const CHAPTERS: Chapter[] = [
+const CHAPTER_LIST: Chapter[] = [
   ch(1, 1, 'S', '力の流れと剛性', '構造力学の見通し', '解析の前に、荷重がどの部材を通って支えへ流れ、どこがどう壊れそうかを予想できる。剛性と耐力の違いが分かる。', [
     '荷重が部材を通って支え・基礎へ流れる道',
     '軸力・曲げ・せん断・ねじり',
@@ -112,7 +113,7 @@ export const CHAPTERS: Chapter[] = [
   ], '線形と材料の基本は S。構成則の細かな選び方は A(鉄筋コンクリートの終局を扱う担当は S)。'),
   ch(8, 3, 'A', '形の非線形と座屈', 'P-Δ・初期不整・座屈後', '形の変化の効果と座屈の評価の道(固有値・初期不整を入れた非線形)の違いを議論できる。', [
     '押す力が根元を回す(P-Δ・P-δ)',
-    '微小変位は小さく見積もる',
+    '押す力があると、微小変位は小さく見積もる',
     '座屈は曲げる力と戻す力の綱引き',
     '線形固有値座屈が示すもの',
     '初期不整・残留応力と耐力',
@@ -132,7 +133,7 @@ export const CHAPTERS: Chapter[] = [
     '荷重-変位曲線と反復の履歴を見る',
   ]),
   ch(11, 4, 'A', '静的・動的・地震動', '固有値・応答・入力', '固有値・応答スペクトル・時刻歴の違いと、減衰・地震動の入力で確かめることを議論できる。', [
-    '揺れでは重さが力を生む',
+    '揺れでは質量が力を生む(慣性力)',
     '固有周期と振動の形',
     '応答スペクトルと時刻歴',
     '減衰の設定',
@@ -167,13 +168,31 @@ export const CHAPTERS: Chapter[] = [
   ]),
 ];
 
+/** 担当しだいで S になる章(A の章のうち)。11章: 地震の応答を担当するなら S */
+const WEAK_S = new Set([11]);
+export const CHAPTERS: Chapter[] = CHAPTER_LIST.map((c) => ({ ...c, weakS: WEAK_S.has(c.no) }));
+
 /** 「S を含む章」で絞った並び。担当しだいで S の章も出す。選んでいる章は常に出す */
 export function visibleChapters(onlyS: boolean, cur: number): Chapter[] {
   return CHAPTERS.filter((c) => !onlyS || c.hasS || c.weakS || c.no === cur);
 }
 
-/** 前の版の映像番号(1〜10)を、その場面を移した章の番号へ。補足のリンクの付け替え用(段階ごとに中身を移すまでの間) */
-const FILM_TO_CH = [0, 2, 15, 7, 8, 3, 8, 11, 4, 6, 14];
-export function chapterOfFilm(film: number): number {
-  return FILM_TO_CH[film] ?? 1;
+/**
+ * 前の版の映像番号(1〜10)を、その場面を移した章と、章の中の部品(前半 0・後半 1)へ。
+ * 補足のリンクの付け替え用(段階ごとに中身を移すまでの間)
+ */
+const FILM_TO_CH: Record<number, { ch: number; part: number }> = {
+  1: { ch: 2, part: 0 },
+  2: { ch: 15, part: 0 },
+  3: { ch: 7, part: 0 },
+  4: { ch: 8, part: 0 },
+  5: { ch: 3, part: 0 },
+  6: { ch: 8, part: 1 },
+  7: { ch: 11, part: 0 },
+  8: { ch: 4, part: 0 },
+  9: { ch: 6, part: 0 },
+  10: { ch: 14, part: 0 },
+};
+export function chapterOfFilm(film: number): { ch: number; part: number } {
+  return FILM_TO_CH[film] ?? { ch: 1, part: 0 };
 }

@@ -6,7 +6,7 @@ import { Callout, M, MovieLink, P, Section, Table, Toc, UL } from './ui.tsx';
  * 公開ページなので、案件名・個人名・案件の実数値は書かない。例は「水をためる鋼板の構造」のような一般的な形で。
  */
 
-type Go = { onStage: (n: number) => void };
+type Go = { onStage: (n: number, part?: number) => void };
 
 const B = ({ children }: { children: ReactNode }) => <b className="font-bold">{children}</b>;
 
