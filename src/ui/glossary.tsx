@@ -126,7 +126,7 @@ export const GLOSSARY: Record<string, Entry> = {
   shellEl: {
     title: 'シェル要素',
     short: '板を厚みのない面で表す要素。',
-    body: '板の応力や、板が波打つ局部座屈を表せます。鋼製ゲートのような薄い板の構造の基本です。',
+    body: '板の応力や、板が波打つ局部座屈を表せます。水槽の壁や鋼の箱桁のような、薄い板の構造の基本です。',
     see: ['solidEl', 'localBuck'],
     match: ['シェル要素'],
   },

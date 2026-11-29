@@ -35,7 +35,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '水と揺れる',
     head: '水の中では、「重さが増えた」ように揺れる',
-    body: '水に接するゲートは、揺れると水も一緒に動き、重くなったように揺れます。周期が長くなり、水の圧力も加わります。',
+    body: '水に接する構造(水槽の壁、水の中の橋脚など)は、揺れると水も一緒に動き、重くなったように揺れます。周期が長くなり、水が押す力も加わります。',
   },
   {
     kicker: '実験室',
@@ -195,7 +195,7 @@ function More() {
   return (
     <button onClick={() => openDerivation('mx-dyn')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
       ▶ 補足: 揺れの解析をくわしく
-      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">減衰・組み合わせ方・記録の選び方・動水圧</span>
+      <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">減衰・組み合わせ方・記録の選び方・水が押す力</span>
     </button>
   );
 }

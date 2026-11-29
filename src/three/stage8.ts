@@ -4,16 +4,16 @@ import { ShowBase, arrow, ramp } from './kit.ts';
 import { C, fade, retag, tag } from './parts.ts';
 
 /**
- * 映像2「解析の名前を読む」と映像10「解析を選ぶ・報告書を読む」。鋼製ゲートの扉体(模式図): スキンプレート + 主桁3本 + 縦の端の柱。
+ * 映像2「解析の名前を読む」と映像10「解析を選ぶ・報告書を読む」。補剛材つきの鋼板(水をためる鋼製の水槽の側板。模式図): 側板 + 水平の補剛桁3本 + 縦の端の柱。
  * 解析の組み立てに合わせて、見え方(要素の線・応力の色・降伏・座屈の波・揺れ・初期のゆがみ)を切り替える。
  * 色や形はすべて模式図(計算値ではない)。
  */
 
-const W = 4.4; // 扉体の幅
+const W = 4.4; // 側板の幅
 const HT = 3.0; // 高さ
 const NX = 22;
 const NY = 15;
-const GY = [0.55, 1.5, 2.45]; // 主桁の高さ
+const GY = [0.55, 1.5, 2.45]; // 補剛桁の高さ
 const NEUTRAL = new THREE.Color('#9aa8bd');
 
 export interface GateView {
@@ -25,7 +25,7 @@ export interface GateView {
   def: number;
   /** 降伏の赤(0〜1) */
   yieldA: number;
-  /** 主桁のウェブの座屈の波(0〜1) */
+  /** 補剛桁のウェブの座屈の波(0〜1) */
   wave: number;
   /** 揺れ(0〜1) */
   sway: number;
@@ -39,7 +39,7 @@ export interface GateView {
 
 export const VIEW0: GateView = { mesh: 0, color: 0, def: 0, yieldA: 0, wave: 0, sway: 0, imp: 0, water: 0, beam: 0 };
 
-/** 扉体(模式図) */
+/** 補剛材つきの側板(模式図) */
 class Gate {
   group = new THREE.Group();
   private skin: THREE.Mesh;
@@ -65,7 +65,7 @@ class Gate {
     this.group.add(this.skin, this.skinLines);
     const sm = new THREE.MeshStandardMaterial({ color: '#b4bfd0', metalness: 0.45, roughness: 0.45, transparent: true });
     for (const y of GY) {
-      // 主桁: ウェブ(奥行き 0.5)を細かく分けて波打たせる
+      // 補剛桁: ウェブ(奥行き 0.5)を細かく分けて波打たせる
       const web = new THREE.BoxGeometry(W, 0.03, 0.5, 44, 1, 6);
       web.rotateX(Math.PI / 2);
       web.translate(0, y, -0.25);
@@ -86,7 +86,7 @@ class Gate {
       ln.position.set(0, y, -0.3);
       this.lines.push(ln);
       this.group.add(ln);
-      // 降伏の赤(主桁の真ん中の、引張側のフランジ)
+      // 降伏の赤(補剛桁の真ん中の、引張側のフランジ)
       const sp = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.3, 0.6), new THREE.MeshBasicMaterial({ color: C.red, transparent: true, toneMapped: false, depthWrite: false }));
       sp.position.set(0, y, -0.28);
       this.spots.push(sp);
@@ -115,7 +115,7 @@ class Gate {
       const x = this.base[i * 3];
       const y = this.base[i * 3 + 1];
       const u = x / (W / 2);
-      // 水圧で、主桁の間の板がふくらみ、全体も真ん中がたわむ(模式図)
+      // 水圧で、補剛桁の間の板がふくらみ、全体も真ん中がたわむ(模式図)
       const between = Math.abs(Math.sin(((y - 0.08) / (GY[1] - GY[0])) * Math.PI));
       const depth = 1 - y / HT;
       const bulge = v.def * (0.06 * between * depth + 0.12 * (1 - u * u) * depth);
@@ -132,7 +132,7 @@ class Gate {
     const lm = this.skinLines.material as THREE.LineBasicMaterial;
     lm.opacity = 0.45 * v.mesh * (1 - v.beam);
     this.skinLines.position.z = 0.002;
-    // 主桁のウェブの座屈の波
+    // 補剛桁のウェブの座屈の波
     this.girders.forEach((m, k) => {
       const gp = m.geometry.attributes.position as THREE.BufferAttribute;
       const ga = gp.array as Float32Array;
@@ -242,7 +242,7 @@ export class Stage8Show extends ShowBase {
     this.gate.update(this.vcur, this.time);
     this.waterTag.visible = this.vcur.water > 0.5;
     this.waterTag.position.set(-W / 2 - 0.4, HT + 0.2, 0.6);
-    // 主桁(裏側)が見えるよう、斜め後ろから
+    // 補剛桁(裏側)が見えるよう、斜め後ろから
     if (narrow) this.look(-0.2, 1.5, 3.2, 2.4, 205, 20);
     else this.look(0.7, 1.5, 4.2, 2.0, 205, 20);
   }
@@ -359,7 +359,7 @@ export class Stage8Show extends ShowBase {
 
   // 4 協議で聞くこと
   private tickAsk(t: number) {
-    // 4つの質問を1つずつ。扉体の見え方も、その質問で確かめる物に合わせる
+    // 4つの質問を1つずつ。側板の見え方も、その質問で確かめる物に合わせる
     const step = Math.min(3, Math.floor(t / 5));
     const vs: GateView[] = [
       { ...VIEW0, water: 1, color: 1, def: 0.6, mesh: 0.3 },

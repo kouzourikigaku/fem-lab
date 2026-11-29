@@ -8,7 +8,7 @@ import { ITEMS } from '../ui/Series.tsx';
 /**
  * 映像2「解析の名前を読む」: 「シェルモデルによる弾塑性大変形解析」を6つの項目に分ける。
  * 名前に出る3つ(要素・材料・形)→ 名前に出ない3つ(荷重と時間・初期不整・座屈の評価)→ 6項目の地図 → 名前を組み立てる実験室。
- * 3D は映像10 と同じ鋼製ゲートの扉体(Stage8Show の中の場面 10〜12)。
+ * 3D は映像10 と同じ補剛材つきの鋼板(水槽の側板)(Stage8Show の中の場面 10〜12)。
  */
 
 const SCENES: SceneText[] = [
@@ -246,7 +246,7 @@ export default function StageName() {
       canvasRef={canvasRef}
       capRef={capRef}
       overlay={<Overlay scene={scene} info={info} />}
-      hint="扉体の色・変形・波・揺れはすべて模式図です(計算値ではありません)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
+      hint="鋼板の色・変形・波・揺れはすべて模式図です(計算値ではありません)・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
       side={
         scene < 3 && (
           <button onClick={() => openDerivation('map')} className="rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
@@ -285,7 +285,7 @@ export default function StageName() {
           </Card>
         </div>
       }
-      note="扉体は鋼製ゲートを単純にした模式図(スキンプレートと主桁3本)。色・変形・座屈の波・揺れは、選んだ項目で何が見えるようになるかを示す絵で、計算値ではありません。名前の付け方は一般的な例です。"
+      note="補剛材つきの鋼板(水をためる鋼製の水槽の側板)を単純にした模式図(側板と水平の補剛桁3本)。色・変形・座屈の波・揺れは、選んだ項目で何が見えるようになるかを示す絵で、計算値ではありません。名前の付け方は一般的な例です。"
     />
   );
 }
