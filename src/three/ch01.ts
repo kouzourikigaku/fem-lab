@@ -7,13 +7,28 @@ import { Graph, path } from './ch07.ts';
 /**
  * 01章の新しい場面。
  * 0: 力の流れ — 門形の骨組み。床の荷重 → 梁 → 柱 → 基礎(模式図)
- * 1: 部材の中の4つの力 — 軸力・曲げ・せん断・ねじり(模式図)
- * 2: 剛性と耐力は別 — 2本の柱の荷重と変位(模式図)
+ * 1: 部材の中の4つの力 — 軸力・曲げ・せん断・ねじり(模式図)。荷重の矢印は変形した部材の面に付いていく。
+ *    せん断は、部材を薄い切片に分けて、隣どうしが上下にずれる様子で見せる(切片は傾かない)
+ * 2: 剛性と耐力は別 — 3本の荷重と変位の線(模式図)。点は、それぞれの線のいまの状態(線と同じ色)
  * 3: 不静定と力の再配分 — 並んだ2本の完全弾塑性のばね(硬さ 2 : 1、降伏の力は同じ)。計算値
  * 4: 剛性の種類 — 1本の荷重-変位曲線に、初期・接線・割線の傾き(模式図)
  */
 
 const STEEL = '#b4bfd0';
+
+/** 折れ線を、横(x = 0〜1)に等間隔の 201 点で作り直す(描く割合と変位をそろえる) */
+function byX(...seg: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i <= 200; i++) {
+    const x = i / 200;
+    let k = 0;
+    while (k + 2 < seg.length && x > seg[k + 1][0]) k++;
+    const [x0, y0] = seg[k];
+    const [x1, y1] = seg[k + 1];
+    out.push([x, y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)]);
+  }
+  return out;
+}
 export const SHARE_K = [2, 1];
 export const SHARE_FY = [1, 1];
 
@@ -27,8 +42,15 @@ export class Ch01Show extends ShowBase {
   private member: THREE.Mesh;
   private memberBase: Float32Array;
   private fArrows = [arrow(C.load), arrow(C.load), arrow(C.load), arrow(C.load)];
+  /** せん断を見せる切片(薄い板を並べたもの)と、曲げの支点 */
+  private slices = new THREE.Group();
+  private sliceN = 10;
+  private shearMarks = [arrow(C.mark), arrow(C.mark)];
+  private supports = new THREE.Group();
   // 2・4: グラフ
   private g = new Graph(2.4, 1.6);
+  /** 2本目・3本目の線の点(1本目は Graph の点) */
+  private dots = ['#0284c7', C.red].map((c) => new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5 })));
   // 3: 並んだばね
   private springs: THREE.Mesh[] = [];
   private plate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: '#94a3b8' }));
@@ -75,6 +97,28 @@ export class Ch01Show extends ShowBase {
     this.member = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.3, roughness: 0.55 }));
     this.member.position.set(0, 1.2, 0);
     this.member.frustumCulled = false;
+    // せん断の切片: 長さ 2.6 を 10 枚に。さかい目は細い線で見せる
+    const sw = 2.6 / this.sliceN;
+    const sm = new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.3, roughness: 0.55 });
+    const em = new THREE.LineBasicMaterial({ color: '#1f2a44', transparent: true, opacity: 0.7 });
+    for (let i = 0; i < this.sliceN; i++) {
+      const bg = new THREE.BoxGeometry(sw - 0.02, 0.3, 0.3);
+      const b = new THREE.Mesh(bg, sm);
+      b.add(new THREE.LineSegments(new THREE.EdgesGeometry(bg), em));
+      b.position.set(-1.3 + sw * (i + 0.5), 1.2, 0);
+      this.slices.add(b);
+    }
+    // 曲げの支点(両端の下の三角)
+    for (const x of [-1.2, 1.2]) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 3), new THREE.MeshStandardMaterial({ color: '#6f7d94' }));
+      c.position.set(x, 1.05 - 0.1, 0);
+      this.supports.add(c);
+    }
+    // せん断の左端を押さえる壁
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.6), new THREE.MeshStandardMaterial({ color: '#6f7d94' }));
+    wall.position.set(-1.3 - 0.06, 1.2, 0);
+    wall.name = 'shearWall';
+    this.slices.add(wall);
     // ばね(柱で表す)と、力の棒
     for (let i = 0; i < 2; i++) {
       const s = new THREE.Mesh(new THREE.CylinderGeometry(i === 0 ? 0.12 : 0.085, i === 0 ? 0.12 : 0.085, 1.4, 20), new THREE.MeshStandardMaterial({ color: STEEL, metalness: 0.4, roughness: 0.5 }));
@@ -82,12 +126,15 @@ export class Ch01Show extends ShowBase {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1, 0.22), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, toneMapped: false }));
       this.bars.push(bar);
     }
+    for (const d of this.dots) this.g.group.add(d);
+    this.scene.add(this.slices, this.supports, ...this.shearMarks);
     this.scene.add(this.portal, this.member, ...this.fArrows, this.g.group, ...this.springs, ...this.bars, this.plate, this.ceiling, this.pull, ...this.tags);
     this.g.group.position.set(-0.6, 0.15, 0);
     this.setScene(0);
   }
 
   private hide() {
+    for (const o of [this.slices, this.supports, ...this.shearMarks, ...this.dots]) o.visible = false;
     for (const o of [this.portal, this.member, ...this.fArrows, this.g.group, ...this.springs, ...this.bars, this.plate, this.ceiling, this.pull, ...this.tags]) o.visible = false;
   }
 
@@ -151,65 +198,134 @@ export class Ch01Show extends ShowBase {
   }
 
   private tickForces(t: number) {
-    this.member.visible = true;
     const k = Math.min(3, Math.floor(t / 6));
     const a = ramp(t - 6 * k, 0.8, 2.8);
-    this.bend(k, a);
     const names = ['軸力: 引く・押す', '曲げ: 反る', 'せん断: ずれる', 'ねじり: ねじれる'];
-    const [tg] = this.tags;
+    const [tg, tb] = this.tags;
     tg.visible = true;
     retag(tg, names[k], C.mark, 0.45);
     tg.position.set(0, 2.1, 0);
-    // 力の矢印
+    // 力の矢印は、変形した部材の面に先が付くように置く
     this.fArrows.forEach((ar) => (ar.visible = false));
     const [l, r] = this.fArrows;
     l.visible = r.visible = true;
-    if (k === 0) {
-      placeArrow(l, -1.3 - 0.1, 1.2, 0, -0.6, 0);
-      placeArrow(r, 1.3 + 0.1, 1.2, 0, 0.6, 0);
-    } else if (k === 1) {
-      placeArrow(l, -0.4, 2.0, 0, 0, -0.55);
-      placeArrow(r, 0.4, 2.0, 0, 0, -0.55);
-    } else if (k === 2) {
-      placeArrow(l, -1.3, 0.55, 0, 0, 0.5);
-      placeArrow(r, 1.3, 1.85, 0, 0, -0.5);
+    if (k === 2) {
+      // せん断: 左端を壁で押さえ、右端を下へ押す。切片は傾かずに上下へずれ、隣どうしに段差ができる
+      this.slices.visible = true;
+      const drop = 0.4 * a;
+      this.slices.children.forEach((b, i) => {
+        if (b.name === 'shearWall') return;
+        b.position.y = 1.2 - drop * ((i + 1) / this.sliceN);
+      });
+      l.visible = false;
+      placeArrow(r, 1.3 - 0.13, 1.35 - drop + 0.62, 0, 0, -0.55);
+      // 切片のさかい目の1か所に、ずれの向きの小さな矢印(左の切片は上へ、右の切片は下へ)
+      const sw = 2.6 / this.sliceN;
+      const xi = -1.3 + sw * 5;
+      const show = a > 0.3;
+      this.shearMarks.forEach((m, i) => {
+        m.visible = show;
+        m.scale.setScalar(0.6);
+        const yc = 1.2 - drop * ((i ? 6 : 5) / this.sliceN);
+        placeArrow(m, xi + (i ? 0.1 : -0.1), yc + (i ? 0.2 : -0.2), 0.2, 0, i ? -0.4 : 0.4);
+      });
+      tb.visible = show;
+      retag(tb, '隣どうしの断面が、上下にずれる', C.mark, 0.4);
+      tb.position.set(0, 0.5, 0.3);
     } else {
-      placeArrow(l, 1.3, 1.6, 0.35, 0, -0.5);
-      placeArrow(r, 1.3, 0.8, -0.35, 0, 0.5);
+      this.member.visible = true;
+      this.bend(k, a);
+      if (k === 0) {
+        const e = 1.3 * (1 + 0.12 * a);
+        placeArrow(l, -e - 0.05, 1.2, 0, -0.6, 0);
+        placeArrow(r, e + 0.05, 1.2, 0, 0.6, 0);
+      } else if (k === 1) {
+        // 曲げ: 両端を支え、上から2か所を押す。押す所の上面の下がりに矢印の先を合わせる
+        this.supports.visible = true;
+        for (const [ar, x] of [
+          [l, -0.4],
+          [r, 0.4],
+        ] as const) {
+          const u = (x + 1.3) / 2.6;
+          const top = 1.35 - a * 0.45 * Math.sin(Math.PI * u);
+          placeArrow(ar, x, top + 0.62, 0, 0, -0.55);
+        }
+      } else {
+        placeArrow(l, 1.3, 1.6, 0.35, 0, -0.5);
+        placeArrow(r, 1.3, 0.8, -0.35, 0, 0.5);
+      }
     }
     this.info.phase = k;
-    this.caption = ['軸力: 部材の向きに引く・押す力', '曲げ: 部材を反らせる力(梁の主な仕事)', 'せん断: 部材を横にずらす力(支点の近くで大きく、短い部材では曲げより効きやすい)', 'ねじり: 部材をねじる力(偏った荷重・曲がった梁)'][k];
+    this.caption = [
+      '軸力: 部材の向きに引く・押す力',
+      '曲げ: 部材を反らせる力(梁の主な仕事)。断面が傾き、上は縮み下は伸びる',
+      'せん断: 隣どうしの断面を上下にずらす力。断面は傾かず、段差のようにずれる(支点の近くや短い部材で効きやすい)',
+      'ねじり: 部材をねじる力(偏った荷重・曲がった梁)',
+    ][k];
     this.look(0, 1.2, 2.0, 1.2, 25, 18);
   }
 
   private tickStiff(t: number, narrow: boolean) {
     this.g.group.visible = true;
-    // 同じ耐力で硬さが違う2本(模式図)
-    const A = path([0, 0], [0.25, 0.7], [0.95, 0.75]);
-    const B = path([0, 0], [0.6, 0.7], [0.95, 0.75]);
-    const D = path([0, 0], [0.25, 0.7], [0.4, 0.95], [0.95, 0.98]);
+    // 同じ耐力で硬さが違う2本と、硬さが同じで耐力が違う1本(模式図)。線はグラフの右端まで(破断は描いていない)
+    // 横(変位)に等間隔の点で作る: 描く割合 = 変位。3本とも「同じ変位まで」押した所を描く
+    const A = byX([0, 0], [0.25, 0.7], [1.0, 0.75]);
+    const B = byX([0, 0], [0.6, 0.7], [1.0, 0.75]);
+    const D = byX([0, 0], [0.25, 0.7], [0.4, 0.95], [1.0, 0.98]);
     this.g.setCurves('stiff', [
       { pts: A, color: '#1f2a44' },
       { pts: B, color: '#0284c7' },
       { pts: D, color: '#e11d48' },
     ]);
-    this.g.draw(0, ramp(t, 1, 5));
-    this.g.draw(1, ramp(t, 1, 5));
-    this.g.draw(2, ramp(t, 9, 13));
-    this.g.at(A, ramp(t, 1, 5));
+    const fa = ramp(t, 1, 5);
+    const fd = ramp(t, 9, 13);
+    this.g.draw(0, fa);
+    this.g.draw(1, fa);
+    this.g.draw(2, fd);
+    // 点 = それぞれの線の、いまの変位での荷重(線と同じ色)。黒と青が横ばいで重なっても両方見えるよう、黒を大きく、青を手前に
+    this.dotColor('#1f2a44');
+    this.g.at(A, fa);
+    this.g.dot.scale.setScalar(1.45);
+    this.g.dot.visible = fa < 1;
+    const [dB, dD] = this.dots;
+    dB.visible = fa < 1;
+    dB.position.copy(this.ptAt(B, fa));
+    dB.position.z = 0.08;
+    dD.visible = fd > 0 && fd < 1;
+    dD.position.copy(this.ptAt(D, fd));
     retag(this.g.xl, '変位', '#55637b', 0.36);
     retag(this.g.yl, '荷重', '#55637b', 0.36);
-    const [a, b] = this.tags;
+    const [a, b, c] = this.tags;
     a.visible = true;
     retag(a, '黒と青: 強さは同じ、硬さが違う', '#1f2a44', 0.4);
     a.position.set(0.8, 2.15, 0);
     b.visible = t > 9;
     retag(b, '赤: 硬さは黒と同じ、強さが違う', C.red, 0.4);
     b.position.set(0.8, 1.85, 0);
-    this.info.phase = t < 9 ? 0 : 1;
-    this.caption = t < 9 ? '剛性(硬さ)は「どれだけ変形するか」、耐力(強さ)は「どこまで耐えるか」。別の性質' : '硬い部材が強いとは限らない。変形を見る照査と、壊れないかを見る照査は別に要る';
+    c.visible = t > 5 && t < 9;
+    retag(c, '横ばい = 耐力に届いた(荷重はもう増えない)', '#1f2a44', 0.36);
+    c.position.set(1.1, 1.58, 0);
+    this.info.phase = t < 9 ? 0 : t < 14 ? 1 : 2;
+    this.caption =
+      t < 9
+        ? '剛性(硬さ)は「どれだけ変形するか」= 立ち上がりの傾き。耐力(強さ)は「どこまで耐えるか」= 横ばいの高さ'
+        : t < 14
+          ? '硬い部材が強いとは限らない。変形を見る照査と、壊れないかを見る照査は別に要る'
+          : '線の右端はグラフの端で、破断ではない。壊れるまでにどれだけ変形できるか(粘り)は、また別の性質';
     if (narrow) this.look(0.6, 1.0, 1.9, 1.3, 0, 4);
     else this.look(0.6, 1.0, 2.2, 1.15, 0, 4);
+  }
+
+  /** グラフの点の色(1本目の線の点 = Graph の点) */
+  private dotColor(c: string) {
+    const m = this.g.dot.material as THREE.MeshStandardMaterial;
+    m.color.set(c);
+    m.emissive.set(c);
+  }
+  /** 線の長さの割合 f の所の点(グラフの中の座標) */
+  private ptAt(pts: [number, number][], f: number) {
+    const i = Math.min(pts.length - 1, Math.floor(f * (pts.length - 1)));
+    return new THREE.Vector3(pts[i][0] * this.g.w, pts[i][1] * this.g.h, 0.03);
   }
 
   private tickShare(t: number, narrow: boolean) {
@@ -285,7 +401,10 @@ export class Ch01Show extends ShowBase {
     this.g.draw(1, ramp(t, 2, 4));
     this.g.draw(2, ramp(t, 7, 9));
     this.g.draw(3, ramp(t, 12, 14));
+    this.dotColor('#1f2a44');
     this.g.at(curve, 0.5);
+    this.g.dot.visible = true;
+    this.g.dot.scale.setScalar(1);
     retag(this.g.xl, '変位', '#55637b', 0.36);
     retag(this.g.yl, '荷重', '#55637b', 0.36);
     const [a] = this.tags;

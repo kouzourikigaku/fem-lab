@@ -60,11 +60,18 @@ export class Ch03Show extends ShowBase {
     super(canvas);
     this.addFloor(-0.01);
     // 擁壁の背面の土(左側。模式図)
-    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 4.0), mat('#d8c9a8', 0.35));
-    soil.position.set(-1.0 - 0.1, 0.9 + 0.3 - 0.0, 0);
-    soil.position.x = -0.4 - 0.7;
+    // 面が擁壁の面とぴったり重なるとちらつくので、少しだけ離す(右は壁の背面 x = −0.4、下は底版の上 y = 0.3)
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.695, 3.96), mat('#d8c9a8', 0.35));
+    soil.position.set(-0.405 - 0.69, 0.305 + 1.695 / 2, 0);
     this.soil.add(soil);
     this.slice.position.z = 0;
+    // 透ける物どうしは中心が同じだと描く順番がコマごとに入れ替わり、色がちらつく。
+    // 透ける覆い(擁壁・土・タンク)は奥行きを書かず先に描き、紫の切り出しをいつも後から重ねる
+    for (const o of [this.wall, soil, this.tank]) {
+      (o.material as THREE.Material).depthWrite = false;
+      o.renderOrder = 1;
+    }
+    this.slice.renderOrder = this.tankCut.renderOrder = 2;
     this.scene.add(this.wall, this.slice, this.soil, this.plate, ...this.plateArrows, this.tank, this.tankCut, this.tankAxis, this.side, ...this.tags);
     // 骨組み: 柱 2 本(高さ 2.6)、梁(幅 3.0)
     const cm = mat(STEEL);

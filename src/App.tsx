@@ -112,6 +112,20 @@ export default function App() {
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 120);
   };
   const back = () => openStage(stageRef.current);
+  const onlySRef = useRef(onlyS);
+  onlySRef.current = onlyS;
+  // 実験室のない章の最後の場面の「次の章へ」: いま帯に並んでいる章の、次の章を開く
+  useEffect(() => {
+    const on = () => {
+      const list = visibleChapters(onlySRef.current, stageRef.current);
+      const i = list.findIndex((c) => c.no === stageRef.current);
+      const nx = list[i + 1];
+      if (nx) openStage(nx.no);
+    };
+    window.addEventListener('next-chapter', on);
+    return () => window.removeEventListener('next-chapter', on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 映像のページから「式と Q&A」の指定のタブを開く
   useEffect(() => {

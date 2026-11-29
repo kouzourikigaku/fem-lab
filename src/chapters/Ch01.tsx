@@ -70,7 +70,7 @@ const scenes: ChapterScene[] = [
     },
     seg: 0,
     at: 2,
-    cond: '荷重と変位の線は模式図',
+    cond: '荷重と変位の線は模式図。線の右端はグラフの端で、破断は描いていない',
   },
   {
     text: {

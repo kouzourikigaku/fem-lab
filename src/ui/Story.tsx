@@ -523,8 +523,13 @@ export function StoryShell(props: {
                 最初から見る
               </button>
             ) : (
-              <button data-next onClick={() => props.onScene(scene + 1)} className="h-12 whitespace-nowrap rounded-xl bg-comp px-6 text-base font-bold text-studio-950">
-                {scene === total - 2 && props.lab !== undefined ? (props.labLabel ?? '実験室へ ▶') : '次へ ▶'}
+              <button
+                data-next
+                // 実験室のない章の最後の場面では、次の章を開く(App が受け取る)
+                onClick={() => (scene >= total - 1 ? window.dispatchEvent(new CustomEvent('next-chapter')) : props.onScene(scene + 1))}
+                className="h-12 whitespace-nowrap rounded-xl bg-comp px-6 text-base font-bold text-studio-950"
+              >
+                {scene >= total - 1 ? '次の章へ ▶' : scene === total - 2 && props.lab !== undefined ? (props.labLabel ?? '実験室へ ▶') : '次へ ▶'}
               </button>
             )}
           </div>
