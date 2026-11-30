@@ -84,6 +84,38 @@ export function beamCrack(h: number, d: number, x0: number, yTop: number, amp: n
   return { front, back };
 }
 
+/** 円柱の表面を、(角度 th1, 高さ y1) から (th2, y2) へ斜めに走るひび */
+export function surfaceCrack(R: number, th1: number, y1: number, th2: number, y2: number, amp: number, seed: number, n = 40): THREE.Vector3[] {
+  const w = walk(n + 1, amp, seed);
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const a = th1 + (th2 - th1) * f + w[i] / R;
+    pts.push(new THREE.Vector3((R + 0.004) * Math.cos(a), y1 + (y2 - y1) * f, (R + 0.004) * Math.sin(a)));
+  }
+  return pts;
+}
+
+/**
+ * ひびの組。同じ道筋の管を太さ 3 段で作っておき、現れ方(0〜1)と開き(0〜1)で見せる。
+ * 現れる: 管を根元から描く。開く: 太い管に替える(ひびの幅が広がる)
+ */
+export class CrackSet {
+  group = new THREE.Group();
+  private lv: THREE.Mesh[][] = [];
+  constructor(paths: THREE.Vector3[][], color = '#1f2a44', radii = [0.006, 0.011, 0.018]) {
+    for (const r of radii) {
+      const ms = paths.map((p) => crackTube(p, r, color));
+      ms.forEach((m) => this.group.add(m));
+      this.lv.push(ms);
+    }
+  }
+  set(appear: number, open: number) {
+    const k = open < 0.33 ? 0 : open < 0.75 ? 1 : 2;
+    this.lv.forEach((ms, i) => ms.forEach((m) => (i === k ? drawTube(m, appear) : (m.visible = false))));
+  }
+}
+
 /** ひびの管(濃い色、光らない) */
 export function crackTube(pts: THREE.Vector3[], r = 0.009, color = '#1f2a44') {
   const m = tube(pts, r, color, 0);

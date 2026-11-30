@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { ShowBase, arrow, ramp } from './kit.ts';
-import { C, retag, tag } from './parts.ts';
-import { concreteTexture, crackTube, growCrack, ringCrack, soilTexture, vertCrack } from './crack.ts';
+import { C, fade, retag, tag } from './parts.ts';
+import { CrackSet, concreteTexture, crackTube, growCrack, ringCrack, soilTexture, surfaceCrack, vertCrack } from './crack.ts';
 
 /**
  * 07章の新しい場面(どれも模式図。曲線の形は説明用で、特定の材料の値ではない)。
  * 0: 履歴 — 鋼の棒を引いて戻す(除荷で伸びが残る)、押し引きを繰り返すとループを描く
- * 1: コンクリート — 圧縮は頂上の後に下がり(軟化)、押す向きに沿って縦に割れる。引張は小さな力で、引く向きと直角にぐるりと割れる
+ * 1: コンクリート — 圧縮は頂上の後に下がる(軟化)。大きなひびは頂上のあたりでほぼ一度に現れ、頂上の後に開く。
+ *    壊れ方は端の条件で変わる: 端が滑る(摩擦なし)なら押す向きに沿って縦に割れ、ふつうの試験(加圧板の摩擦で端が拘束)なら
+ *    上下に円錐が残り斜めに割れる。引張は小さな力で、引く向きと直角にぐるりと割れる
  * 2: 地盤 — まわりから押さえる力(拘束圧)が大きいほど硬く強い。ひずみが大きいほど硬さが下がる
  */
 
@@ -119,16 +121,19 @@ function aimArrow(g: THREE.Group, base: THREE.Vector3, dir: THREE.Vector3) {
 }
 
 /** 試験体の上下の端に、引く(外向き)・押す(内向き)の矢印。s > 0 で引く。len は矢印の長さ */
-function endArrows(top: THREE.Group, bot: THREE.Group, yTop: number, yBot: number, s: number, len: number) {
+function endArrows(top: THREE.Group, bot: THREE.Group, yTop: number, yBot: number, s: number, len: number, x = SX) {
   const g = 0.05;
   if (s >= 0) {
-    aimArrow(top, new THREE.Vector3(SX, yTop + g, 0), new THREE.Vector3(0, len, 0));
-    aimArrow(bot, new THREE.Vector3(SX, yBot - g, 0), new THREE.Vector3(0, -len, 0));
+    aimArrow(top, new THREE.Vector3(x, yTop + g, 0), new THREE.Vector3(0, len, 0));
+    aimArrow(bot, new THREE.Vector3(x, yBot - g, 0), new THREE.Vector3(0, -len, 0));
   } else {
-    aimArrow(top, new THREE.Vector3(SX, yTop + g + len, 0), new THREE.Vector3(0, -len, 0));
-    aimArrow(bot, new THREE.Vector3(SX, yBot - g - len, 0), new THREE.Vector3(0, len, 0));
+    aimArrow(top, new THREE.Vector3(x, yTop + g + len, 0), new THREE.Vector3(0, -len, 0));
+    aimArrow(bot, new THREE.Vector3(x, yBot - g - len, 0), new THREE.Vector3(0, len, 0));
   }
 }
+/** 押す場面で円柱を2本並べる x(左 = 端が滑る、右 = 端を拘束) */
+const XA = -1.85;
+const XB = -0.75;
 
 const STEEL = new THREE.Color('#b4bfd0');
 const TENS = new THREE.Color('#ea580c');
@@ -143,15 +148,22 @@ export class Ch07Show extends ShowBase {
   private barMat = new THREE.MeshStandardMaterial({ color: '#b4bfd0', metalness: 0.5, roughness: 0.4 });
   // 1: コンクリートの円柱の供試体と、ひび
   private conc = new THREE.Group();
-  private vCracks: THREE.Mesh[] = [];
+  /** 右の円柱(端を拘束したふつうの試験) */
+  private concB = new THREE.Group();
+  private vSet: CrackSet;
+  private coneSet: CrackSet;
   private rCracks: THREE.Mesh[] = [];
+  /** 端が滑る円柱の、加圧板との間の滑る板(白) */
+  private slip: THREE.Mesh[] = [];
+  /** 残る円錐の輪郭(点線) */
+  private coneLine!: THREE.Group;
   // 2: 土の試料(まわりを膜で包み、上下に台。まわりから押さえ、上から押す)
   private soil = new THREE.Group();
   private press: THREE.Group[] = [];
   private axial = arrow(C.load);
   // 上下の端の力の矢印(0・1 の場面)
-  private ends = [arrow(C.load), arrow(C.load)];
-  private tags = [tag('', C.mark, 0.4), tag('', C.red, 0.4), tag('', '#1f2a44', 0.4)];
+  private ends = [arrow(C.load), arrow(C.load), arrow(C.load), arrow(C.load)];
+  private tags = [tag('', C.mark, 0.4), tag('', C.red, 0.4), tag('', '#1f2a44', 0.4), tag('', '#1f2a44', 0.4)];
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
@@ -167,14 +179,54 @@ export class Ch07Show extends ShowBase {
     const H = 1.3;
     const tex = concreteTexture();
     tex.repeat.set(2, 1.5);
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+    const cm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48), cm);
     this.conc.add(cyl);
-    // 押したとき: 押す向きに沿って縦に割れる(4 本)。引いたとき: 引く向きと直角に、ぐるりと一周割れる(2 本)
-    for (let i = 0; i < 4; i++) {
-      const c = crackTube(vertCrack(R, 0.4 + (i * Math.PI) / 2, H / 2 - 0.04, -H / 2 + 0.04, 0.05, 31 + i), 0.008);
-      this.vCracks.push(c);
-      this.conc.add(c);
+    this.concB.add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48), cm));
+    // 上下の鋼の加圧板。左は板との間に滑る板(白)を挟む
+    const pm = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.5, roughness: 0.4 });
+    for (const g of [this.conc, this.concB])
+      for (const sy of [1, -1]) {
+        const pl = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.07, R + 0.07, 0.06, 48), pm);
+        pl.position.y = sy * (H / 2 + 0.03 + (g === this.conc ? 0.016 : 0));
+        g.add(pl);
+      }
+    for (const sy of [1, -1]) {
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.016, 48), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 }));
+      sl.position.y = sy * (H / 2 + 0.008);
+      this.slip.push(sl);
+      this.conc.add(sl);
     }
+    // 押したとき、端が滑る: 押す向きに沿って縦に割れる(全高に4本)
+    const radii = [0.004, 0.007, 0.011];
+    this.vSet = new CrackSet([0, 1, 2, 3].map((i) => vertCrack(R, 0.4 + (i * Math.PI) / 2, H / 2 - 0.02, -H / 2 + 0.02, 0.04, 31 + i)), '#1f2a44', radii);
+    this.conc.add(this.vSet.group);
+    // 押したとき、端を拘束: 上下から斜めに走るひび(上と下で向きが逆)= 上下に円錐が残る壊れ方。真ん中に縦のひび
+    const cone: THREE.Vector3[][] = [];
+    // 斜めのひび: 端の近くから真ん中の高さへ、約 60° の傾き。上半分と下半分で向きが逆(砂時計の形)
+    for (let k = 0; k < 6; k++) {
+      const th = (k * Math.PI) / 3 + 0.3;
+      cone.push(surfaceCrack(R, th, H / 2 - 0.03, th + 1.15, 0.0, 0.012, 61 + k));
+      cone.push(surfaceCrack(R, th + 0.5, -H / 2 + 0.03, th + 1.65, 0.0, 0.012, 71 + k));
+    }
+    this.coneSet = new CrackSet(cone, '#1f2a44', radii);
+    this.concB.add(this.coneSet.group);
+    // 残る円錐の輪郭(手前の面に点線)。上と下の端から、真ん中の少し手前に頂点
+    const ch = 0.55;
+    const cl = new THREE.Group();
+    for (const [x1, y1, x2, y2] of [
+      [-R, H / 2, 0, H / 2 - ch],
+      [0, H / 2 - ch, R, H / 2],
+      [-R, -H / 2, 0, -H / 2 + ch],
+      [0, -H / 2 + ch, R, -H / 2],
+    ]) {
+      const m = crackTube([new THREE.Vector3(x1, y1, R + 0.03), new THREE.Vector3(x2, y2, R + 0.03)], 0.009, C.red);
+      (m.material as THREE.MeshStandardMaterial).transparent = true;
+      cl.add(m);
+    }
+    this.coneLine = cl;
+    this.concB.add(cl);
+    // 引いたとき: 引く向きと直角に、ぐるりと一周割れる(2 本)
     for (const [y, sd] of [
       [0.12, 51],
       [-0.28, 57],
@@ -199,12 +251,12 @@ export class Ch07Show extends ShowBase {
     this.soil.position.set(SX, SY, 0);
     for (let i = 0; i < 8; i++) this.press.push(arrow(C.load));
     for (const a of [...this.press, this.axial, ...this.ends]) a.scale.set(0.75, 1, 0.75);
-    this.scene.add(this.g.group, this.bar, this.conc, this.soil, ...this.press, this.axial, ...this.ends, ...this.tags);
+    this.scene.add(this.g.group, this.bar, this.conc, this.concB, this.soil, ...this.press, this.axial, ...this.ends, ...this.tags);
     this.setScene(0);
   }
 
   private hide() {
-    for (const o of [this.bar, this.conc, this.soil, ...this.press, this.axial, ...this.ends, ...this.tags]) o.visible = false;
+    for (const o of [this.bar, this.conc, this.concB, this.soil, ...this.press, this.axial, ...this.ends, ...this.tags]) o.visible = false;
   }
 
   protected tick() {
@@ -212,14 +264,14 @@ export class Ch07Show extends ShowBase {
     const narrow = this.aspect < 1.2;
     const s = this.sceneIndex;
     if (s === 0) this.tickHist(this.cyc(26));
-    else if (s === 1) this.tickConc(this.cyc(24));
+    else if (s === 1) this.tickConc(this.cyc(27));
     else this.tickSoil(this.cyc(20));
     // スマホは狭いので、グラフのそばの補足の札は出さない(語りに同じことがある)
     if (narrow) this.tags[1].visible = false;
     // 履歴のループは下(負の応力)まで描くので、絵を少し下まで入れる
-    const cy = s === 0 ? 0.05 : 0.3;
-    if (narrow) this.look(0.0, cy, 2.3, s === 0 ? 1.85 : 1.6, 6, 6);
-    else this.look(-0.1, cy, 2.6, s === 0 ? 1.55 : 1.3, 6, 6);
+    const cy = s === 0 ? 0.05 : s === 1 ? 0.4 : 0.3;
+    if (narrow) this.look(-0.1, cy, 2.4, s === 0 ? 1.85 : s === 1 ? 1.75 : 1.6, 6, 6);
+    else this.look(-0.2, cy, 2.7, s === 0 ? 1.55 : s === 1 ? 1.45 : 1.3, 6, 6);
   }
 
   /** 棒の伸び(絵)。返り値は上の端・下の端の高さ */
@@ -261,13 +313,14 @@ export class Ch07Show extends ShowBase {
 
   private tickConc(t: number) {
     this.conc.visible = true;
-    const comp = t < 13;
+    const comp = t < 15;
+    const nar = this.aspect < 1.2;
     this.g.setCurves('conc', [
       { pts: CONC_C, color: '#0284c7' },
       { pts: CONC_T, color: '#ea580c' },
     ]);
-    const f = comp ? ramp(t, 1, 11) : 1;
-    const ft = comp ? 0 : ramp(t, 14, 20);
+    const f = comp ? ramp(t, 1, 12) : 1;
+    const ft = comp ? 0 : ramp(t, 16, 22);
     this.g.draw(0, f);
     this.g.draw(1, ft);
     const cur = comp ? CONC_C : CONC_T;
@@ -276,31 +329,55 @@ export class Ch07Show extends ShowBase {
     const sg = cur[Math.min(cur.length - 1, Math.floor(fc * (cur.length - 1)))][1];
     retag(this.g.xl, 'ひずみ(縮み →)', '#55637b', 0.36);
     retag(this.g.yl, '応力(圧縮 ↑)', '#55637b', 0.36);
-    const yT = SY + 0.65;
-    const yB = SY - 0.65;
-    // 押す: 矢印は内向き(応力に比例)。引く: 外向き。引張の力はとても小さいので、矢印は 4 倍に描く
-    if (comp) endArrows(this.ends[0], this.ends[1], yT, yB, -1, 0.62 * (sg / 0.85));
-    else endArrows(this.ends[0], this.ends[1], yT, yB, 1, 0.62 * Math.min(1, (4 * Math.abs(sg)) / 0.36));
-    // 押したとき: 頂上(ひずみ 0.35 の所、f ≒ 0.37)を過ぎると、縦のひびが上から下へ進む
-    this.vCracks.forEach((c, i) => growCrack(c, comp ? ramp(f, 0.42 + 0.07 * i, 0.85 + 0.03 * i) : 1));
-    // 引いたとき: 引張の頂上(ft ≒ 0.2)で、ぐるりと一周のひびが回り込んで進む
-    this.rCracks.forEach((c, i) => growCrack(c, comp ? 0 : ramp(ft, 0.18 + 0.12 * i, 0.45 + 0.15 * i)));
-    // 引きの場面では、押したときのひびは消して、引張のひびだけを見せる
-    if (!comp) this.vCracks.forEach((c) => (c.visible = false));
-    const [a, b, c] = this.tags;
+    const yT = SY + 0.65 + 0.08;
+    const yB = SY - 0.65 - 0.08;
+    const [a, b, c, d] = this.tags;
+    if (comp) {
+      // 押す: 2本を並べる。左 = 端が滑る(縦に割れる)、右 = 端を拘束(円錐形・斜め)。同じ曲線で押す
+      this.concB.visible = true;
+      this.conc.position.set(XA, SY, 0);
+      this.concB.position.set(XB, SY, 0);
+      for (const sl of this.slip) sl.visible = true;
+      endArrows(this.ends[0], this.ends[1], yT, yB, -1, 0.55 * (sg / 0.85), XA);
+      endArrows(this.ends[2], this.ends[3], yT, yB, -1, 0.55 * (sg / 0.85), XB);
+      // 大きなひびは、頂上(f ≒ 0.35)の手前から頂上のあたりで、全高にほぼ一度に現れ、頂上の後に開いていく
+      const appear = ramp(f, 0.3, 0.36);
+      const open = ramp(f, 0.36, 0.8);
+      this.vSet.set(appear, open);
+      this.coneSet.set(appear, open);
+      // 頂上の後、ひびが開いてくると、残る円錐の形を点線で
+      const cn = ramp(f, 0.55, 0.7);
+      fade(this.coneLine, 0.85 * cn);
+      c.visible = d.visible = true;
+      retag(c, nar ? '滑る → 縦割れ' : '端が滑る → 縦に割れる', '#1f2a44', 0.3);
+      c.position.set(XA, 1.72, 0);
+      retag(d, nar ? '拘束 → 円錐形' : f > 0.55 ? '端を拘束 → 上下に円錐が残る' : '端を拘束 → 円錐形・斜め', '#1f2a44', 0.3);
+      d.position.set(XB, nar ? 1.45 : 1.72, 0);
+    } else {
+      // 引く: 1本だけ(別の円柱)
+      this.conc.position.set(SX, SY, 0);
+      for (const sl of this.slip) sl.visible = false;
+      endArrows(this.ends[0], this.ends[1], yT, yB, 1, 0.55 * Math.min(1, (4 * Math.abs(sg)) / 0.36));
+      this.vSet.set(0, 0);
+      c.visible = true;
+      retag(c, ft > 0.25 ? (nar ? 'ぐるりと割れる' : '引く向きと直角に、ぐるりと割れる') : nar ? '引く' : '別の円柱を引く', '#1f2a44', 0.34);
+      c.position.set(SX, SY + 1.15, 0);
+    }
+    // 引いたとき: 引張の頂上(ft ≒ 0.2)で、ぐるりと一周のひびがほぼ一度に回り込む
+    this.rCracks.forEach((m, i) => growCrack(m, comp ? 0 : ramp(ft, 0.2 + 0.05 * i, 0.3 + 0.05 * i)));
     a.visible = true;
     retag(a, comp ? '圧縮: 頂上の後に下がる' : '引張: すぐ割れる', comp ? '#0284c7' : C.red, 0.4);
     a.position.set(1.1, 1.55, 0);
-    b.visible = !comp && t > 18;
+    b.visible = !comp && t > 20;
     retag(b, 'ひび割れの表し方が効く', C.red, 0.38);
     b.position.set(1.1, -1.05, 0);
-    c.visible = true;
-    const nar = this.aspect < 1.2;
-    retag(c, comp ? (f > 0.45 ? (nar ? '縦に割れる' : '押す向きに沿って縦に割れる') : nar ? '押す' : 'コンクリートの円柱を押す') : ft > 0.25 ? (nar ? 'ぐるりと割れる' : '引く向きと直角に、ぐるりと割れる') : nar ? '引く' : '別の円柱を引く', '#1f2a44', 0.34);
-    c.position.set(SX, SY + 1.15, 0);
-    this.info.phase = comp ? 0 : 1;
+    this.info.phase = comp ? (f < 0.3 ? 0 : 2) : 1;
     this.caption = comp
-      ? 'コンクリートは、押すと頂上の後に力が下がる(軟化)。そのころ、押す向きに沿って縦のひびが広がる'
+      ? f < 0.3
+        ? '同じコンクリートの円柱を2本押す。左は端が滑る(加圧板との間に滑る板)、右はふつうの試験(加圧板の摩擦で端が広がれない)'
+        : f < 0.5
+          ? '頂上のあたりで、内部の細かいひびがつながり、大きなひびがほぼ一度に現れる'
+          : '頂上の後、ひびが開いて力が下がる(軟化)。端が滑れば縦に割れ、端が拘束されれば上下に円錐が残る。壊れ方は端の条件で変わる'
       : '引張には弱く、圧縮の 1 割ほどで、引く向きと直角にぐるりと割れる。割れた後に力がどう伝わるかの仮定が、結果に効く';
   }
 
