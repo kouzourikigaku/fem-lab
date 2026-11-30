@@ -6,10 +6,12 @@ import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './Cha
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
 const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[46%] max-w-[300px] flex-col gap-1.5 sm:left-4';
 
-const DIMS: [string, string, string, string][] = [
-  ['平面ひずみ', '奥行きの向きに伸び縮みしない(εz = 0)', '長い擁壁・トンネル・盛土の断面', '断面が奥行きにずっと同じで、奥行きの向きに拘束されているか'],
-  ['平面応力', '板厚の向きの応力が 0(σz = 0)', '薄い板を面の中の向きに引く・押す', '面の外への荷重・曲げがないか(あればシェル)'],
-  ['軸対称', '回転の軸のまわりにぐるりと同じ', '円筒のタンク・円い基礎', '形・材料・荷重・支えがすべて周方向に同じか(横の地震力・局所の荷重・非対称の座屈は不可)'],
+/** 次元の決め方: 3つ目の向きで、形・荷重・支えが変わるか */
+const DIMS: [string, string, string][] = [
+  ['奥行きにずっと同じ(長い物)', '2D 平面ひずみ', '奥行きの向きに伸び縮みしない(εz = 0)。長い擁壁・トンネル・盛土'],
+  ['薄くて、力は面の中だけ', '2D 平面応力', '板厚の向きの応力が 0(σz = 0)。薄い板を面の中の向きに引く・押す'],
+  ['軸のまわりにぐるりと同じ', '2D 軸対称', '軸を含む断面だけ。円筒のタンク・円い基礎(荷重・支えもぐるりと同じ)'],
+  ['どれでもない', '3D', '横からの力・面の外への力・局所の荷重・端の近く'],
 ];
 
 type InfoN = { phase: number };
@@ -21,17 +23,29 @@ const SEG_N: Segment<InfoN> = {
   info0: { phase: -1 },
   overlay: (at, i) => {
     if (at === 0) {
-      const n = Math.min(2, i.phase);
       if (i.phase < 0) return null;
+      // phase 0 = 立体と 2D の話、1〜3 = 3つの例、4 = 成り立たない例
+      const cur = i.phase - 1;
       return (
         <div className={box}>
           <div className={`${card} border-violet-300`}>
             <p className="text-[11px] font-bold" style={{ color: '#6d28d9' }}>
-              {DIMS[n][0]}
+              次元の決め方: 3つ目の向きで、形・荷重・支えが変わるか
             </p>
-            <p className="text-[11.5px] leading-snug">仮定: {DIMS[n][1]}</p>
-            <p className="text-[11.5px] leading-snug">例: {DIMS[n][2]}</p>
-            <p className="mt-0.5 text-[10.5px] leading-tight text-ink-dim">確かめる: {DIMS[n][3]}</p>
+            <table className="mt-0.5 w-full text-[11px] leading-snug">
+              <tbody>
+                {DIMS.map(([q, a], k) => (
+                  <tr key={k} className={k === cur ? 'bg-violet-100 font-bold' : cur >= 0 ? 'text-ink-dim' : ''}>
+                    <td className="py-0.5 pr-1 align-top">{q}</td>
+                    <td className="py-0.5 align-top whitespace-nowrap" style={{ color: k === 3 ? '#e11d48' : '#6d28d9' }}>
+                      → {a}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {cur >= 0 && <p className="mt-0.5 text-[10.5px] leading-tight text-ink-dim">{DIMS[cur][2]}</p>}
+            {cur < 0 && <p className="mt-0.5 text-[10.5px] leading-tight text-ink-dim">2D なら未知数が桁違いに少なく、計算も確かめも軽い</p>}
           </div>
         </div>
       );
@@ -55,15 +69,17 @@ const scenes: ChapterScene[] = [
   {
     text: {
       kicker: '2D か 3D か',
-      head: '要素を選ぶ前に、「次元」を決める',
-      body: '形・荷重・支えの条件によっては、断面だけの 2D で解けます。長い擁壁は平面ひずみ、薄い板の面の中の力は平面応力、円筒のタンクは軸対称。それぞれ成り立つ条件があります。',
+      head: '立体のまま解くか、「断面だけ(2D)」で解けるかを決める',
+      body: '実物はどれも立体ですが、3つ目の向きで形も荷重も支えも変わらないなら、断面だけの 2D で解け、計算も確かめも軽くなります。3つ目の向きをどう扱うかで、平面ひずみ・平面応力・軸対称と呼び分けます。',
     },
     seg: 1,
     at: 0,
-    cond: '形は模式図',
+    cond: '形は模式図。矢印と輪は、2D で省く3つ目の向き',
     side: (
       <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
-        <p className="font-bold">3D の効果を無視してよいか</p>
+        <p className="font-bold">「次元」とは</p>
+        <p className="mt-0.5">3D は縦・横・奥行きの立体のまま、2D は1枚の断面(平面)だけを、要素に切って解くこと。平面ひずみ・平面応力・軸対称は、2D にするときに省いた3つ目の向きを、どう仮定したかの名前です。報告書で「2次元解析」とあれば、どの仮定かを確かめます。</p>
+        <p className="mt-1.5 font-bold">3D の効果を無視してよいか</p>
         <p className="mt-0.5">両側の壁や地山で横から支えられる短い構造、局所にかかる荷重の広がり、端の近くは、断面だけでは表せません。迷うときは 3D のモデルと比べます。</p>
       </div>
     ),

@@ -334,15 +334,24 @@ export abstract class ShowBase {
       const pad = ((1 - tw) / 2) * W;
       const l = sx - sp.center.x * W + pad;
       const r = sx + (1 - sp.center.x) * W - pad;
-      if (r - l < w - 2 * M) {
+      // 札の付け根(物の位置)が画面の中にあるときだけ寄せる。視点を動かして物が画面の外へ出たら、札も一緒に外へ出す。
+      // 寄せる量も、札が付け根から離れない範囲まで(付け根が札の幅・高さの中に残る)
+      const inX = sx >= 0 && sx <= w;
+      const inY = sy >= top - 2.5 * H && sy <= bottom + 2.5 * H;
+      if (inX && inY && r - l < w - 2 * M) {
         if (l < left) sp.center.x -= (left - l) / W;
         else if (r > w - M) sp.center.x += (r - (w - M)) / W;
+        sp.center.x = Math.min(1.1, Math.max(-0.1, sp.center.x));
       }
       const t = sy - (1 - sp.center.y) * H + 0.12 * H;
       const bt = sy + sp.center.y * H - 0.12 * H;
       let dy = 0;
-      if (t < top) dy = top - t;
-      else if (bt > bottom) dy = bottom - bt;
+      if (inX && inY) {
+        if (t < top) dy = top - t;
+        else if (bt > bottom) dy = bottom - bt;
+        dy = Math.min(dy, (2.6 - sp.center.y) * H);
+        dy = Math.max(dy, (-1.6 - sp.center.y) * H);
+      }
       sp.center.y += dy / H;
       const op = (sp.material as THREE.SpriteMaterial).opacity;
       if (op > 0.35) {

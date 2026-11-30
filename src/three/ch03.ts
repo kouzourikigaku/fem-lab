@@ -4,7 +4,9 @@ import { C, fade, retag, tag } from './parts.ts';
 
 /**
  * 03章の新しい場面(どれも模式図。形と寸法は説明用)。
- * 0: 2D か 3D か — 長い擁壁(平面ひずみ)、薄い板の面内(平面応力)、円筒のタンク(軸対称)
+ * 0: 2D か 3D か — 実物はどれも立体。3つ目の向きで形も力も変わらないなら断面だけ(2D)で解ける。
+ *    その3つ目の向きの扱い方: 長い擁壁(奥行きにずっと同じ = 平面ひずみ)、薄い板の面内(板厚の向きの応力 0 = 平面応力)、
+ *    円筒のタンク(ぐるりと同じ = 軸対称)。どれにも当てはまらなければ 3D
  * 1: 単位奥行き — 擁壁の 1 m の切り出しと、力・断面力の単位
  * 2: 対称で切ってよい条件 — 門形の骨組み。荷重も形も左右対称でも、座屈の形は横に揺れる非対称になりうる
  */
@@ -47,7 +49,12 @@ export class Ch03Show extends ShowBase {
   private tankCut = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.4), new THREE.MeshStandardMaterial({ color: C.mark, emissive: C.mark, emissiveIntensity: 0.3, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
   private tankAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.8, 8), new THREE.MeshBasicMaterial({ color: '#1f2a44' }));
   private side = arrow(C.red);
-  private tags = [0, 1, 2, 3, 4, 5].map(() => tag('', C.mark, 0.42));
+  private tags = [0, 1, 2, 3, 4, 5, 6, 7].map(() => tag('', C.mark, 0.42));
+  /** 省く3つ目の向きの印: 擁壁の奥行き・板の厚さの矢印、タンクのまわりの輪 */
+  private depthArrow = arrow(C.mark);
+  private thickArrow = arrow(C.mark);
+  private ring = new THREE.Group();
+  private plateOut = arrow(C.red);
   // 2: 門形の骨組み
   private portal = new THREE.Group();
   private cols: THREE.Mesh[] = [];
@@ -73,6 +80,18 @@ export class Ch03Show extends ShowBase {
     }
     this.slice.renderOrder = this.tankCut.renderOrder = 2;
     this.scene.add(this.wall, this.slice, this.soil, this.plate, ...this.plateArrows, this.tank, this.tankCut, this.tankAxis, this.side, ...this.tags);
+    // 3つ目の向きの印。矢印は +y 向きに作られているので、奥行き(+z)へ倒す
+    for (const a of [this.depthArrow, this.thickArrow, this.plateOut]) a.rotation.x = Math.PI / 2;
+    const rm = new THREE.MeshStandardMaterial({ color: C.mark, emissive: C.mark, emissiveIntensity: 0.5, transparent: true });
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 8, 64, Math.PI * 1.55), rm);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 16), rm);
+    // 輪の終わり(角度 1.55π)に、まわる向きの矢じり
+    const th = Math.PI * 1.55;
+    head.position.set(0.95 * Math.cos(th), 0.95 * Math.sin(th), 0);
+    head.rotation.z = th;
+    this.ring.add(arc, head);
+    this.ring.rotation.x = -Math.PI / 2;
+    this.scene.add(this.depthArrow, this.thickArrow, this.ring, this.plateOut);
     // 骨組み: 柱 2 本(高さ 2.6)、梁(幅 3.0)
     const cm = mat(STEEL);
     for (const x of [-1.5, 1.5]) {
@@ -98,21 +117,28 @@ export class Ch03Show extends ShowBase {
 
   private hideAll() {
     for (const o of [this.wall, this.slice, this.soil, this.plate, ...this.plateArrows, this.tank, this.tankCut, this.tankAxis, this.side, ...this.tags, this.portal, ...this.loads, this.symPlane, this.ghost]) o.visible = false;
+    for (const o of [this.depthArrow, this.thickArrow, this.ring, this.plateOut]) o.visible = false;
   }
 
   protected tick() {
     this.hideAll();
     const s = this.sceneIndex;
     const narrow = this.aspect < 1.2;
-    if (s === 0) this.tickDims(this.cyc(30), narrow);
+    if (s === 0) this.tickDims(this.cyc(40), narrow);
     else if (s === 1) this.tickDepth(this.cyc(16), narrow);
     else this.tickSym(this.cyc(24), narrow);
   }
 
-  /** 3つの例を横に並べる(擁壁・板・タンク) */
+  /**
+   * 3つの例を横に並べる(擁壁・板・タンク)。40 秒:
+   * 0〜9 実物はどれも立体 → 9〜17 擁壁(奥行き)→ 17〜24 板(厚さ)→ 24〜31 タンク(まわり)→ 31〜40 成り立たない例
+   */
   private tickDims(t: number, narrow: boolean) {
     const gap = narrow ? 1.95 : 2.55;
     const xs = [-gap, 0, gap];
+    // いま話している例(0 擁壁・1 板・2 タンク)。それ以外は薄くする
+    const focus = t < 9 ? -1 : t < 17 ? 0 : t < 24 ? 1 : t < 31 ? 2 : 3;
+    const lit = (i: number) => (focus < 0 || focus === 3 || focus === i ? 1 : 0.3);
     // 擁壁(縮めて置く)
     const k = 0.75;
     for (const o of [this.wall, this.slice]) {
@@ -123,55 +149,95 @@ export class Ch03Show extends ShowBase {
     this.soil.visible = true;
     this.soil.scale.setScalar(k);
     this.soil.position.set(xs[0], 0, 0);
-    fade(this.slice, ramp(t, 1, 3));
+    fade(this.wall, 0.55 * lit(0));
+    fade(this.soil, 0.35 * lit(0));
+    // 断面(紫)は、擁壁の話から出す
+    fade(this.slice, 0.85 * ramp(t, 10, 12) * lit(0));
+    const dIn = ramp(t, 11, 13) * (focus === 0 ? 1 : 0);
+    this.depthArrow.visible = dIn > 0.05;
+    this.depthArrow.position.set(xs[0] - 0.19, 1.75, -1.45);
+    this.setLen(this.depthArrow, 4.1 * dIn);
     // 板(立てて置く): 面内に引く
     this.plate.visible = true;
     this.plate.position.set(xs[1], 0.75, 0);
-    const pin = ramp(t, 9, 11);
+    fade(this.plate, lit(1));
+    const pin = ramp(t, 18, 20) * (focus === 1 || focus === 3 ? 1 : 0);
     this.plateArrows.forEach((a, i) => {
       a.visible = pin > 0.05;
       placeArrow(a, xs[1] + (i ? 0.8 : -0.8), 0.75, 0, (i ? 0.5 : -0.5) * pin, 0);
     });
-    // 板の面外の荷重(成り立たない例)
-    const out = ramp(t, 22, 23) * (1 - ramp(t, 29, 30));
+    const tIn = ramp(t, 19.5, 21) * (focus === 1 ? 1 : 0);
+    this.thickArrow.visible = tIn > 0.05;
+    this.thickArrow.position.set(xs[1] + 0.45, 1.05, 0.03);
+    this.setLen(this.thickArrow, 0.55 * tIn);
     // タンク: 回転の軸と、軸を含む断面
     this.tank.visible = this.tankAxis.visible = true;
     this.tank.position.set(xs[2], 0.72, 0);
+    fade(this.tank, 0.5 * lit(2));
     this.tankAxis.position.set(xs[2], 0.9, 0);
-    const cut = ramp(t, 15, 17);
+    const cut = ramp(t, 25, 27) * (focus === 2 || focus === 3 ? 1 : 0);
     this.tankCut.visible = cut > 0.02;
     fade(this.tankCut, 0.8 * cut);
     this.tankCut.position.set(xs[2] + 0.375, 0.72, 0);
-    // 成り立たない例: 横からの力(タンク)と面外の力(板)
+    const rIn = ramp(t, 26, 27.5) * (focus === 2 ? 1 : 0);
+    this.ring.visible = rIn > 0.05;
+    fade(this.ring, rIn);
+    this.ring.position.set(xs[2], 1.55, 0);
+    // 成り立たない例: タンクに横からの力、板に面の外への力
+    const out = ramp(t, 32, 33) * (1 - ramp(t, 39, 40));
     this.side.visible = out > 0.05;
     placeArrow(this.side, xs[2] - 1.45, 0.9, 0, 0.55 * out, 0);
-    const labels: [string, number, number, string][] = [
-      ['平面ひずみ(長い擁壁の断面)', xs[0], 1.75, C.mark],
-      ['平面応力(薄い板の面内)', xs[1], 1.75, C.mark],
-      ['軸対称(円筒のタンク)', xs[2], 1.75, C.mark],
-    ];
-    labels.forEach(([txt, x, y, c], i) => {
-      const on = [ramp(t, 2, 3), ramp(t, 9, 10), ramp(t, 15, 16)][i];
-      const tg = this.tags[i];
-      tg.visible = on > 0.5;
-      retag(tg, txt, c, 0.42);
-      tg.position.set(x, y, 0);
-    });
-    const ng = this.tags[3];
-    ng.visible = out > 0.5;
-    retag(ng, '横からの地震力 → 軸対称では扱えない', C.red, 0.4);
-    ng.position.set(xs[2], 0.12, 1.0);
-    this.info.phase = t < 9 ? 0 : t < 15 ? 1 : t < 22 ? 2 : 3;
+    this.plateOut.visible = out > 0.05;
+    this.plateOut.position.set(xs[1], 0.75, 0.75);
+    this.plateOut.rotation.x = -Math.PI / 2;
+    this.setLen(this.plateOut, 0.6 * out);
+    // 札: 名前は各例の上、説明は印のそば
+    const T = this.tags;
+    const show = (i: number, on: boolean, txt: string, x: number, y: number, z: number, c: string = C.mark, sz = 0.42) => {
+      T[i].visible = on;
+      retag(T[i], txt, c, sz);
+      T[i].position.set(x, y, z);
+    };
+    show(0, t < 9, '実物はどれも「立体」(3D)', 0, 2.35, 0, '#1f2a44', 0.46);
+    show(1, t >= 4.5 && t < 9, 'でも、3つ目の向きで何も変わらないなら、断面だけ(2D)で解ける', 0, 2.0, 0, C.mark, 0.4);
+    show(2, focus === 0, '平面ひずみ(断面だけを解く)', xs[0], 2.5, 0, C.mark, 0.36);
+    show(3, dIn > 0.6, '奥行き: ずっと同じ → 伸び縮み 0', xs[0] - 0.19, 2.15, 1.6, C.mark, 0.3);
+    show(4, focus === 1, '平面応力(面だけを解く)', xs[1], 1.5, 0, C.mark, 0.3);
+    show(5, tIn > 0.6, '板厚の向き: 応力 0', xs[1] + 0.5, 1.22, 0.45, C.mark, 0.26);
+    show(6, focus === 2, '軸対称(軸を含む断面だけ)', xs[2], 2.2, 0, C.mark, 0.34);
+    show(7, rIn > 0.6 || out > 0.5, out > 0.5 ? '横からの力・面の外への力 → 3D で' : 'まわり: ぐるりと同じ', out > 0.5 ? 0 : xs[2], out > 0.5 ? 2.3 : 1.85, out > 0.5 ? 0 : 1.0, out > 0.5 ? C.red : C.mark, out > 0.5 ? 0.38 : 0.32);
+    this.info.phase = focus < 0 ? 0 : focus + 1;
     this.caption =
-      t < 9
-        ? '長くて断面が同じ擁壁: 奥行きの向きに伸び縮みしない、として断面だけを解く(平面ひずみ)'
-        : t < 15
-          ? '薄い板を面の中の向きに引く: 板厚の向きの応力を 0 とする(平面応力)'
-          : t < 22
-            ? '形・材料・荷重・支えがぐるりと同じ円筒: 軸を含む断面だけを解く(軸対称)'
-            : '成り立たない例: 横からの力、局所の荷重、板の面の外への曲げ。そのときは 3D(シェル・ソリッド)で';
-    if (narrow) this.look(0, 0.95, 3.0, 1.4, 14, 16);
+      t < 4.5
+        ? '実物はどれも立体。全部を立体のまま細かく切ると、未知数(節点の動き)が多く、計算も確かめも重くなる'
+        : t < 9
+          ? '3つ目の向きで形も荷重も支えも変わらないなら、断面だけの「2D」で解ける。何次元で解くかを最初に決める'
+          : t < 17
+            ? '長い擁壁: 奥行きの向きにずっと同じ。奥行きの向きに伸び縮みしないとして、断面だけを解く(平面ひずみ)'
+            : t < 24
+              ? '薄い板を面の中の向きに引く: 板厚の向きの応力を 0 として、面だけを解く(平面応力)'
+              : t < 31
+                ? '軸のまわりにぐるりと同じ円筒: 軸を含む断面だけを解く(軸対称)'
+                : 'どれにも当てはまらない(横からの力・面の外への力・局所の荷重)ときは、立体のまま 3D で';
+    // いま話している例へ寄る(擁壁は奥行きが見えるよう斜めから)。はじめと終わりは3つを並べて
+    const n = narrow ? 1.3 : 1;
+    if (focus === 0) this.look(xs[0] + 0.1, narrow ? 1.3 : 1.05, 1.75 * n, 1.2 * n, 40, 18);
+    else if (focus === 1) this.look(xs[1] + 0.1, 0.85, 1.25 * n, 0.85 * n, 58, 12);
+    else if (focus === 2) this.look(xs[2], 0.95, 1.5 * n, 1.05 * n, 22, 20);
+    else if (narrow) this.look(0, 0.95, 3.0, 1.4, 14, 16);
     else this.look(0, 0.95, 3.75, 1.15, 14, 14);
+  }
+
+  /** 奥行きの向きに倒した矢印の長さ(根元は position) */
+  private setLen(g: THREE.Group, len: number) {
+    const a = Math.abs(len);
+    const shaft = g.getObjectByName('shaft')!;
+    const head = g.getObjectByName('head')!;
+    const sl = Math.max(0.01, a - 0.26);
+    shaft.scale.y = sl;
+    shaft.position.y = sl / 2;
+    head.position.y = sl + 0.13;
+    g.scale.setScalar(0.7);
   }
 
   /** 単位奥行き */
@@ -181,6 +247,8 @@ export class Ch03Show extends ShowBase {
       o.scale.setScalar(1);
       o.position.set(0, 0, 0);
     }
+    fade(this.soil, 0.35);
+    fade(this.slice, 0.85);
     const s = ramp(t, 2, 5);
     this.slice.position.z = 2.5 * s;
     fade(this.wall, 0.55 - 0.3 * s);
