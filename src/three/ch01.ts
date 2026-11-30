@@ -335,15 +335,17 @@ export class Ch01Show extends ShowBase {
     this.ceiling.visible = this.plate.visible = this.pull.visible = true;
     const xs = [-0.45, 0.45];
     const stretch = Math.min(r.u, 2.2) * 0.12;
-    this.ceiling.position.set(0, 2.2, 0);
+    // 引く矢印が床を突き抜けないよう、天井を高めに(2.9)
+    const Y = 2.9;
+    this.ceiling.position.set(0, Y, 0);
     this.springs.forEach((s, i) => {
       s.visible = true;
       const len = 1.4 + stretch;
       s.scale.set(1, len / 1.4, 1);
-      s.position.set(xs[i], 2.2 - 0.06 - len / 2, 0);
+      s.position.set(xs[i], Y - 0.06 - len / 2, 0);
       (s.material as THREE.MeshStandardMaterial).color.set(r.yielded[i] ? C.red : STEEL);
     });
-    const yb = 2.2 - 0.06 - (1.4 + stretch) - 0.05;
+    const yb = Y - 0.06 - (1.4 + stretch) - 0.05;
     this.plate.position.set(0, yb, 0);
     setArrow(this.pull, 0, yb - 0.1, -0.5 - 0.25 * P);
     this.bars.forEach((b, i) => {
@@ -362,7 +364,7 @@ export class Ch01Show extends ShowBase {
     b.position.set(1.57, 1.35, 0);
     c.visible = r.yielded[0];
     retag(c, '硬いばねが先に降伏 → 残りをもう1本が受ける', C.red, 0.4);
-    c.position.set(0, 2.6, 0);
+    c.position.set(0, Y + 0.4, 0);
     this.info.phase = !r.yielded[0] ? 0 : P < 1.99 ? 1 : 2;
     this.info.P = P;
     this.info.f0 = r.f[0];
@@ -373,8 +375,8 @@ export class Ch01Show extends ShowBase {
         : this.info.phase === 1
           ? '硬いばねが先に降伏すると、それ以上は力を受けず、増えた分はもう1本が受ける(力の再配分)'
           : '2本とも降伏すると、それ以上は持てない(耐力 = 2本の降伏の力の和)';
-    if (narrow) this.look(0.4, 1.3, 1.8, 1.6, 10, 8);
-    else this.look(0.5, 1.3, 2.1, 1.35, 10, 8);
+    if (narrow) this.look(0.4, 1.65, 1.9, 1.85, 10, 8);
+    else this.look(0.5, 1.65, 2.2, 1.65, 10, 8);
   }
 
   private tickKinds(t: number, narrow: boolean) {

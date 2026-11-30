@@ -143,7 +143,7 @@ const scenes: ChapterScene[] = [
       </div>
     ),
   },
-  { text: BC[3], seg: 0, at: 3, cond: condBC(3, 0) },
+  { text: BC[3], seg: 0, at: 3, cond: '弾性の梁、真ん中に集中荷重。揺れの形は模式図' },
 ];
 
 /** 04章 範囲・境界・接合(前の版の映像8・5 の場面 + 新しい場面) */

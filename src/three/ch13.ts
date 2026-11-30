@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { factorInputs, factorOutput, governing } from '../physics/factor.ts';
 import { ShowBase, arrow, ramp, setArrow } from './kit.ts';
 import { C, fade, retag, tag } from './parts.ts';
+import { beamCrack, crackTube, growCrack } from './crack.ts';
 
 /**
  * 13章の新しい場面。
@@ -39,18 +40,24 @@ export class Ch13Show extends ShowBase {
     this.beam = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c9c2b4', roughness: 0.85 }));
     this.beam.frustumCulled = false;
     this.sups.forEach((s, i) => s.position.set((i ? 1 : -1) * (SPAN / 2 - 0.15), -0.33, 0));
-    const lm = new THREE.MeshBasicMaterial({ color: '#1f2a44', transparent: true });
+    // 曲げのひび: 下の面(引張)で割れ、両側の面を上へ。真ん中ほど高くまで
     for (let i = -3; i <= 3; i++) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.22, 0.02), lm);
-      c.position.set(i * 0.22, -0.09, 0.18);
-      this.cracks.add(c);
+      const x = i * 0.22;
+      const { front, back } = beamCrack(0.4, 0.35, x, 0.1 - 0.07 * Math.abs(i), 0.012, 71 + i);
+      const g = new THREE.Group();
+      g.add(crackTube(front, 0.007), crackTube(back, 0.007));
+      g.userData.x = x;
+      this.cracks.add(g);
     }
+    // せん断のひび(斜め): 支点の近くで、下から荷重の方へ斜めに上る
     for (const sx of [-1, 1])
       for (let k = 0; k < 3; k++) {
-        const c = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.42, 0.02), new THREE.MeshBasicMaterial({ color: C.red, transparent: true, toneMapped: false }));
-        c.position.set(sx * (1.05 - 0.15 * k), 0, 0.18);
-        c.rotation.z = sx * 0.75;
-        this.shearCracks.add(c);
+        const x = sx * (1.2 - 0.17 * k);
+        const { front, back } = beamCrack(0.4, 0.35, x, 0.17, 0.012, 91 + k + (sx > 0 ? 10 : 0), -sx * 0.9);
+        const g = new THREE.Group();
+        g.add(crackTube(front, 0.008, C.red), crackTube(back, 0.008, C.red));
+        g.userData.x = x;
+        this.shearCracks.add(g);
       }
     for (let i = 0; i < 4; i++) {
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1, 0.3), new THREE.MeshStandardMaterial({ color: '#94a3b8', transparent: true }));
@@ -77,6 +84,20 @@ export class Ch13Show extends ShowBase {
     }
     p.needsUpdate = true;
     this.beam.geometry.computeVertexNormals();
+    // ひびも梁のたわみに合わせて下げる(ひびの位置 x でのたわみ)
+    for (const g of [...this.cracks.children, ...this.shearCracks.children]) {
+      const u = (g.userData.x as number) / (SPAN / 2);
+      g.position.y = -(d + vib) * (1 - u * u);
+    }
+  }
+  /** ひびの組を割合 f(0〜1)まで進める。i 本目から少しずつ遅らせる */
+  private grow(group: THREE.Group, f: number) {
+    group.visible = f > 0.001;
+    const n = group.children.length;
+    group.children.forEach((g, i) => {
+      const fi = Math.max(0, Math.min(1, f * 1.6 - (0.6 * i) / n));
+      for (const m of g.children) growCrack(m as THREE.Mesh, fi);
+    });
   }
 
   private hide() {
@@ -97,12 +118,13 @@ export class Ch13Show extends ShowBase {
     this.beam.visible = this.load.visible = true;
     for (const s of this.sups) s.visible = true;
     const k = t < 7 ? 0 : t < 14 ? 1 : t < 21 ? 2 : 3;
-    const d = k === 0 ? 0.25 * ramp(t, 1, 4) : k === 3 ? 0.12 + 0.35 * ramp(t, 22, 25) : 0.12;
+    // 壊れる段階のたわみは、梁の下の面が床に潜らない所まで
+    const d = k === 0 ? 0.25 * ramp(t, 1, 4) : k === 3 ? 0.12 + 0.24 * ramp(t, 22, 25) : 0.12;
     const vib = k === 2 ? 0.05 * Math.sin(this.time * 14) * ramp(t, 14, 15) : 0;
     this.setBeam(d, vib);
     setArrow(this.load, 0, 1.0, -0.6);
     // fade は見え方も切り替えるので、ひび割れを出す段階だけ呼ぶ
-    if (k === 1 || k === 3) fade(this.cracks, k === 1 ? ramp(t, 8, 9) : 1);
+    if (k === 1 || k === 3) this.grow(this.cracks, k === 1 ? ramp(t, 8, 11) : 1);
     this.hinge.visible = k === 3 && t > 24;
     this.hinge.position.set(0, -d, 0.2);
     const [a] = this.tags;
@@ -126,10 +148,9 @@ export class Ch13Show extends ShowBase {
     for (const s of this.sups) s.visible = true;
     this.setBeam(0.12);
     setArrow(this.load, 0, 1.0, -0.6);
-    this.cracks.visible = true;
-    const sc = ramp(t, 8, 10);
-    this.shearCracks.visible = sc > 0.02;
-    fade(this.shearCracks, sc);
+    this.grow(this.cracks, ramp(t, 1, 4));
+    const sc = ramp(t, 8, 11);
+    this.grow(this.shearCracks, sc);
     const [a, b] = this.tags;
     a.visible = true;
     retag(a, '曲げのひび割れ(縦): 追える', '#1f2a44', 0.4);

@@ -128,7 +128,8 @@ export class Stage5Show extends ShowBase {
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.addFloor(-0.02);
+    // 柱の下の支えの記号が床に潜らないよう、床を支えの下に
+    this.addFloor(-0.3);
     this.cols.forEach((c, i) => {
       this.scene.add(c.group);
       this.loads[i].scale.set(1.4, 1, 1.4);

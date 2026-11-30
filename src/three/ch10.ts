@@ -47,8 +47,9 @@ const SEGS: { pts: [number, number][]; stable: boolean }[] = (() => {
   return out;
 })();
 
-const SA = 1.3; // 模型の横の縮尺
-export const SH = 6; // 模型の高さの誇張(浅いので)
+const SA = 1.6; // 模型の横の縮尺
+export const SH = 10; // 模型の高さの誇張(浅いので)
+const CX = -1.8; // 模型の真ん中
 
 export class Ch10Show extends ShowBase {
   info = { phase: -1, k: 0 };
@@ -60,22 +61,36 @@ export class Ch10Show extends ShowBase {
   private iterLine: THREE.Line;
   private iterGeo = new THREE.BufferGeometry();
   private tags = [0, 1].map(() => tag('', C.mark, 0.4));
+  /** 押す前の形(点線)、押し下げの量(紫の縦線)、荷重と押し下げの札 */
+  private ghost: THREE.Line;
+  private dropLine: THREE.Line;
+  private loadTag = tag('', C.load, 0.4);
+  private dropTag = tag('', C.mark, 0.38);
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.addFloor(-1.2);
-    this.g.group.position.set(0.35, 0.1, 0);
+    this.addFloor(-1.75);
+    this.g.group.position.set(0.5, 0.1, 0);
+    const top0 = new THREE.Vector3(CX, ARCH.h * SH, -0.02);
+    this.ghost = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(CX - ARCH.a * SA, 0, -0.02), top0, new THREE.Vector3(CX + ARCH.a * SA, 0, -0.02)]),
+      new THREE.LineDashedMaterial({ color: '#64748b', dashSize: 0.08, gapSize: 0.05 }),
+    );
+    this.ghost.computeLineDistances();
+    this.dropLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([top0, top0.clone()]), new THREE.LineBasicMaterial({ color: C.mark }));
+    this.dropLine.frustumCulled = false;
+    this.scene.add(this.ghost, this.dropLine, this.loadTag, this.dropTag);
     this.iterLine = new THREE.Line(this.iterGeo, new THREE.LineBasicMaterial({ color: C.red }));
     this.iterLine.frustumCulled = false;
     this.g.group.add(this.iterLine);
-    this.supports.forEach((s, i) => s.position.set(-1.55 + (i ? 2 * ARCH.a * SA : 0) - ARCH.a * SA + ARCH.a * SA, -0.1, 0));
+    this.supports.forEach((s, i) => s.position.set(CX + (i ? 1 : -1) * ARCH.a * SA, -0.1, 0));
     this.scene.add(...this.bars, this.apex, ...this.supports, this.load, this.g.group, ...this.tags);
     this.setScene(0);
   }
 
   /** 模型を押し下げ v で描く(左の中心 cx)。P は釣り合う荷重(負なら上向きに引き上げる) */
   private drawArch(v: number, P = archP(v)) {
-    const cx = -1.55 + ARCH.a * SA - ARCH.a * SA;
+    const cx = CX;
     const left = new THREE.Vector3(cx - ARCH.a * SA, 0, 0);
     const right = new THREE.Vector3(cx + ARCH.a * SA, 0, 0);
     const top = new THREE.Vector3(cx, (ARCH.h - v) * SH, 0);
@@ -96,13 +111,27 @@ export class Ch10Show extends ShowBase {
     // 荷重の向き: 押す(正)なら上から下向き、引き上げる(負)なら下から上向き。ほぼ 0 なら出さない
     const r = P / PEAK;
     this.load.visible = Math.abs(r) > 0.03;
-    const len = 0.35 + 0.3 * Math.min(1.5, Math.abs(r));
+    // 矢印の長さは荷重に比例(頂上の荷重で 0.85)。札に荷重の大きさ
+    const len = 0.85 * Math.min(1.4, Math.abs(r));
     if (r >= 0) setArrow(this.load, top.x, top.y + 0.1 + len, -len);
     else setArrow(this.load, top.x, top.y - 0.1 - len, len);
+    this.loadTag.visible = this.load.visible;
+    retag(this.loadTag, this.aspect < 1.2 ? `荷重 ${r.toFixed(2)}` : `荷重 ${r.toFixed(2)}(頂上を 1)`, C.load, 0.4);
+    this.loadTag.position.set(top.x + 0.85, r >= 0 ? top.y + 0.1 + len * 0.6 : top.y - 0.1 - len * 0.6, 0);
+    // 押す前の形と、押し下げの量
+    this.ghost.visible = true;
+    const dp = this.dropLine.geometry.attributes.position as THREE.BufferAttribute;
+    dp.setXYZ(0, cx - 0.12, ARCH.h * SH, 0.05);
+    dp.setXYZ(1, cx - 0.12, top.y, 0.05);
+    dp.needsUpdate = true;
+    this.dropLine.visible = v > 0.005;
+    this.dropTag.visible = v > 0.02;
+    retag(this.dropTag, v > ARCH.h * 1.05 ? '押し下げ(裏返った)' : '押し下げ', C.mark, 0.36);
+    this.dropTag.position.set(cx - 0.75, (ARCH.h * SH + top.y) / 2, 0);
   }
 
   protected tick() {
-    for (const o of [...this.bars, this.apex, ...this.supports, this.load, ...this.tags]) o.visible = false;
+    for (const o of [...this.bars, this.apex, ...this.supports, this.load, ...this.tags, this.ghost, this.dropLine, this.loadTag, this.dropTag]) o.visible = false;
     this.g.group.visible = true;
     const narrow = this.aspect < 1.2;
     const s = this.sceneIndex;
@@ -115,8 +144,10 @@ export class Ch10Show extends ShowBase {
     else if (s === 2) this.tickPath('disp', DISP_STEPS, t);
     else if (s === 3) this.tickPath('arc', ARC_STEPS.filter((_, i) => i % 6 === 0), t);
     else this.tickDynamic(t);
-    if (narrow) this.look(-0.25, 0.3, 2.95, 1.45, 0, 6);
-    else this.look(-0.25, 0.3, 2.85, 1.2, 0, 6);
+    // スマホは狭いので、グラフの上の説明の札は出さない(見出しの説明文に同じことがある)
+    if (narrow) this.tags[0].visible = false;
+    if (narrow) this.look(-0.3, 0.2, 3.3, 1.9, 0, 6);
+    else this.look(-0.3, 0.2, 3.2, 1.55, 0, 6);
   }
 
   /** 釣り合いの線: 荷重制御で安定な所は実線、不安定な所は点線 */

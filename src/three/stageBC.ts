@@ -7,12 +7,18 @@ const UNI = simpleDistDefl(() => 1);
 const TRAP = simpleDistDefl(TRAP_Q);
 import { ShowBase, arrow, placeArrow, ramp, setArrow, tube } from './kit.ts';
 import { C, fade, retag, tag } from './parts.ts';
+import { Graph } from './ch07.ts';
+
+/** 回転ばねの硬さ: 0〜1 の割合 f → α(対数で 0.05〜2000。f = 0 はピン、1 は固定) */
+const alphaAt = (f: number) => (f <= 0 ? 0 : f >= 1 ? Infinity : 0.05 * Math.pow(2000 / 0.05, f));
+/** 硬さ(対数の割合)と、真ん中のたわみ(両端ピンを 1)の線 */
+const STIFF_CURVE: [number, number][] = Array.from({ length: 101 }, (_, i) => [i / 100, beamBC(alphaAt(i / 100), alphaAt(i / 100)).mid]);
 
 /**
  * 映像8「境界条件」。
  * 長さ 6(絵)の梁の両端の支え方を変えて、真ん中を押す。たわみは計算値(誇張)。
  *  0 支え = 何を止めるか(固定・ピン・ローラー)→ 1 止め足りない・止めすぎ(棒ごと滑る / 温度で力がこもる)
- *  → 2 実物の支えはどれに近い?(回転ばね: ピンと固定の間)→ 3 対称条件(半分だけ解く)
+ *  → 2 実物の支えはどれに近い?(回転ばね: ピンと固定の間)→ 3 対称条件(半分だけ解く。揺れの2次の形は半分では出ない)
  *  → 4 荷重のかけ方(点・分布・水圧)→ 5 確かめ方(反力の合計・変形図・反力の向き)→ 6 実験室
  */
 
@@ -86,18 +92,36 @@ class Support {
     fix.add(wall);
     const spring = new THREE.Group();
     spring.add(tri());
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 60; i++) {
-      const a = (i / 60) * Math.PI * 3.2;
-      const r = 0.06 + 0.03 * a;
-      pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), DB / 2 + 0.03));
-    }
-    spring.add(tube(pts, 0.014, C.mark, 0.6));
+    this.springG = spring;
+    this.setTurns(1.6);
     this.parts = { pin, roller, fix, spring };
     for (const p of Object.values(this.parts)) this.group.add(p);
   }
   set(kind: EndKind | null) {
     for (const [k, p] of Object.entries(this.parts)) p.visible = k === kind;
+  }
+  private springG!: THREE.Group;
+  private coil: THREE.Mesh | null = null;
+  private turns = 0;
+  /** 回転ばねのうず巻きの巻き数(硬いほど多く巻く)。0.25 巻きごとに作り直す */
+  setTurns(n: number) {
+    const q = Math.round(n * 4) / 4;
+    if (q === this.turns) return;
+    this.turns = q;
+    if (this.coil) {
+      this.springG.remove(this.coil);
+      this.coil.geometry.dispose();
+    }
+    const pts: THREE.Vector3[] = [];
+    const N = Math.ceil(40 * q);
+    const R = 0.3; // 外の半径は同じまま、巻くほど詰まる
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2 * q;
+      const r = 0.05 + ((R - 0.05) * i) / N;
+      pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), DB / 2 + 0.03));
+    }
+    this.coil = tube(pts, 0.012, C.mark, 0.6);
+    this.springG.add(this.coil);
   }
 }
 
@@ -117,12 +141,17 @@ export class StageBCShow extends ShowBase {
   private halfCover = new THREE.Mesh(new THREE.BoxGeometry(LB / 2 + 0.3, 1.3, 1.0), new THREE.MeshBasicMaterial({ color: '#eef2f8', transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false }));
   private halfTag = tag('この半分は解かない', '#64748b', 0.7);
   private cut = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.4), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0.18, side: THREE.DoubleSide, toneMapped: false }));
+  /** 実物の支えの場面: 硬さとたわみのグラフ、固定・ピンの目盛りの札 */
+  private g = new Graph(2.7, 1.35);
+  private gTags = [tag('', '#55637b', 0.5), tag('', '#55637b', 0.5)];
+  private gRefs: THREE.Line[] = [];
   info = { phase: -1, mid: 1, mL: 0, mR: 0, a: 0, rL: 0.5, rR: 0.5 };
   lab: LabBC = { left: 'pin', right: 'roller', a: 2, temp: false };
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.addFloor(-1.1);
+    // 確かめ方の場面の反力の矢印が床に潜らないよう
+    this.addFloor(-1.35);
     this.scene.add(this.beam.mesh, this.load, this.loadTag, this.note, this.cut, this.halfCover, this.halfTag);
     // 解かない半分の覆いの縁(点線)。どこから先を解かないかを線で示す
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(this.halfCover.geometry), new THREE.LineDashedMaterial({ color: '#64748b', dashSize: 0.08, gapSize: 0.05, transparent: true }));
@@ -143,6 +172,19 @@ export class StageBCShow extends ShowBase {
       this.scene.add(a);
     }
     this.cut.rotation.y = Math.PI / 2;
+    // グラフ: 横 = 回転ばねの硬さ(対数)、縦 = 真ん中のたわみ。ピン 1 と固定 0.25 の点線
+    this.g.setCurves('stiff', [{ pts: STIFF_CURVE, color: C.mark }]);
+    for (const y of [1, 0.25]) {
+      const l = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y * this.g.h, 0.005), new THREE.Vector3(this.g.w, y * this.g.h, 0.005)]),
+        new THREE.LineDashedMaterial({ color: y === 1 ? '#94a3b8' : '#1f2a44', dashSize: 0.06, gapSize: 0.04 }),
+      );
+      l.computeLineDistances();
+      this.gRefs.push(l);
+      this.g.group.add(l);
+    }
+    this.g.group.position.set(0.45, 0.85, 0);
+    this.scene.add(this.g.group, ...this.gTags);
     this.setScene(0);
   }
 
@@ -151,7 +193,8 @@ export class StageBCShow extends ShowBase {
   }
 
   private hide() {
-    for (const o of [this.load, this.loadTag, this.note, this.cut, this.halfCover, this.halfTag, ...this.dist, ...this.react, ...this.reactTag, ...this.endTag, ...this.slope, ...this.push]) o.visible = false;
+    for (const o of [this.load, this.loadTag, this.note, this.cut, this.halfCover, this.halfTag, ...this.dist, ...this.react, ...this.reactTag, ...this.endTag, ...this.slope, ...this.push, this.g.group, ...this.gTags]) o.visible = false;
+    for (const sp of this.sup) sp.setTurns(1.6);
     (this.beam.mesh.material as THREE.MeshStandardMaterial).opacity = 1;
   }
 
@@ -211,7 +254,7 @@ export class StageBCShow extends ShowBase {
     if (s === 0) this.tickWhat(this.cyc(26, c), narrow);
     else if (s === 1) this.tickTooFew(this.cyc(28, c), narrow);
     else if (s === 2) this.tickReal(this.cyc(24, c), narrow);
-    else if (s === 3) this.tickSym(this.cyc(20, c), narrow);
+    else if (s === 3) this.tickSym(this.cyc(28, c), narrow);
     else if (s === 4) this.tickLoad(this.cyc(22, c), narrow);
     else if (s === 5) this.tickCheck(this.cyc(22, c), narrow);
     else this.tickLab(narrow);
@@ -277,9 +320,27 @@ export class StageBCShow extends ShowBase {
   private tickReal(t: number, narrow: boolean) {
     // 回転ばねの硬さ: 0(ピン)→ ∞(固定)を対数で
     const f = ramp(t, 3, 16);
-    const a = f <= 0 ? 0 : f >= 1 ? Infinity : 0.05 * Math.pow(2000 / 0.05, f);
+    const a = alphaAt(f);
+    // 硬いほど、うず巻きを多く巻く(1〜7 巻き)
+    for (const sp of this.sup) sp.setTurns(1 + 6 * f);
     this.pose(f <= 0 ? 'pin' : f >= 1 ? 'fix' : 'spring', f <= 0 ? 'pin' : f >= 1 ? 'fix' : 'spring', a, a, 1, { slopes: 1 });
+    // 荷重の札はグラフと重ならないよう左へ
+    this.loadTag.position.x -= 1.15;
     const r = beamBC(a, a);
+    // グラフ: いまの硬さまで線を描き、点を置く。固定に近づくと 0.25 の点線に寄っていく
+    this.g.group.visible = true;
+    this.g.draw(0, Math.max(0.01, f));
+    this.g.at(STIFF_CURVE, f);
+    retag(this.g.xl, '回転ばねの硬さ →(対数)', '#55637b', 0.42);
+    this.g.xl.position.set(this.g.w - 0.55, -0.2, 0);
+    retag(this.g.yl, '真ん中のたわみ', '#55637b', 0.42);
+    this.g.yl.position.set(0.45, this.g.h + 0.16, 0);
+    const [tp, tf] = this.gTags;
+    tp.visible = tf.visible = true;
+    retag(tp, 'ピン 1', '#64748b', 0.45);
+    tp.position.set(this.g.group.position.x + this.g.w + 0.35, this.g.group.position.y + this.g.h, 0);
+    retag(tf, '固定 0.25', '#1f2a44', 0.45);
+    tf.position.set(this.g.group.position.x + this.g.w + 0.45, this.g.group.position.y + 0.25 * this.g.h, 0);
     this.info.mid = r.mid;
     this.info.a = a;
     this.info.phase = t < 3 ? 0 : t < 16 ? 1 : 2;
@@ -289,33 +350,61 @@ export class StageBCShow extends ShowBase {
         : t < 16
           ? '回すのをある硬さで止める「回転ばね」で表すと、答えはピンと固定の間を動く'
           : 'どれで表したかで、たわみは最大 4 倍違う。ばねなら硬さの根拠を確かめる';
-    this.lookBeam(narrow);
+    // グラフが入るよう、少し上まで映す
+    if (narrow) this.look(0, 1.05, 3.6, 2.8, 10, 14);
+    else this.look(0.1, 0.55, 3.9, 1.95, 10, 14);
   }
 
-  // 3 対称条件
+  // 3 対称条件: 半分だけ解ける → でも、揺れの2次の形のように左右で逆向きの形は、半分のモデル(切り口で回転を止める)では出ない
   private tickSym(t: number, narrow: boolean) {
-    const half = ramp(t, 5, 8);
-    this.pose('pin', 'pin', 0, 0, 1);
+    const half = ramp(t, 5, 7) * (1 - ramp(t, 12, 13));
+    const vib1 = t >= 13 && t < 20;
+    const vib2 = t >= 20;
+    if (vib1 || vib2) {
+      // 両端ピンの梁の揺れの形(模式図): 1次 = sin πx(左右対称)、2次 = sin 2πx(左右で逆向き、真ん中で回る)
+      const n = vib1 ? 1 : 2;
+      const a = 0.42 * Math.sin(this.time * (vib1 ? 5 : 8)) * ramp(t, vib1 ? 13 : 20, vib1 ? 14 : 21);
+      this.pose('pin', 'pin', 0, 0, 0, { shape: (u) => Math.sin(n * Math.PI * u) / S });
+      this.beam.update((u) => a * Math.sin(n * Math.PI * u));
+      this.load.visible = this.loadTag.visible = false;
+      // 真ん中の傾き(2次の形では回る)
+      const g = this.slope[0];
+      g.visible = vib2;
+      fade(g, 1);
+      const dv = (a * Math.PI * 2 * Math.cos(Math.PI)) / LB;
+      const th = -Math.atan(dv);
+      // 長さ 0.9 の線を、真ん中を中心に傾ける
+      g.position.set(-0.45 * Math.cos(th), -0.45 * Math.sin(th), DB / 2 + 0.05);
+      g.scale.set(0.9, 1, 1);
+      g.rotation.z = th;
+      this.note.visible = vib2 && t > 21;
+      retag(this.note, '真ん中: 上下には動かず、回る', C.red, 0.75);
+      this.note.position.set(0, 1.15, 0);
+    } else {
+      this.pose('pin', 'pin', 0, 0, 1);
+      this.note.visible = half > 0.5;
+      retag(this.note, '切り口: 横の動きと回転を止め、縦は自由', C.mark, 0.75);
+      this.note.position.set(-1.2, 1.05, 0);
+    }
     (this.beam.mesh.material as THREE.MeshStandardMaterial).opacity = 1;
-    this.cut.visible = t > 4;
+    this.cut.visible = t > 4 && !vib1;
     this.cut.position.set(0, 0, 0);
-    (this.cut.material as THREE.MeshBasicMaterial).opacity = 0.35 * ramp(t, 4, 5);
+    (this.cut.material as THREE.MeshBasicMaterial).opacity = (vib2 ? 0.45 : 0.35) * ramp(t, 4, 5);
     this.halfCover.visible = half > 0.02;
     (this.halfCover.material as THREE.MeshBasicMaterial).opacity = 0.88 * half;
     ((this.halfCover.children[0] as THREE.LineSegments).material as THREE.LineDashedMaterial).opacity = half;
     this.halfCover.position.set(LB / 4 + 0.15, -0.1, 0);
     this.halfTag.visible = half > 0.6;
     this.halfTag.position.set(LB / 4 + 0.2, 0.85, 0);
-    this.note.visible = half > 0.5;
-    retag(this.note, '切り口: 横の動きと回転を止め、縦は自由', C.mark, 0.75);
-    this.note.position.set(-1.2, 1.05, 0);
-    this.info.phase = t < 5 ? 0 : t < 12 ? 1 : 2;
+    this.info.phase = t < 5 ? 0 : t < 13 ? 1 : t < 20 ? 2 : 3;
     this.caption =
       t < 5
-        ? '形・支え・荷重が左右対称なら、答えも左右対称'
-        : t < 12
-          ? '半分だけ解いてよい。切り口には「対称の条件」を入れる'
-          : '注意: 座屈や揺れの形は対称とは限らない。半分で切ると見逃すことがある';
+        ? '形・支え・材料・荷重が左右対称なら、答えも左右対称'
+        : t < 13
+          ? '半分だけ解いてよい。切り口には「対称の条件」(横の動きと回転を止める)を入れる'
+          : t < 20
+            ? '同じ梁の揺れ。1次の形は左右対称なので、半分のモデルでも出る'
+            : '2次の形は左右で逆向き。真ん中は上下に動かず回る。回転を止めた半分のモデルでは出てこない(座屈の形も同じ)';
     this.lookBeam(narrow);
   }
 

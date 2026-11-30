@@ -345,7 +345,8 @@ export class Ch12Show extends ShowBase {
     });
     this.prop3.visible = off < 0.98;
     this.prop3.scale.y = 2.01;
-    this.prop3.position.set(0, -0.6 + 1.005 - off * 0.25, 0);
+    // 外すときは下へ動かさず消す(下へ動かすと床に潜る)
+    this.prop3.position.set(0, -0.6 + 1.005, 0);
     fade(this.prop3, 1 - off);
     this.wArrows.forEach((a, i) => {
       const x = -2 + (4 * (i + 0.5)) / this.wArrows.length;

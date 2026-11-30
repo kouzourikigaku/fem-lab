@@ -31,7 +31,7 @@ const SCENES: SceneText[] = [
   {
     kicker: '対称条件',
     head: '左右対称なら、「半分だけ」解ける',
-    body: '形も支えも荷重も左右対称なら、半分だけ解けます。ただし、座屈や揺れの形は対称とは限りません。',
+    body: '形も支えも荷重も左右対称なら、半分だけ解けます。ただし、揺れや座屈の形は左右で逆向きになることがあり、半分のモデルはそれを止めてしまいます。'
   },
   {
     kicker: '荷重のかけ方',
@@ -143,11 +143,17 @@ function Overlay({ scene, info }: { scene: number; info: StageBCShow['info'] }) 
   if (scene === 3) {
     return (
       <div className={box}>
-        <div className={`${card} ${ph >= 2 ? 'border-rose-300' : 'border-violet-300'}`}>
-          <p className="text-[11px] font-bold" style={{ color: ph >= 2 ? '#e11d48' : '#6d28d9' }}>
-            {ph >= 2 ? '注意' : '対称の条件(切り口)'}
+        <div className={`${card} ${ph >= 3 ? 'border-rose-300' : 'border-violet-300'}`}>
+          <p className="text-[11px] font-bold" style={{ color: ph >= 3 ? '#e11d48' : '#6d28d9' }}>
+            {ph >= 3 ? '対称で切ってよいのは、変形の形まで対称なとき' : ph === 2 ? '揺れの1次の形: 左右対称' : '対称の条件(切り口)'}
           </p>
-          <p className="text-[12px] leading-snug">{ph >= 2 ? '座屈や揺れの形は非対称のことがある。対称で切ると、その形が出ない' : '切り口を横切る動きと回転を止める。切り口に沿う動きは自由'}</p>
+          <p className="text-[12px] leading-snug">
+            {ph >= 3
+              ? '形・支え・荷重が対称でも、揺れや座屈の形は左右で逆向きになりうる。半分のモデルは切り口の回転を止めるので、その形を見逃す。揺れ・座屈・ひび割れの集中を見るときは全体で'
+              : ph === 2
+                ? '真ん中は上下に動き、回らない。半分のモデルの切り口の条件と合う'
+                : '切り口を横切る動きと回転を止める。切り口に沿う動きは自由'}
+          </p>
         </div>
       </div>
     );

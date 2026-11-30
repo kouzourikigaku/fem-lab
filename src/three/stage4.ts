@@ -45,18 +45,40 @@ class Column {
   }
 }
 
-/** 根元を回す力の目印(弧の矢印)。半径 r、角度の長さ a */
-function arc(r: number, color: string) {
-  const g = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true });
-  const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 8, 40, Math.PI * 1.2), m);
-  t.rotation.z = -Math.PI * 0.1;
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 12), m);
-  const a = Math.PI * 1.1;
-  head.position.set(r * Math.cos(a), r * Math.sin(a), 0);
-  head.rotation.z = a + Math.PI;
-  g.add(t, head);
-  return g;
+/**
+ * 根元を回す力(曲げモーメント)の目印: 時計回りの弧の矢印。柱の頭を右へ倒す向き。
+ * 弧は上を左から右へ回り、矢じりは右の終わりで下を向く。set(f) で弧の長さを曲げの大きさに合わせる(0〜1)
+ */
+class MomentArc {
+  group = new THREE.Group();
+  private m: THREE.MeshBasicMaterial;
+  private t: THREE.Mesh;
+  private head: THREE.Mesh;
+  private last = -1;
+  constructor(
+    private r: number,
+    color: string,
+  ) {
+    this.m = new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true });
+    this.t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 8, 40, Math.PI), this.m);
+    this.head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 12), this.m);
+    this.group.add(this.t, this.head);
+    this.set(0.6);
+  }
+  set(f: number) {
+    const k = Math.max(0, Math.min(1, f));
+    if (Math.abs(k - this.last) < 0.01) return;
+    this.last = k;
+    // 弧は上半分の中で伸ばす(右の終わりは水平まで。下へ回り込むと床に潜る)
+    const span = Math.PI * (0.3 + 0.7 * k);
+    const end = Math.PI / 2 - span / 2; // 時計回りの終わり(右)
+    this.t.geometry.dispose();
+    this.t.geometry = new THREE.TorusGeometry(this.r, 0.035, 8, 40, span);
+    this.t.rotation.z = end;
+    this.head.position.set(this.r * Math.cos(end), this.r * Math.sin(end), 0);
+    // 時計回りの向き(角度 end での接線)へ
+    this.head.rotation.z = end + Math.PI;
+  }
 }
 
 /** 線(点線も)を2点で置く */
@@ -91,8 +113,10 @@ class ColRig {
   private pLine = seg(C.mark, true);
   private arm = seg(C.mark);
   private armTag = tag('腕 Δ', C.mark, 0.6);
-  private arcHL = arc(0.55, '#fb923c');
-  private arcPD = arc(0.8, C.tens);
+  private arcHLm = new MomentArc(0.55, '#fb923c');
+  private arcPDm = new MomentArc(0.8, C.tens);
+  private arcHL = this.arcHLm.group;
+  private arcPD = this.arcPDm.group;
   private arcTagHL = tag('H × L', '#c2410c', 0.7);
   private arcTagPD = tag('+ P × Δ', C.tens, 0.75);
   title: THREE.Sprite;
@@ -148,6 +172,9 @@ class ColRig {
     this.armTag.position.set(Math.abs(armD) > 0.01 ? armD / 2 + 0.3 : 0.2, y0 - 0.45, 0.3);
     this.arcHL.position.set(0, y0 + 0.35, 0.35);
     this.arcPD.position.set(0, y0 + 0.35, 0.35);
+    // H × L は一定。P × Δ の弧は、ずれ Δ が増えるほど長く(根元の曲げが増える)
+    this.arcHLm.set(0.45);
+    this.arcPDm.set(Math.abs(armD) / (D0 * 3.2));
     fade(this.arcHL, mHL);
     fade(this.arcPD, mPD);
     this.arcTagHL.visible = mHL > 0.6;

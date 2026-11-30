@@ -54,7 +54,8 @@ export class Ch09Show extends ShowBase {
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
-    this.addFloor(-0.6);
+    // 基礎の下に描く反力の棒が床に潜らないよう、床を深めに
+    this.addFloor(-1.05);
     for (let i = 0; i < FOOT.n; i++) {
       // 100 本のばねは細すぎるので、4 本に 1 本を幅を広げて描く
       const b = new THREE.Mesh(new THREE.BoxGeometry(((FOOT.B * SC) / FOOT.n) * 3, 1, 0.5), new THREE.MeshBasicMaterial({ color: C.react, transparent: true, toneMapped: false }));
@@ -91,6 +92,8 @@ export class Ch09Show extends ShowBase {
     const x = r.x;
     const rmax = Math.max(...R);
     const rmin = Math.min(...R);
+    // 反力の棒の縮尺: ふだんは RS。大きな反力でも棒が地面の下 0.8 に収まるよう縮める
+    const rs = Math.min(RS, 0.8 / Math.max(1e-6, rmax, -rmin));
     const tilt = r.ok ? -Math.atan(((R[R.length - 1] - R[0]) / ((FOOT.k * FOOT.B) / FOOT.n)) * 0.08) : 0;
     this.block.position.set(0, 0.4, 0);
     this.block.rotation.z = tilt;
@@ -98,7 +101,7 @@ export class Ch09Show extends ShowBase {
     R.forEach((v, i) => {
       const b = this.bars[i];
       b.visible = r.ok && i % 4 === 0;
-      const h = Math.max(0.002, Math.abs(v) * RS);
+      const h = Math.max(0.002, Math.abs(v) * rs);
       b.scale.set(1, h, 1);
       // 圧縮の反力は基礎の下から上向き(地面の中に描く)。引張は地面の上へ赤で
       b.position.set(x[i] * SC, v >= 0 ? -0.08 - h / 2 : 0.2 + h / 2, 0.75);
