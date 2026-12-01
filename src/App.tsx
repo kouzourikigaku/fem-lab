@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
+import Ch00 from './chapters/Ch00.tsx';
 import Ch01 from './chapters/Ch01.tsx';
 import Ch02 from './chapters/Ch02.tsx';
 import Ch03 from './chapters/Ch03.tsx';
@@ -17,12 +18,12 @@ import Ch06 from './chapters/Ch06.tsx';
 import Ch04 from './chapters/Ch04.tsx';
 import Ch05 from './chapters/Ch05.tsx';
 import type { ComponentType } from 'react';
-import { CHAPTERS, FIELDS, visibleChapters } from './chapters.ts';
-import { ChapterMap } from './ui/ChapterMap.tsx';
+import { CHAPTERS, FIELDS, INTRO, visibleChapters } from './chapters.ts';
 import { PrioBadge } from './ui/PrioBadge.tsx';
 
 /** 章の中身(章の映像の部品)。start は最初に開く場面(補足のリンクから途中の場面へ飛ぶとき) */
 const PARTS: Record<number, ComponentType<{ start?: number }>> = {
+  0: Ch00,
   1: Ch01,
   2: Ch02,
   3: Ch03,
@@ -70,7 +71,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export default function App() {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
   const [view, setView] = useState<'movie' | 'doc'>('movie');
-  const [stage, setStage] = useState(1);
+  // 0章(全体像)を見終えるまでは、0章から開く
+  const [stage, setStage] = useState(() => ((loadBest()[0] ?? 0) >= 1 ? 1 : 0));
   /** 章の中の部品(前半・後半)。補足のリンクから後半を開くときに使う */
   const [part, setPart] = useState({ no: 0, n: 0 });
   const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
@@ -119,11 +121,17 @@ export default function App() {
     const on = () => {
       const list = visibleChapters(onlySRef.current, stageRef.current);
       const i = list.findIndex((c) => c.no === stageRef.current);
-      const nx = list[i + 1];
+      // 0章の次は、帯の最初の章
+      const nx = stageRef.current === 0 ? list[0] : list[i + 1];
       if (nx) openStage(nx.no);
     };
+    const open = (e: Event) => openStage((e as CustomEvent<number>).detail);
     window.addEventListener('next-chapter', on);
-    return () => window.removeEventListener('next-chapter', on);
+    window.addEventListener('open-chapter', open);
+    return () => {
+      window.removeEventListener('next-chapter', on);
+      window.removeEventListener('open-chapter', open);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -156,29 +164,11 @@ export default function App() {
     return () => window.removeEventListener('scene-change', on);
   }, []);
 
-  // 入口の全体の地図: 初めて来た人には開いて見せ、閉じたら次からは閉じたまま
-  const [mapOpen, setMapOpen] = useState(() => {
-    try {
-      return !localStorage.getItem('fem-lab-map-closed');
-    } catch {
-      return true;
-    }
-  });
-  const toggleMap = (open: boolean) => {
-    setMapOpen(open);
-    try {
-      if (open) localStorage.removeItem('fem-lab-map-closed');
-      else localStorage.setItem('fem-lab-map-closed', '1');
-    } catch {
-      /* 保存できなくても動く */
-    }
-  };
-
   const movie = view === 'movie';
   // 全体の進み具合は、公開している章(中身のある章)の平均
   const open = CHAPTERS.filter((c) => READY.has(c.no));
   const all = open.length ? open.reduce((a, c) => a + (best[c.no] ?? 0), 0) / open.length : 0;
-  const st = CHAPTERS[stage - 1];
+  const st = stage === 0 ? INTRO : CHAPTERS[stage - 1];
   const shown = visibleChapters(onlyS, stage);
   return (
     <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
@@ -208,6 +198,14 @@ export default function App() {
               <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
               S を含む章だけ
             </label>
+            <button
+              onClick={() => openStage(0)}
+              aria-pressed={stage === 0}
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-bold ${stage === 0 ? 'border-ink bg-ink text-white' : 'border-comp bg-white text-comp'}`}
+            >
+              <span className="mr-1 opacity-60">0</span>
+              全体像
+            </button>
 
             {FIELDS.map((f) => {
               const on = st.field === f.no;
@@ -227,7 +225,7 @@ export default function App() {
         )}
         {movie && (
           <nav ref={navRef} className="mt-1.5 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="章">
-            {shown.map((c) => {
+            {[INTRO, ...shown].map((c) => {
               const on = c.no === stage;
               const b = best[c.no] ?? 0;
               const dim = onlyS && !c.hasS && c.weakS;
@@ -263,28 +261,6 @@ export default function App() {
               );
             })}
           </nav>
-        )}
-        {movie && (
-          <details
-            open={mapOpen}
-            onToggle={(e) => {
-              const o = (e.currentTarget as HTMLDetailsElement).open;
-              if (o !== mapOpen) toggleMap(o);
-            }}
-            className="mt-1.5 rounded-xl border border-studio-600 bg-studio-800/60 px-3 py-1.5"
-          >
-            <summary className="cursor-pointer text-[14px] font-bold text-comp">全体の地図: 6分野・15章で FEM 解析の全体像をつかむ</summary>
-            <div className="mt-1.5 pb-1.5">
-              <ChapterMap
-                cur={stage}
-                ready={(n) => READY.has(n)}
-                onStage={(n) => {
-                  toggleMap(false);
-                  openStage(n);
-                }}
-              />
-            </div>
-          </details>
         )}
       </header>
       <div hidden={!movie}>

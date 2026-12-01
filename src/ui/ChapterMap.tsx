@@ -9,8 +9,8 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
         FEM 解析を頼む・確かめる技術者が身につけることを、6つの分野・15の章に並べました。章の番号は<b className="text-ink">学ぶ順番の目安</b>で、重要度の順位ではありません。
       </p>
       <div className="flex flex-wrap gap-1.5">
-        <button onClick={() => onStage(1)} className="rounded-lg bg-comp px-3 py-1.5 text-left text-[13px] font-bold text-white">
-          はじめてなら ▶ 01章から順に
+        <button onClick={() => onStage(0)} className="rounded-lg bg-comp px-3 py-1.5 text-left text-[13px] font-bold text-white">
+          はじめてなら ▶ 0章「全体像」から
         </button>
         <button onClick={() => onStage(13)} className="rounded-lg border border-comp bg-white px-3 py-1.5 text-left text-[13px] font-bold text-comp">
           実務の確かめなら ▶ 13〜15章(評価・検証・品質管理)から

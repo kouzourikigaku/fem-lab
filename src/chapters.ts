@@ -198,3 +198,53 @@ const FILM_TO_CH: Record<number, { ch: number; part: number }> = {
 export function chapterOfFilm(film: number): { ch: number; part: number } {
   return FILM_TO_CH[film] ?? { ch: 1, part: 0 };
 }
+
+/**
+ * 0章「FEM 解析の全体像」。15章の前に見る入口。章の番号 0(CHAPTERS には入れない。CHAPTERS[no − 1] の並びを保つため)。
+ */
+export const INTRO: Chapter = {
+  ...ch(0, 0, 'S', 'FEM 解析の全体像', '何をする道具で、何を判断するか', 'FEM が何を計算する道具か、1本の解析がどんな流れと選択でできているか、成果物を読むときの4つの問いを言える。', [
+    'FEM で分かること',
+    '答えは「模型」の答え',
+    'どこまで現実を入れるか',
+    '解析1本の流れと6つの分野',
+    'レビューで聞く4つの問い',
+  ]),
+};
+
+/** 解析1本の流れ(6つの分野はこの順)。分野の番号 → 流れの中ですること */
+export const FLOW: { field: number; verb: string; what: string }[] = [
+  { field: 1, verb: '仕組みを知る', what: '力の流れと、FEM が何をどう近似するか' },
+  { field: 2, verb: '模型を作る', what: '次元・要素・支え・荷重・メッシュ' },
+  { field: 3, verb: '現実をどこまで入れるか', what: '材料・形・接触の非線形、既設の状態' },
+  { field: 4, verb: '解く', what: '荷重の刻み方・収束、静的か動的か' },
+  { field: 5, verb: '読む・照らす', what: '壊れ方と限界、どの値で何と比べるか' },
+  { field: 6, verb: '確かめる・任せる', what: '検証・妥当性確認・感度、発注と確認' },
+];
+
+/** 成果物を読むときの4つの問い */
+export const REVIEW_Q: { no: number; q: string; short: string }[] = [
+  { no: 1, q: '何を確かめる解析か(目的・壊れ方・限界)', short: '目的' },
+  { no: 2, q: '模型は実物を表しているか(形・支え・荷重・材料・どこまで現実を入れたか)', short: '模型' },
+  { no: 3, q: '正しく解けているか(反力・メッシュ・収束・手計算)', short: '確かめ' },
+  { no: 4, q: '答えを正しく使っているか(どの値を、何と比べて判断したか)', short: '使い方' },
+];
+
+/** 章 → その章が主に答えるレビューの問い(0 は土台: どの問いにも要る) */
+export const CH_Q: Record<number, number[]> = {
+  1: [1, 0],
+  2: [0],
+  3: [2],
+  4: [2],
+  5: [2],
+  6: [3],
+  7: [2],
+  8: [2],
+  9: [2],
+  10: [3],
+  11: [2],
+  12: [2],
+  13: [1, 4],
+  14: [4],
+  15: [3],
+};

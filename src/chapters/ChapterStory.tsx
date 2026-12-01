@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
 import type { Chapter } from '../chapters.ts';
-import { LEVEL } from '../chapters.ts';
+import { CH_Q, FLOW, LEVEL, REVIEW_Q } from '../chapters.ts';
 import { PrioBadge } from '../ui/PrioBadge.tsx';
 import { StoryShell, useShow, type SceneText } from '../ui/Story.tsx';
 
@@ -55,6 +55,41 @@ export function GoalCard({ ch }: { ch: Chapter }) {
   );
 }
 
+/**
+ * 章の頭の帯: 解析1本の流れ(6つの分野)の中の現在地と、この章が答えるレビューの問い。0章の地図につなぐ
+ */
+export function WhereStrip({ ch }: { ch: Chapter }) {
+  if (ch.no === 0) return null;
+  const qs = CH_Q[ch.no] ?? [];
+  const named = qs.filter((q) => q > 0).map((q) => REVIEW_Q[q - 1]);
+  return (
+    <div className="mt-1 rounded-xl border border-studio-600 bg-white px-2.5 py-1.5 text-[12px] leading-snug">
+      <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1">
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('open-chapter', { detail: 0 }))}
+          className="shrink-0 rounded-md border border-comp/50 px-1.5 py-0.5 text-[11px] font-bold text-comp"
+          title="0章 FEM 解析の全体像"
+        >
+          0章 地図
+        </button>
+        {FLOW.map((f, n) => {
+          const on = f.field === ch.field;
+          return (
+            <span key={f.field} className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] ${on ? 'bg-comp font-bold text-white' : 'text-ink-dim'}`}>
+              {'①②③④⑤⑥'[n]} {f.verb}
+            </span>
+          );
+        })}
+      </div>
+      <p className="mt-0.5 text-[12px]">
+        <b>この章が答える問い:</b>{' '}
+        {named.length ? named.map((q) => `問${q.no} ${q.q}`).join(' / ') : '土台(どの問いにも要る、FEM の答えが何の近似か)'}
+        {qs.includes(0) && named.length > 0 && <span className="text-ink-dim"> / 土台</span>}
+      </p>
+    </div>
+  );
+}
+
 const numSame = (a: Record<string, unknown>, b: Record<string, unknown>) => {
   for (const k in a) {
     const x = a[k];
@@ -101,6 +136,8 @@ function Stage(props: {
   }, [cur.at]);
   const sc = !isLab ? scenes[scene] : null;
   return (
+    <>
+    <WhereStrip ch={props.ch} />
     <StoryShell
       scene={scene}
       total={props.total}
@@ -122,6 +159,7 @@ function Stage(props: {
       // 章に実験室があれば、どの舞台の場面でも lab を渡す(ボタンの文と場面の点の印をそろえる)。中身は実験室の場面でだけ出る
       lab={lab ? isLab && seg.Lab ? <seg.Lab show={show} info={info} /> : <></> : undefined}
     />
+    </>
   );
 }
 
