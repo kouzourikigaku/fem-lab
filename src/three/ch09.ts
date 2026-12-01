@@ -113,18 +113,18 @@ export class Ch09Show extends ShowBase {
   }
 
   private tickLift(t: number, narrow: boolean) {
-    // 偏心 e を 0 → 0.45 m(B/6 = 0.333)
+    // 偏心 e を 0 → 0.45 m。図は間隔をあけて置いたばねの計算結果
     const e = 0.45 * ramp(t, 1, 15);
     const r = this.drawFooting(e, false);
     const [a] = this.tags;
     a.visible = true;
-    retag(a, `偏心 e = ${e.toFixed(2)} m(B/6 = ${(FOOT.B / 6).toFixed(2)})`, C.mark, 0.42);
+    retag(a, `偏心 e = ${e.toFixed(3)} m`, C.mark, 0.42);
     a.position.set(0, 2.0, 0);
     Object.assign(this.info, { phase: e < E_LIFT ? 0 : 1, e, ...r });
     this.caption =
       e < E_LIFT
         ? '荷重が真ん中に近いうちは、底の全体で押し返す(反力は台形)'
-        : '偏心が幅の 1/6 を超えると、片側が浮き上がる。押し返す幅が狭くなり、反対側の反力が大きくなる';
+        : `この ${FOOT.n} 本のばねでは、偏心が約 ${E_LIFT.toFixed(3)} m を超えると片側が浮き、反対側の反力が大きくなる`;
     if (narrow) this.look(0, 0.6, 2.4, 1.6, 15, 14);
     else this.look(0.2, 0.6, 2.7, 1.35, 15, 14);
   }
@@ -140,7 +140,7 @@ export class Ch09Show extends ShowBase {
     Object.assign(this.info, { phase: tension ? 1 : 0, e, ...r });
     this.caption = tension
       ? '同じ荷重を「くっついたまま」のモデルで解くと、浮くはずの所に引張の反力が出て、反対側の反力を小さく見積もる'
-      : '偏心 0.45 m: 実物は片側が浮き上がる';
+      : '偏心 0.45 m: 引張を伝えないモデルでは片側が浮き上がる';
     if (narrow) this.look(0, 0.6, 2.4, 1.6, 15, 14);
     else this.look(0.2, 0.6, 2.7, 1.35, 15, 14);
   }

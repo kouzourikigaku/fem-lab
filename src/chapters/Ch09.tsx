@@ -16,6 +16,7 @@ const Reaction = ({ i }: { i: Info9 }) => (
   <div className={box}>
     <div className={`${card} border-studio-600`}>
       <p className="text-[11px] font-bold text-ink">底の反力(計算値)</p>
+      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">浮き始めの偏心は一様な連続ばねで B/6 ≈ {(FOOT.B / 6).toFixed(3)} m、この図の {FOOT.n} 本では {E_LIFT.toFixed(3)} m。</p>
       <table className="mt-0.5 w-full text-[11.5px] leading-snug">
         <tbody className="num">
           <tr>
@@ -36,7 +37,7 @@ const Reaction = ({ i }: { i: Info9 }) => (
           </tr>
         </tbody>
       </table>
-      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">幅 {FOOT.B} m の剛な基礎、{FOOT.n} 本のばね、鉛直の力 {FOOT.N} kN。1 本あたりの反力。ばねが飛び飛びなので、浮き上がり始めは B/6 より少し大きい {E_LIFT.toFixed(3)} m</p>
+      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">幅 {FOOT.B} m の剛な長方形基礎、鉛直荷重 {FOOT.N} kN。反力はばね1本あたり。</p>
     </div>
   </div>
 );
@@ -56,7 +57,7 @@ function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card title="条件">
-        <LabSlider label="荷重の偏り(偏心 e)" hint={`基礎の中心から。幅の 1/6 は ${(FOOT.B / 6).toFixed(2)} m、底面の端は ${FOOT.B / 2} m`} value={lab.e} min={0} max={1.1} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
+        <LabSlider label="荷重の偏り(偏心 e)" hint={`基礎の中心から。${FOOT.n} 本のばねで浮き始めるのは約 ${E_LIFT.toFixed(3)} m、底面の端は ${FOOT.B / 2} m`} value={lab.e} min={0} max={1.1} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {([false, true] as const).map((v) => (
             <button
@@ -92,7 +93,7 @@ function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
         <p className="mt-2 text-xs leading-relaxed text-ink-dim">
           {lab.tension
             ? '「くっついたまま」では、偏心が大きいと引張の反力(負の値)が出ます。実物の地盤は引っぱれないので、浮き上がる側の扱いが違います。'
-            : '偏心が幅の 1/6 を超えると片側が浮き上がり、反対側の反力が大きくなります。'}
+            : `この ${FOOT.n} 本のばねモデルでは、偏心が約 ${E_LIFT.toFixed(3)} m を超えると片側が浮き上がり、反対側の反力が大きくなります。`}
         </p>
       </Card>
     </div>
@@ -130,7 +131,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '浮き上がる基礎',
       head: '引張を伝えない所は、「浮き上がる」',
-      body: '地盤は基礎を押し返せても、引っぱれません。荷重が偏ると、偏心が基礎の幅の 1/6 を超えたところで片側が浮き上がり、押し返す幅が狭くなって、反対側の反力が大きくなります。',
+      body: '引張を伝えない地盤では、荷重が大きく偏ると片側が浮き、反対側の反力が増えます。どこで浮き始めるかは、基礎の形や地盤のモデルで変わります。この剛な長方形基礎の例では、連続ばねと図のばねでその違いを示します。',
     },
     seg: 0,
     at: 0,
@@ -184,7 +185,7 @@ export default function Ch09({ start }: { start?: number }) {
         cond: '剛な基礎と独立したばね',
       }}
       hint="基礎の傾き・ずれは見やすく誇張しています。反力は計算値、摩擦と付着の場面は模式図・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
-      note={`浮き上がる基礎: 幅 ${FOOT.B} m の剛な基礎の底に ${FOOT.n} 本の鉛直のばね(1 本の硬さ = 地盤反力係数 × 担当の幅)。基礎の沈下と回転を未知数に、引張を伝えないばねの反力が、鉛直の力 ${FOOT.N} kN と偏心のモーメントに釣り合うように、接触しているばねの組を入れ替えながら解いた値。偏心が幅の 1/6 で浮き上がり始める(長方形の剛な基礎・一定の反力係数の古典的な結果)。くっついたままの比べは、同じばねが引張も伝えるとした線形の答え。地盤の連続性・支持力の破壊・滑りは入れていない。摩擦と付着すべりの場面は模式図です。`}
+      note={`浮き上がる基礎: 幅 ${FOOT.B} m の剛な基礎の底に ${FOOT.n} 本の鉛直のばね(1 本の硬さ = 地盤反力係数 × 担当の幅)。基礎の沈下と回転を未知数に、引張を伝えないばねの反力が、鉛直の力 ${FOOT.N} kN と偏心のモーメントに釣り合うように、接触しているばねの組を入れ替えながら解いた値。一定の反力係数でばねを連続に敷いた場合、浮き始めは偏心 B/6(約 ${(FOOT.B / 6).toFixed(3)} m)。図のように ${FOOT.n} 本のばねを間隔をあけて置くと、外側のばねが底面の端より内側にあるため、約 ${E_LIFT.toFixed(3)} m で浮き始める。くっついたままの比べは、同じばねが引張も伝えるとした線形の答え。地盤の連続性・支持力の破壊・滑りは入れていない。摩擦と付着すべりの場面は模式図です。`}
     />
   );
 }

@@ -6,12 +6,12 @@ import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './Cha
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
 const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[46%] max-w-[300px] flex-col gap-1.5 sm:left-4';
 
-/** 次元の決め方: 3つ目の向きで、形・荷重・支えが変わるか */
+/** 2D にできるかを、モデルごとの仮定で判断する */
 const DIMS: [string, string, string][] = [
-  ['奥行きにずっと同じ(長い物)', '2D 平面ひずみ', '奥行きの向きに伸び縮みしない(εz = 0)。長い擁壁・トンネル・盛土'],
-  ['薄くて、力は面の中だけ', '2D 平面応力', '板厚の向きの応力が 0(σz = 0)。薄い板を面の中の向きに引く・押す'],
-  ['軸のまわりにぐるりと同じ', '2D 軸対称', '軸を含む断面だけ。円筒のタンク・円い基礎(荷重・支えもぐるりと同じ)'],
-  ['どれでもない', '3D', '横からの力・面の外への力・局所の荷重・端の近く'],
+  ['奥行きにほぼ伸び縮みしない', '2D 平面ひずみ', '長い擁壁の端から離れた所。奥行き方向のひずみを 0 とみなす(εz = 0)'],
+  ['板厚方向の応力を無視できる', '2D 平面応力', '薄い板を面内で引く例。板厚方向の応力を 0 とみなす(σz = 0)'],
+  ['周方向に応答が変わらない', '2D 軸対称', '円筒で形・材料・荷重・支えが周方向に同じで、変形も同じとみなせる場合'],
+  ['立体での応答が重要', '3D を検討', '局所荷重の広がりや端の近くなど、立体での応答が結果を左右する場合'],
 ];
 
 type InfoN = { phase: number };
@@ -30,7 +30,7 @@ const SEG_N: Segment<InfoN> = {
         <div className={box}>
           <div className={`${card} border-violet-300`}>
             <p className="text-[11px] font-bold" style={{ color: '#6d28d9' }}>
-              次元の決め方: 3つ目の向きで、形・荷重・支えが変わるか
+              2D にできる条件は、モデルごとに違う
             </p>
             <table className="mt-0.5 w-full text-[11px] leading-snug">
               <tbody>
@@ -70,7 +70,7 @@ const scenes: ChapterScene[] = [
     text: {
       kicker: '2D か 3D か',
       head: '立体のまま解くか、「断面だけ(2D)」で解けるかを決める',
-      body: '実物はどれも立体ですが、3つ目の向きで形も荷重も支えも変わらないなら、断面だけの 2D で解け、計算も確かめも軽くなります。3つ目の向きをどう扱うかで、平面ひずみ・平面応力・軸対称と呼び分けます。',
+      body: '実物はどれも立体です。知りたい応答を断面や平面で表せるときは、2D で解けます。平面ひずみは奥行き方向のひずみ、平面応力は板厚方向の応力、軸対称は周方向の応答の変化を無視できるかで判断します。',
     },
     seg: 1,
     at: 0,
