@@ -5,6 +5,7 @@ import { CH_Q, FLOW, LEVEL, REVIEW_Q } from '../chapters.ts';
 import { PrioBadge } from '../ui/PrioBadge.tsx';
 import { StoryShell, openDerivation, useShow, type SceneText } from '../ui/Story.tsx';
 import { CASE_SEC, SECS } from '../doc/CaseReport.tsx';
+import { Quiz } from '../ui/Quiz.tsx';
 
 /**
  * 章の映像の共通部品。章は、いくつかの 3D の舞台(segment)の場面を並べて作る。
@@ -72,6 +73,9 @@ export function WhereStrip({ ch }: { ch: Chapter }) {
         title="0章 FEM 解析の全体像"
       >
         0章 地図
+      </button>
+      <button onClick={() => document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="shrink-0 whitespace-nowrap rounded-md border border-comp/50 px-1.5 py-0.5 font-bold text-comp">
+        確認問題 ▼
       </button>
       {sec && (
         <button onClick={() => openDerivation(sec.id)} className="shrink-0 whitespace-nowrap rounded-md bg-gold/25 px-1.5 py-0.5 font-bold text-ink">
@@ -183,5 +187,10 @@ export function ChapterStory(props: {
   const go = (n: number) => setScene(Math.max(0, Math.min(total - 1, n)));
   const segNo = props.lab && scene === total - 1 ? props.lab.seg : props.scenes[scene].seg;
   // 舞台が変わるときはキャンバスごと作り直す
-  return <Stage key={segNo} {...props} seg={props.segments[segNo]} scene={scene} total={total} go={go} />;
+  return (
+    <>
+      <Stage key={segNo} {...props} seg={props.segments[segNo]} scene={scene} total={total} go={go} />
+      <Quiz ch={props.ch.no} go={go} />
+    </>
+  );
 }
