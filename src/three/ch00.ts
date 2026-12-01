@@ -14,11 +14,11 @@ import { Graph, path } from './ch07.ts';
  *  4 レビューで聞く4つの問い: 桁の上に4つの旗
  */
 
-const LB = 5; // 桁の長さ(絵)
-const HB = 0.5;
-const DB = 0.42;
-const Y0 = 1.0; // 桁の芯の高さ
-const AMP = 0.34; // 両端ピン・荷重 1 の真ん中のたわみ(絵)
+export const LB = 5; // 桁の長さ(絵)
+export const HB = 0.5;
+export const DB = 0.42;
+export const Y0 = 1.0; // 桁の芯の高さ
+export const AMP = 0.34; // 両端ピン・荷重 1 の真ん中のたわみ(絵)
 const NX = 20;
 const NY = 4;
 
@@ -42,6 +42,18 @@ interface Pose {
   nodes: number;
   load: boolean;
   react?: number;
+  /** 縁の応力の比(1 で色が最も濃い)を、場所 u ごとに直接与える(与えると lam・sup の曲げより優先) */
+  mom?: (u: number) => number;
+  /** たわみ(絵)を直接与える */
+  vfun?: (u: number) => number;
+  /** 一様な荷重(既設の重さ)の矢印(0〜1 の見え方) */
+  dist?: number;
+  /** 集中荷重を台座の幅に分けてかける(0〜1) */
+  pad?: number;
+  /** 荷重点の真下の応力の集中(赤い点。0〜1) */
+  hot?: number;
+  /** 縁の応力の比が 1 を超えた所を赤く(許容値を超えた所) */
+  over?: boolean;
 }
 
 /** ピン(0)→ 固定(1)の割合を、端の回転の硬さ α へ(対数で 0.05〜2000) */
@@ -51,7 +63,7 @@ const alphaF = (f: number) => (f <= 0 ? 0 : f >= 1 ? Infinity : 0.05 * Math.pow(
 const epLoad = (d: number) => (d <= 1 ? d : 1 + 0.12 * (1 - Math.exp(-(d - 1) * 2.6)));
 
 /** 桁1本(箱 + 前の面の網目 + 節点 + 支え + 荷重 + 反力) */
-class Girder {
+export class Girder {
   group = new THREE.Group();
   private beam: THREE.Mesh;
   private base: Float32Array;
@@ -62,6 +74,9 @@ class Girder {
   private walls = new THREE.Group();
   load = arrow(C.load);
   react = [arrow(C.react), arrow(C.react)];
+  private dists = Array.from({ length: 11 }, () => arrow('#64748b'));
+  private pads = Array.from({ length: 5 }, () => arrow(C.load));
+  private hotDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: '#e11d48', transparent: true, toneMapped: false }));
   /** いまの形: u(0〜1)→ 下向きのたわみ(絵) */
   v: (u: number) => number = () => 0;
   constructor() {
@@ -91,7 +106,9 @@ class Girder {
       this.walls.add(w);
     }
     for (const a of [this.load, ...this.react]) a.scale.set(1.2, 1, 1.2);
-    this.group.add(this.beam, this.lines, this.nodes, this.pins, this.walls, this.load, ...this.react);
+    for (const a of this.dists) a.scale.set(0.55, 1, 0.55);
+    for (const a of this.pads) a.scale.set(0.8, 1, 0.8);
+    this.group.add(this.beam, this.lines, this.nodes, this.pins, this.walls, this.load, ...this.react, ...this.dists, ...this.pads, this.hotDot);
   }
 
   pose(p: Pose) {
@@ -108,7 +125,7 @@ class Girder {
       hinge = Math.max(0, p.plastic.delta - lamShow);
     }
     const hingeShape = (u: number) => 1 - Math.abs(2 * u - 1);
-    this.v = (u) => AMP * (lamShow * shape(u) + hinge * hingeShape(u));
+    this.v = p.vfun ?? ((u) => AMP * (lamShow * shape(u) + hinge * hingeShape(u)));
     // 桁の形と色
     const pos = this.beam.geometry.attributes.position as THREE.BufferAttribute;
     const col = this.beam.geometry.attributes.color as THREE.BufferAttribute;
@@ -120,7 +137,7 @@ class Girder {
       pos.setY(i, Y0 + y - this.v(u));
       // 縁の応力(引張が正)。上の縁は圧縮、下の縁は引張(曲げが正のとき)
       const yr = y / (HB / 2);
-      const r = lamShow * mom(u); // その断面の曲げ ÷ 降伏の曲げ
+      const r = p.mom ? p.mom(u) : lamShow * mom(u); // その断面の曲げ ÷ 降伏の曲げ
       let s = -r * yr;
       c.copy(STEEL);
       if (p.color > 0) {
@@ -133,6 +150,7 @@ class Girder {
           if ((Math.abs(r) > 1 && Math.abs(yr) > xi) || hingeHere) c.copy(RED);
           s = 0;
         }
+        if (p.over && Math.abs(r * yr) > 1) c.copy(RED);
       }
       col.setXYZ(i, c.r, c.g, c.b);
     }
@@ -165,11 +183,36 @@ class Girder {
     }
     this.pins.visible = p.sup === 'pin';
     this.walls.visible = p.sup === 'fix';
+    // 固定の途中(回転ばね)は、壁を半透明にして硬さを見せる
+    fade(this.walls, p.sup === 'fix' ? 0.25 + 0.75 * (p.fixK ?? 1) : 1);
+    this.walls.visible = p.sup === 'fix';
     // 荷重(真ん中の上面に先を付ける)
-    this.load.visible = p.load;
+    const pad = p.pad ?? 0;
+    this.load.visible = p.load && pad < 0.5;
     const top = Y0 + HB / 2 - this.v(0.5) + 0.03;
     const len = 0.55 + 0.35 * Math.min(2, lamShow);
-    if (p.load) setArrow(this.load, 0, top + len, -len);
+    if (this.load.visible) setArrow(this.load, 0, top + len, -len);
+    // 台座の幅(絵で 0.6)に分けた荷重
+    this.pads.forEach((a, i) => {
+      a.visible = p.load && pad >= 0.5;
+      if (!a.visible) return;
+      const x = -0.3 + 0.15 * i;
+      const tp = Y0 + HB / 2 - this.v(x / LB + 0.5) + 0.03;
+      setArrow(a, x, tp + 0.55, -0.55);
+    });
+    // 既設の重さ(一様な荷重): 桁の上に細い灰色の矢印を並べる
+    const dv = p.dist ?? 0;
+    this.dists.forEach((a, i) => {
+      a.visible = dv > 0.05;
+      if (!a.visible) return;
+      const u = 0.04 + (0.92 * i) / (this.dists.length - 1);
+      const tp = Y0 + HB / 2 - this.v(u) + 0.03;
+      setArrow(a, (u - 0.5) * LB, tp + 0.38 * dv, -0.38 * dv);
+    });
+    const hv = p.hot ?? 0;
+    this.hotDot.visible = hv > 0.02;
+    (this.hotDot.material as THREE.MeshBasicMaterial).opacity = hv;
+    this.hotDot.position.set(0, Y0 + HB / 2 - this.v(0.5) - 0.02, DB / 2 + 0.03);
     // 反力(両端の下から上向き。ピンの下)
     const rv = p.react ?? 0;
     this.react.forEach((a, i) => {

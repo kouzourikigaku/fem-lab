@@ -3,6 +3,7 @@ import Formulas from './stages/Formulas.tsx';
 import ComingChapter from './stages/Coming.tsx';
 import Ch00 from './chapters/Ch00.tsx';
 import Ch01 from './chapters/Ch01.tsx';
+import Ch16 from './chapters/Ch16.tsx';
 import Ch02 from './chapters/Ch02.tsx';
 import Ch03 from './chapters/Ch03.tsx';
 import Ch07 from './chapters/Ch07.tsx';
@@ -39,6 +40,7 @@ const PARTS: Record<number, ComponentType<{ start?: number }>> = {
   13: Ch13,
   14: Ch14,
   15: Ch15,
+  16: Ch16,
 };
 /** 中身ができている章(ほかは準備中) */
 const READY = new Set<number>(Object.keys(PARTS).map(Number));

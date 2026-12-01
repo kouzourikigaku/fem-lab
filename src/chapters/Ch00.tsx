@@ -193,7 +193,7 @@ const Path = (
     </ul>
     <p className="mt-1.5 font-bold">学ぶ順番</p>
     <p className="text-[12px]">
-      まず <PrioBadge prio="S" /> を含む章を順に(1〜7章・12〜15章)。次に担当に合わせて 8〜11章。どの章も、冒頭に「流れの中の現在地」と「答える問い」を出しています。迷ったら、この 0章に戻ってください。
+      まず <PrioBadge prio="S" /> を含む章を順に(1〜7章・12〜15章)。次に担当に合わせて 8〜11章。最後に 16章で、架空の報告書を4つの問いで通しでレビューします。どの章も、冒頭に「流れの中の現在地」「答える問い」と、その章の知識で読む報告書の節を出しています。迷ったら、この 0章に戻ってください。
     </p>
     <button onClick={() => openChapter(1)} className="mt-1.5 w-full rounded-lg bg-comp px-3 py-1.5 text-[13px] font-bold text-white">
       ▶ 1章「力の流れと剛性」から始める

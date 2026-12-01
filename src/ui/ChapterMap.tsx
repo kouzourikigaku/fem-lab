@@ -6,7 +6,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
   return (
     <div className="space-y-2">
       <p className="text-[13px] leading-snug text-ink-dim">
-        FEM 解析を頼む・確かめる技術者が身につけることを、6つの分野・15の章に並べました。章の番号は<b className="text-ink">学ぶ順番の目安</b>で、重要度の順位ではありません。
+        FEM 解析を頼む・確かめる技術者が身につけることを、6つの分野・15の章に並べました。最後の 16章は、架空の報告書を通しでレビューする演習です。章の番号は<b className="text-ink">学ぶ順番の目安</b>で、重要度の順位ではありません。
       </p>
       <div className="flex flex-wrap gap-1.5">
         <button onClick={() => onStage(0)} className="rounded-lg bg-comp px-3 py-1.5 text-left text-[13px] font-bold text-white">

@@ -90,7 +90,9 @@ export function openFormulas(tab: string, id?: string) {
 
 /** 「式と Q&A」の節の id から、その節のあるタブを開いて節へ飛ぶ */
 export function openDerivation(id: string) {
-  const tab = id.startsWith('mx')
+  const tab = id.startsWith('cs')
+    ? '通しの事例'
+    : id.startsWith('mx')
     ? '仕組みをくわしく'
     : id.startsWith('map')
     ? '知識体系の地図'
