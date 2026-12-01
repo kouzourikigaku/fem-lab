@@ -175,3 +175,8 @@ mark.key {
     display: none !important;
   }
 }
+
+/* 要点コースの間は、章の頭の帯を隠す(コースの帯が同じ役をする。映像の再生バーを画面に収めるため) */
+.in-course [data-where] {
+  display: none;
+}

@@ -66,7 +66,7 @@ export function WhereStrip({ ch }: { ch: Chapter }) {
   const named = qs.filter((q) => q > 0).map((q) => REVIEW_Q[q - 1]);
   const sec = ch.no === 16 ? { id: 'cs', no: '§1〜§9', title: '全体' } : SECS.find((s) => s.id === CASE_SEC[ch.no]);
   return (
-    <div className="mt-1 flex items-center gap-1 overflow-x-auto rounded-xl border border-studio-600 bg-white px-2 py-1 text-[11.5px] leading-tight">
+    <div data-where className="mt-1 flex items-center gap-1 overflow-x-auto rounded-xl border border-studio-600 bg-white px-2 py-1 text-[11.5px] leading-tight">
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('open-chapter', { detail: 0 }))}
         className="shrink-0 rounded-md border border-comp/50 px-1.5 py-0.5 font-bold text-comp"

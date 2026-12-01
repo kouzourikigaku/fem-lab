@@ -1,6 +1,8 @@
 import { CHAPTERS, CH_Q, FLOW, FIELDS, INTRO, REVIEW_Q } from '../chapters.ts';
 import { Ch00Show } from '../three/ch00.ts';
 import { PrioBadge } from '../ui/PrioBadge.tsx';
+import { startCourse } from '../ui/CourseBar.tsx';
+import { COURSE_STEPS } from '../course.ts';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -197,6 +199,9 @@ const Path = (
     </p>
     <button onClick={() => openChapter(1)} className="mt-1.5 w-full rounded-lg bg-comp px-3 py-1.5 text-[13px] font-bold text-white">
       ▶ 1章「力の流れと剛性」から始める
+    </button>
+    <button onClick={() => startCourse(0)} className="mt-1.5 w-full rounded-lg border-2 border-gold bg-gold/15 px-3 py-1.5 text-left text-[13px] font-bold text-ink">
+      ▶ 時間がなければ: 要点コース(S の要の {COURSE_STEPS.length} 場面だけ・約 50 分)
     </button>
   </div>
 );

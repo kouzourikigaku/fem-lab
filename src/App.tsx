@@ -21,6 +21,8 @@ import Ch05 from './chapters/Ch05.tsx';
 import type { ComponentType } from 'react';
 import { CHAPTERS, FIELDS, INTRO, visibleChapters } from './chapters.ts';
 import { PrioBadge } from './ui/PrioBadge.tsx';
+import { CourseBar } from './ui/CourseBar.tsx';
+import { COURSE_STEPS } from './course.ts';
 
 /** 章の中身(章の映像の部品)。start は最初に開く場面(補足のリンクから途中の場面へ飛ぶとき) */
 const PARTS: Record<number, ComponentType<{ start?: number }>> = {
@@ -116,6 +118,33 @@ export default function App() {
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 120);
   };
   const back = () => openStage(stageRef.current);
+  // 要点コース: いまの場面の番号(null = コースの外)。この端末に残す
+  const [course, setCourse] = useState<number | null>(() => {
+    try {
+      const v = localStorage.getItem('fem-lab-course-v1');
+      const k = v === null ? NaN : Number(v);
+      return Number.isInteger(k) && k >= 0 && k < COURSE_STEPS.length ? k : null;
+    } catch {
+      return null;
+    }
+  });
+  const goCourse = (k: number | null) => {
+    setCourse(k);
+    try {
+      if (k === null) localStorage.removeItem('fem-lab-course-v1');
+      else localStorage.setItem('fem-lab-course-v1', String(k));
+    } catch {
+      /* 保存できなくても進める */
+    }
+    if (k !== null) openStage(COURSE_STEPS[k].ch, COURSE_STEPS[k].at);
+  };
+  const goCourseRef = useRef(goCourse);
+  goCourseRef.current = goCourse;
+  useEffect(() => {
+    const on = (e: Event) => goCourseRef.current((e as CustomEvent<number>).detail ?? 0);
+    window.addEventListener('start-course', on);
+    return () => window.removeEventListener('start-course', on);
+  }, []);
   const onlySRef = useRef(onlyS);
   onlySRef.current = onlyS;
   // 実験室のない章の最後の場面の「次の章へ」: いま帯に並んでいる章の、次の章を開く
@@ -173,7 +202,7 @@ export default function App() {
   const st = stage === 0 ? INTRO : CHAPTERS[stage - 1];
   const shown = visibleChapters(onlyS, stage);
   return (
-    <div className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
+    <div className={`mx-auto max-w-7xl px-3 pb-12 sm:px-4 ${course !== null ? 'in-course' : ''}`}>
       <header className="pt-3 pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="whitespace-nowrap text-lg font-bold tracking-wide sm:text-xl">FEMラボ</h1>
@@ -208,6 +237,15 @@ export default function App() {
               <span className="mr-1 opacity-60">0</span>
               全体像
             </button>
+            {course === null && (
+              <button
+                onClick={() => goCourse(0)}
+                className="shrink-0 rounded-full border border-gold bg-gold/15 px-2.5 py-0.5 text-[12.5px] font-bold text-ink"
+                title="S の章の要の場面だけを、解析の流れの順につないだ道"
+              >
+                要点コース(約50分)
+              </button>
+            )}
 
             {FIELDS.map((f) => {
               const on = st.field === f.no;
@@ -265,6 +303,7 @@ export default function App() {
           </nav>
         )}
       </header>
+      {movie && course !== null && <CourseBar i={course} onGo={(k) => goCourse(Math.max(0, Math.min(COURSE_STEPS.length - 1, k)))} onQuit={() => goCourse(null)} />}
       <div hidden={!movie}>
         <ChapterBody key={`${stage}-${part.n}`} no={stage} part={part.no} fallback={<ComingChapter ch={st} />} />
       </div>
