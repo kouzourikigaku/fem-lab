@@ -18,7 +18,7 @@ export function MapChapter({ onStage }: Go) {
     <div>
       <Toc
         items={[
-          ['map', '6つの分野・15の章と、優先度'],
+          ['map', '6つの分野と15の章'],
           ['map-items', '解析の名前から確かめたい6項目'],
           ['map-2x2', '材料と形の4つの組合せと、呼び名'],
           ['map-name', 'よく聞く呼び名を、項目の上に置く'],
@@ -27,7 +27,7 @@ export function MapChapter({ onStage }: Go) {
           ['map-lab', '座屈ラボとのつながり'],
         ]}
       />
-      <Section id="map" no="地図1" title="6つの分野・15の章と、優先度" lead="このサイト全体の地図です。章を押すと、その章の映像へ移ります。優先度の札の意味は、地図の下にあります。">
+      <Section id="map" no="地図1" title="6つの分野と15の章" lead="このサイト全体の地図です。章を押すと、その章の映像へ移ります。">
         <div className="mt-3">
           <ChapterMap onStage={(n) => onStage(n)} cur={0} ready={() => true} />
         </div>

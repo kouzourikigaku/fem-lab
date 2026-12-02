@@ -123,7 +123,7 @@ const scenes: ChapterScene[] = [
     side: (
       <div className="space-y-2">
         <ReadReport id="cs" label="報告書を先に読む(§1〜§9)" />
-        <p className={sideBox}>この章は、0〜15章で学んだことを1本の報告書に当てはめる演習です。各章の頭の帯から、その章で読む節へも飛べます。</p>
+        <p className={sideBox}>この章は、0〜15章で学んだことを1本の報告書に当てはめる演習です。各章の語りの欄の下(「事例の報告書 §…」)から、その章で読む節へも飛べます。</p>
       </div>
     ),
   },

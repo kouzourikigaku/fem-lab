@@ -31,13 +31,6 @@ export interface Chapter {
   weakS: boolean;
 }
 
-export const LEVEL: Record<'S' | 'A' | 'B' | 'C', string> = {
-  S: '根拠と使える範囲を確かめ、採用するか・追加で調べるかを判断できる',
-  A: '解析の担当者と技術の話ができ、おかしな点を指摘できる',
-  B: '仕組みと使える範囲を知り、その解析が要るかどうかを決められる',
-  C: '考え方を知り、専門家に何を聞けばよいかが分かる',
-};
-
 export const FIELDS: Field[] = [
   { no: 1, name: '基本原理', topics: '力の流れ・剛性・FEM の仕組み' },
   { no: 2, name: 'モデル構築', topics: '次元と要素・範囲と境界・荷重・メッシュ' },
@@ -181,11 +174,6 @@ const CHAPTER_LIST: Chapter[] = [
 /** 担当しだいで S になる章(A の章のうち)。11章: 地震の応答を担当するなら S */
 const WEAK_S = new Set([11]);
 export const CHAPTERS: Chapter[] = CHAPTER_LIST.map((c) => ({ ...c, weakS: WEAK_S.has(c.no) }));
-
-/** 「S を含む章」で絞った並び。担当しだいで S の章も出す。選んでいる章は常に出す */
-export function visibleChapters(onlyS: boolean, cur: number): Chapter[] {
-  return CHAPTERS.filter((c) => !onlyS || c.hasS || c.weakS || c.no === cur);
-}
 
 /**
  * 前の版の映像番号(1〜10)を、その場面を移した章と、章の中の最初に開く場面(part。0 = 章の最初)へ。

@@ -1,7 +1,6 @@
-import { CHAPTERS, FIELDS, LEVEL } from '../chapters.ts';
-import { PrioBadge } from './PrioBadge.tsx';
+import { CHAPTERS, FIELDS } from '../chapters.ts';
 
-/** 入口の全体の地図: 6分野・15章と優先度。押すとその章へ */
+/** 入口の全体の地図: 6分野・15章。押すとその章へ */
 export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => void; cur: number; ready: (n: number) => boolean }) {
   return (
     <div className="space-y-2">
@@ -32,11 +31,7 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
                     className={`flex w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left text-[13px] leading-tight ${cur === c.no ? 'bg-comp/10 font-bold text-comp' : 'hover:bg-studio-800'}`}
                   >
                     <span className="num w-5 shrink-0 text-right text-[11px] text-ink-dim">{c.no}</span>
-                    <PrioBadge prio={c.prio} />
-                    <span className="min-w-0 flex-1">
-                      {c.title}
-                      {c.prioNote && <span className="block text-[10.5px] font-normal leading-snug text-ink-dim">{c.prioNote}</span>}
-                    </span>
+                    <span className="min-w-0 flex-1">{c.title}</span>
                     {!ready(c.no) && <span className="shrink-0 text-[10.5px] text-ink-dim">準備中</span>}
                   </button>
                 </li>
@@ -45,15 +40,6 @@ export function ChapterMap({ onStage, cur, ready }: { onStage: (n: number) => vo
           </li>
         ))}
       </ol>
-      <div className="grid gap-1.5 rounded-lg bg-studio-800 px-3 py-1.5 text-[12.5px] leading-snug sm:grid-cols-2">
-        <p>
-          <PrioBadge prio="S" /> 最重要: {LEVEL.S}
-        </p>
-        <p>
-          <PrioBadge prio="A" /> 重要: {LEVEL.A}
-        </p>
-        <p className="sm:col-span-2 text-ink-dim">S/A: 章の中の論点によって S と A に分かれる。S〜B: 担当によって S から B まで変わる。B: {LEVEL.B}。この優先度は学ぶ順番を決めるための提案で、公式の基準ではありません。</p>
-      </div>
       <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-[13px] leading-snug text-ink">
         実務では、解析の目的と照査の仕方、品質の確かめ方(13〜15章)を最初に決めます。学ぶ順番と、仕事で考える順番は同じではありません。
       </p>

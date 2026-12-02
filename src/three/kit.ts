@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VIEW, applyView, bindCamera, smoothView } from './view.ts';
+import { VIEW, applyView, bindCamera, smoothView, wrapRot } from './view.ts';
 import { BG, addStudioEnvironment, makeRenderer } from './common.ts';
 
 export const smooth = (t: number) => {
@@ -104,7 +104,7 @@ export function drawTube(m: THREE.Mesh, frac: number) {
 export abstract class ShowBase {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  camera = new THREE.PerspectiveCamera(30, 1, 0.1, 2000);
   caption = '';
   /** いまの場面と、その場面に入ってからの秒 */
   sceneIndex = 0;
@@ -138,7 +138,7 @@ export abstract class ShowBase {
     rim.position.set(-6, 4, -5);
     this.scene.add(rim);
     // 左ドラッグ = 回転、右ドラッグ = 平行移動、ホイール = 寄る・引く(指は横になぞると回り込み)
-    this.unbind = bindCamera(canvas, this.rot, 70);
+    this.unbind = bindCamera(canvas, this.rot);
   }
   private unbind: () => void;
   /** 見る人が回した向き(度)。場面が変わると元に戻す */
@@ -260,7 +260,7 @@ export abstract class ShowBase {
     const hwK = this.aspect < 1.2 ? 0.9 : 1;
     const dist = Math.max((vw.hh * fit) / tan, (vw.hw * hwK) / (tan * aspectFree));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(this.time * 0.25) * 1.5);
-    const el = THREE.MathUtils.degToRad(c.el);
+    const el = THREE.MathUtils.degToRad(wrapRot(this.rot, c));
     const tz = vw.tz + c.cz;
     this.camera.position.set(vw.tx + dist * Math.sin(az) * Math.cos(el), vw.ty + dist * Math.sin(el), tz + dist * Math.cos(az) * Math.cos(el));
     this.camera.lookAt(vw.tx, vw.ty, tz);

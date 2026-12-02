@@ -421,6 +421,10 @@ export function StoryShell(props: {
   cond?: string;
   /** 最後の場面へ進むボタンの文(既定は「実験室へ ▶」) */
   labLabel?: string;
+  /** 最後の章(次の章がない)。最後の場面のボタンを「最初から見る」にする */
+  last?: boolean;
+  /** 語りの欄の下端に、どの場面でも出す小さなリンクの行 */
+  foot?: ReactNode;
 }) {
   const { scene, total, text } = props;
   // 実験室があるときだけ、最後の場面を実験室として扱う
@@ -493,6 +497,7 @@ export function StoryShell(props: {
             </button>
           )}
           {props.side}
+          {props.foot}
           {props.hint && (
             <p className="px-1 text-[11px] text-ink-dim">
               {props.hint}(<Term id="amp">誇張について</Term>)
@@ -520,14 +525,14 @@ export function StoryShell(props: {
                 {scene + 1} / {total} ・ {Math.round(frac * 100)}%
               </span>
             </div>
-            {isLab ? (
+            {scene >= total - 1 && props.last ? (
               <button onClick={() => props.onScene(0)} className="h-12 whitespace-nowrap rounded-xl border border-studio-600 px-4 text-sm font-bold">
                 最初から見る
               </button>
             ) : (
               <button
                 data-next
-                // 実験室のない章の最後の場面では、次の章を開く(App が受け取る)
+                // 最後の場面(実験室を含む)では、次の章を開く(App が受け取る)
                 onClick={() => (scene >= total - 1 ? window.dispatchEvent(new CustomEvent('next-chapter')) : props.onScene(scene + 1))}
                 className="h-12 whitespace-nowrap rounded-xl bg-comp px-6 text-base font-bold text-studio-950"
               >

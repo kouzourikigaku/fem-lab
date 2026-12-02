@@ -1,6 +1,5 @@
 import { CHAPTERS, CH_Q, FLOW, FIELDS, INTRO, REVIEW_Q } from '../chapters.ts';
 import { Ch00Show } from '../three/ch00.ts';
-import { PrioBadge } from '../ui/PrioBadge.tsx';
 import { startCourse } from '../ui/CourseBar.tsx';
 import { COURSE_STEPS } from '../course.ts';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
@@ -161,7 +160,7 @@ const FlowMap = (
           <span className="mt-0.5 flex flex-wrap gap-1">
             {chsOf(f.field).map((no) => (
               <button key={no} onClick={() => openChapter(no)} className="inline-flex items-center gap-1 rounded-md border border-comp/50 bg-white px-1.5 py-0.5 text-[11.5px] font-bold text-comp">
-                {no}章 <PrioBadge prio={CHAPTERS[no - 1].prio} />
+                {no}章
                 <span className="font-normal text-ink">{CHAPTERS[no - 1].title}</span>
               </button>
             ))}
@@ -195,13 +194,13 @@ const Path = (
     </ul>
     <p className="mt-1.5 font-bold">学ぶ順番</p>
     <p className="text-[12px]">
-      まず <PrioBadge prio="S" /> を含む章を順に(1〜7章・12〜15章)。次に担当に合わせて 8〜11章。最後に 16章で、架空の報告書を4つの問いで通しでレビューします。どの章も、冒頭に「流れの中の現在地」「答える問い」と、その章の知識で読む報告書の節を出しています。各章の下には 3問の確認問題(解説つき)があります。迷ったら、この 0章に戻ってください。
+      まず、どの担当にも要る章を順に(1〜7章・12〜15章)。次に担当に合わせて 8〜11章。最後に 16章で、架空の報告書を4つの問いで通しでレビューします。どの章も、冒頭に「流れの中の現在地」を、語りの欄の下に「答える問い」とその章の知識で読む報告書の節を出しています。各章の下には 3問の確認問題(解説つき)があります。迷ったら、この 0章に戻ってください。
     </p>
     <button onClick={() => openChapter(1)} className="mt-1.5 w-full rounded-lg bg-comp px-3 py-1.5 text-[13px] font-bold text-white">
       ▶ 1章「力の流れと剛性」から始める
     </button>
     <button onClick={() => startCourse(0)} className="mt-1.5 w-full rounded-lg border-2 border-gold bg-gold/15 px-3 py-1.5 text-left text-[13px] font-bold text-ink">
-      ▶ 時間がなければ: 要点コース(S の要の {COURSE_STEPS.length} 場面だけ・約 50 分)
+      ▶ 時間がなければ: 要点コース(要の {COURSE_STEPS.length} 場面だけ・約 50 分)
     </button>
   </div>
 );

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { CHAPTERS, REVIEW_Q } from '../chapters.ts';
 import { CASE, caseResult } from '../physics/case.ts';
-import { PrioBadge } from '../ui/PrioBadge.tsx';
 import { Callout, P, Section, Toc } from './ui.tsx';
 
 /**
@@ -230,7 +229,7 @@ function ChBtns({ chs, onStage }: { chs: number[]; onStage: Go['onStage'] }) {
     <span className="inline-flex flex-wrap gap-1 align-middle">
       {chs.map((n) => (
         <button key={n} onClick={() => onStage(n)} className="inline-flex items-center gap-1 rounded-md border border-comp/50 bg-white px-1.5 py-0.5 text-[11.5px] font-bold text-comp" title={CHAPTERS[n - 1].title}>
-          ▶ {n}章 <PrioBadge prio={CHAPTERS[n - 1].prio} />
+          ▶ {n}章
         </button>
       ))}
     </span>
@@ -284,7 +283,7 @@ export function CaseChapter({ onStage }: Go) {
           ここに置くのは、教材のために作った<b>架空の解析の報告書</b>です。実在の構造物・会社・案件とは関係ありません。題材は、3章と7章で使ってきた H形鋼の梁(H-600×300×12×20、スパン 6 m)です。
         </P>
         <P>
-          使い方: 各章を見終えたら、章の頭の帯の「事例の報告書 §… を読む」から、その章の知識で読める節へ来てください。まず自分で「どこがおかしいか・何を聞くか」を考え、それから「レビューの視点」を開きます。全部の章を見たら、16章(レビュー演習)で報告書を通しで読みます。
+          使い方: 各章を見終えたら、語りの欄の下の「事例の報告書 §…」から、その章の知識で読める節へ来てください。まず自分で「どこがおかしいか・何を聞くか」を考え、それから「レビューの視点」を開きます。全部の章を見たら、16章(レビュー演習)で報告書を通しで読みます。
         </P>
         <Callout tone="check" title="この報告書の数値">
           曲げ・応力・たわみは梁の式で計算した値です(断面係数 Z = {f0(R0.Z / 1e3)} cm³)。荷重点の 310 N/mm² は、細かさで変わる値の例として置いた架空の値です。許容応力 {f0(CASE.allow)} N/mm² は説明用(降伏 235 ÷ 1.5 ≒ 156)で、横倒れ座屈による低減は含みません。

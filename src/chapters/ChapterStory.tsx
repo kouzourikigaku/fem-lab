@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { ShowBase } from '../three/kit.ts';
 import type { Chapter } from '../chapters.ts';
-import { CH_Q, FLOW, LEVEL, REVIEW_Q } from '../chapters.ts';
-import { PrioBadge } from '../ui/PrioBadge.tsx';
+import { CH_Q, CHAPTERS, FLOW, REVIEW_Q } from '../chapters.ts';
 import { StoryShell, openDerivation, useShow, type SceneText } from '../ui/Story.tsx';
 import { CASE_SEC, SECS } from '../doc/CaseReport.tsx';
 import { Quiz } from '../ui/Quiz.tsx';
@@ -41,60 +40,63 @@ export interface ChapterScene {
 
 /** 章のはじめの場面の横に出す「この章で身につけること」 */
 export function GoalCard({ ch }: { ch: Chapter }) {
-  const levels = ch.prio === 'S' ? ['S'] : ch.prio === 'A' ? ['A'] : ch.prio === 'S/A' ? ['S', 'A'] : ['S', 'B'];
   return (
     <div className="rounded-xl border border-studio-600 bg-white px-3 py-2">
-      <p className="flex items-center gap-1.5 text-[13px] font-bold">
-        <PrioBadge prio={ch.prio} />
-        この章で身につけること
-      </p>
+      <p className="text-[13px] font-bold">この章で身につけること</p>
       <p className="mt-0.5 text-[13.5px] leading-snug">{ch.goal}</p>
-      <p className="mt-1 text-[11.5px] leading-snug text-ink-dim">
-        {levels.map((l) => `${l}: ${LEVEL[l as keyof typeof LEVEL]}`).join(' / ')}
-        {ch.prioNote && `。${ch.prioNote}`}
-      </p>
     </div>
   );
 }
 
 /**
- * 章の頭の帯: 解析1本の流れ(6つの分野)の中の現在地と、この章が答えるレビューの問い。0章の地図につなぐ
+ * 章の頭の帯: 解析1本の流れ(6つの分野)の全体と、この章の現在地。0章の地図につなぐ
  */
 export function WhereStrip({ ch }: { ch: Chapter }) {
   if (ch.no === 0) return null;
-  const qs = CH_Q[ch.no] ?? [];
-  const named = qs.filter((q) => q > 0).map((q) => REVIEW_Q[q - 1]);
-  const sec = ch.no === 16 ? { id: 'cs', no: '§1〜§9', title: '全体' } : SECS.find((s) => s.id === CASE_SEC[ch.no]);
   return (
-    <div data-where className="mt-1 flex items-center gap-1 overflow-x-auto rounded-xl border border-studio-600 bg-white px-2 py-1 text-[11.5px] leading-tight">
+    <div data-where className="mt-1 flex flex-wrap items-center gap-x-0.5 gap-y-0.5 rounded-xl border border-studio-600 bg-white px-1.5 py-1 text-[11px] leading-tight sm:px-2 sm:text-[11.5px] lg:flex-nowrap">
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('open-chapter', { detail: 0 }))}
-        className="shrink-0 rounded-md border border-comp/50 px-1.5 py-0.5 font-bold text-comp"
+        className="order-last ml-0.5 shrink-0 rounded-md border border-comp/50 px-1 py-0.5 font-bold text-comp sm:order-none sm:ml-0 sm:mr-1 sm:px-1.5"
         title="0章 FEM 解析の全体像"
       >
-        0章 地図
+        <span className="hidden sm:inline">0章 </span>地図
       </button>
-      <button onClick={() => document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="shrink-0 whitespace-nowrap rounded-md border border-comp/50 px-1.5 py-0.5 font-bold text-comp">
-        確認問題 ▼
-      </button>
-      {sec && (
-        <button onClick={() => openDerivation(sec.id)} className="shrink-0 whitespace-nowrap rounded-md bg-gold/25 px-1.5 py-0.5 font-bold text-ink">
-          事例の報告書 {sec.no} を読む ▶
-        </button>
-      )}
       {FLOW.map((f, n) => {
         const on = f.field === ch.field;
         return (
-          <span key={f.field} title={f.what} className={`shrink-0 whitespace-nowrap rounded-md px-1 py-0.5 ${on ? 'bg-comp font-bold text-white' : 'text-ink-dim'}`}>
-            {'①②③④⑤⑥'[n]}
-            {on && ` ${f.verb}`}
+          <span key={f.field} className="flex shrink-0 items-center whitespace-nowrap">
+            {n > 0 && <span className="hidden px-0.5 text-studio-600 sm:inline" aria-hidden>›</span>}
+            <span title={f.what} aria-current={on ? 'step' : undefined} className={`rounded-md px-1 py-0.5 ${on ? 'bg-comp font-bold text-white' : 'text-ink-dim'}`}>
+              {'①②③④⑤⑥'[n]} {f.verb}
+            </span>
           </span>
         );
       })}
-      <span className="shrink-0 whitespace-nowrap pl-1" title={named.map((q) => `問${q.no} ${q.q}`).join(' / ')}>
-        <b>答える問い:</b> {named.length ? named.map((q) => `問${q.no} ${q.short}`).join('・') : '土台(FEM の仕組み)'}
-      </span>
     </div>
+  );
+}
+
+/** 語りの欄の下端の小さな行: この章が答えるレビューの問い・事例の報告書の節・確認問題 */
+export function ChapterLinks({ ch }: { ch: Chapter }) {
+  if (ch.no === 0) return null;
+  const named = (CH_Q[ch.no] ?? []).filter((q) => q > 0).map((q) => REVIEW_Q[q - 1]);
+  const sec = ch.no === 16 ? { id: 'cs', no: '§1〜§9' } : SECS.find((s) => s.id === CASE_SEC[ch.no]);
+  const link = 'whitespace-nowrap font-bold text-comp underline';
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-1 text-xs">
+      <span className="whitespace-nowrap text-ink-dim" title={named.map((q) => `問${q.no} ${q.q}`).join(' / ')}>
+        答える問い: <b className="text-ink">{named.length ? named.map((q) => `問${q.no} ${q.short}`).join('・') : '土台(FEM の仕組み)'}</b>
+      </span>
+      {sec && (
+        <button onClick={() => openDerivation(sec.id)} className={link}>
+          事例の報告書 {sec.no} ›
+        </button>
+      )}
+      <button onClick={() => document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={link}>
+        確認問題 ▼
+      </button>
+    </p>
   );
 }
 
@@ -157,6 +159,8 @@ function Stage(props: {
       overlay={seg.overlay?.(cur.at, info)}
       hint={props.hint}
       note={props.note}
+      last={props.ch.no === CHAPTERS[CHAPTERS.length - 1].no}
+      foot={<ChapterLinks ch={props.ch} />}
       side={
         <>
           {scene === 0 && <GoalCard ch={props.ch} />}

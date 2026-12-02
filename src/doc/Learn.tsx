@@ -1,5 +1,4 @@
 import { CHAPTERS } from '../chapters.ts';
-import { PrioBadge } from '../ui/PrioBadge.tsx';
 import { Callout, P, Section, Toc } from './ui.tsx';
 
 /**
@@ -15,7 +14,6 @@ const ChLinks = ({ chs, onStage }: { chs: number[]; onStage: Go['onStage'] }) =>
       return (
         <button key={n} onClick={() => onStage(n)} className="inline-flex items-center gap-1 rounded-md border border-comp/50 bg-white px-1.5 py-0.5 text-[12px] font-bold text-comp" title={c.title}>
           ▶ {n}章
-          <PrioBadge prio={c.prio} />
         </button>
       );
     })}

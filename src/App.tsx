@@ -19,8 +19,7 @@ import Ch06 from './chapters/Ch06.tsx';
 import Ch04 from './chapters/Ch04.tsx';
 import Ch05 from './chapters/Ch05.tsx';
 import type { ComponentType } from 'react';
-import { CHAPTERS, FIELDS, INTRO, visibleChapters } from './chapters.ts';
-import { PrioBadge } from './ui/PrioBadge.tsx';
+import { CHAPTERS, FIELDS, INTRO } from './chapters.ts';
 import { CourseBar } from './ui/CourseBar.tsx';
 import { COURSE_STEPS } from './course.ts';
 
@@ -82,14 +81,13 @@ export default function App() {
   const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
   const [cur, setCur] = useState({ scene: 0, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
-  const [onlyS, setOnlyS] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   // 選んだ章のボタンを、横に流れる帯の見える所へ
   useEffect(() => {
     navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     fieldRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [stage, onlyS]);
+  }, [stage]);
   const scroll = useRef({ movie: 0, doc: 0 });
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -145,15 +143,10 @@ export default function App() {
     window.addEventListener('start-course', on);
     return () => window.removeEventListener('start-course', on);
   }, []);
-  const onlySRef = useRef(onlyS);
-  onlySRef.current = onlyS;
-  // 実験室のない章の最後の場面の「次の章へ」: いま帯に並んでいる章の、次の章を開く
+  // 最後の場面(実験室を含む)の「次の章へ」: 帯の並びで次の章を開く(0章の次は 1章)
   useEffect(() => {
     const on = () => {
-      const list = visibleChapters(onlySRef.current, stageRef.current);
-      const i = list.findIndex((c) => c.no === stageRef.current);
-      // 0章の次は、帯の最初の章
-      const nx = stageRef.current === 0 ? list[0] : list[i + 1];
+      const nx = CHAPTERS.find((c) => c.no === stageRef.current + 1);
       if (nx) openStage(nx.no);
     };
     const open = (e: Event) => openStage((e as CustomEvent<number>).detail);
@@ -200,7 +193,6 @@ export default function App() {
   const open = CHAPTERS.filter((c) => READY.has(c.no));
   const all = open.length ? open.reduce((a, c) => a + (best[c.no] ?? 0), 0) / open.length : 0;
   const st = stage === 0 ? INTRO : CHAPTERS[stage - 1];
-  const shown = visibleChapters(onlyS, stage);
   return (
     <div className={`mx-auto max-w-7xl px-3 pb-12 sm:px-4 ${course !== null ? 'in-course' : ''}`}>
       <header className="pt-3 pb-2">
@@ -225,10 +217,6 @@ export default function App() {
         </div>
         {movie && (
           <div ref={fieldRef} className="mt-2 -mx-3 flex items-center gap-1.5 overflow-x-auto px-3" role="group" aria-label="分野">
-            <label className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap pr-1 text-[12.5px] font-bold text-ink-dim">
-              <input type="checkbox" checked={onlyS} onChange={(e) => setOnlyS(e.target.checked)} className="accent-[var(--color-yield)]" />
-              S を含む章だけ
-            </label>
             <button
               onClick={() => openStage(0)}
               aria-pressed={stage === 0}
@@ -241,7 +229,7 @@ export default function App() {
               <button
                 onClick={() => goCourse(0)}
                 className="shrink-0 rounded-full border border-gold bg-gold/15 px-2.5 py-0.5 text-[12.5px] font-bold text-ink"
-                title="S の章の要の場面だけを、解析の流れの順につないだ道"
+                title="各章の要の場面だけを、解析の流れの順につないだ道"
               >
                 要点コース(約50分)
               </button>
@@ -265,12 +253,9 @@ export default function App() {
         )}
         {movie && (
           <nav ref={navRef} className="mt-1.5 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="章">
-            {[INTRO, ...shown].map((c) => {
+            {[INTRO, ...CHAPTERS].map((c) => {
               const on = c.no === stage;
               const b = best[c.no] ?? 0;
-              const dim = onlyS && !c.hasS && c.weakS;
-              // 絞り込みの対象でないのに、選んでいるので残している章
-              const kept = onlyS && !c.hasS && !c.weakS;
               const ready = READY.has(c.no);
               return (
                 <button
@@ -279,14 +264,13 @@ export default function App() {
                   aria-current={on ? 'page' : undefined}
                   className={`shrink-0 rounded-lg border px-2.5 pt-1.5 pb-1 text-left transition-colors ${
                     on ? 'border-comp bg-studio-700 text-ink' : 'border-studio-600 bg-studio-900 text-ink-dim hover:border-ink-dim'
-                  } ${dim ? 'opacity-60' : ''}`}
+                  }`}
                 >
                   <span className="flex items-center gap-1 text-[14.5px] font-bold leading-tight">
                     <span className="num text-xs opacity-60">{c.no}</span>
-                    <PrioBadge prio={c.prio} />
                     {c.title}
                   </span>
-                  <span className="block text-[11px] leading-tight opacity-70">{kept ? '選んでいるため表示' : dim ? c.prioNote : c.sub}</span>
+                  <span className="block text-[11px] leading-tight opacity-70">{c.sub}</span>
                   {ready ? (
                     <span className="mt-1 flex items-center gap-1.5" aria-label={`見た割合 ${pct(b)}`}>
                       <span className="h-1 flex-1 overflow-hidden rounded-full bg-studio-600">
