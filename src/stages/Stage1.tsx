@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { meshPlate, solvePlate } from '../physics/plate2d.ts';
 import { EC, Stage1Show } from '../three/stage1.ts';
 import type { Lab1 } from '../three/stage1.ts';
-import { Card, DeriveLink, LabSlider, Steps, openFormulas, openDerivation } from '../ui/Story.tsx';
+import { Card, DeriveLink, LabMore, LabSlider, Readout, Steps, openFormulas, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { FitTex } from '../ui/Tex.tsx';
 
@@ -821,17 +821,6 @@ const SIDE: Record<number, ReactNode> = {
 };
 
 
-function Row({ k, v, note, big }: { k: string; v: string; note?: string; big?: boolean }) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <dt>{k}</dt>
-        <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
-      </div>
-      {note && <p className="text-[11px] text-ink-dim">{note}</p>}
-    </div>
-  );
-}
 
 function Chip({ color, text }: { color: string; text: string }) {
   return (
@@ -843,8 +832,10 @@ function Chip({ color, text }: { color: string; text: string }) {
 }
 
 /** 旧2章の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LAB1_0: Lab1 = { m: 8, d: 0.2, load: 1 };
 function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab1>({ m: 8, d: 0.2, load: 1 });
+  const [lab, setLab] = useState<Lab1>(() => ({ ...((show.current as Stage1Show | null)?.lab ?? LAB1_0) }));
   const change = (p: Partial<Lab1>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -857,31 +848,30 @@ function Lab1View({ show }: { show: RefObject<ShowBase | null> }) {
   }, [lab.m, lab.d]);
   const fine = useMemo(() => solvePlate(meshPlate(24, lab.d)).peak, [lab.d]);
   const sig = lab.load * 100;
+  const gap = Math.abs(res.peak - fine) / fine;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <LabSlider label="要素の細かさ" term="element" hint="穴のまわりの分け方の細かさ" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: v })} />
-        <LabSlider label="穴の大きさ" hint="穴の直径 ÷ 板の幅" value={lab.d} min={0.1} max={0.5} step={0.05} show={lab.d.toFixed(2)} color="#6d28d9" onChange={(v) => change({ d: v })} />
-        <LabSlider label="引く力" hint="平均の応力(力 ÷ 板の幅全体の断面積)" value={lab.load} min={0.1} max={1} step={0.05} show={`${Math.round(sig)} N/mm²`} color="#1f2a44" onChange={(v) => change({ load: v })} />
-      </Card>
-      <Card title="FEM の答え">
-        <dl className="space-y-2 text-sm">
-          <Row k="要素の数" v={`${res.elems.toLocaleString()} 個`} />
-          <Row k="未知数(節点 × 2)" v={`${res.dof.toLocaleString()} 個`} note="対称を使って 4分の1 を解いた数" />
-          <Row k="穴の縁の応力" v={`${Math.round(res.peak * sig)} N/mm²`} big />
-          <Row k="平均に対する倍率" v={`${res.peak.toFixed(2)} 倍`} />
-          <Row k="とても細かい分割の倍率" v={`${fine.toFixed(2)} 倍`} note="要素の細かさ 24 で解いた答え合わせ用の値" />
-        </dl>
-        <p className="mt-2 text-sm font-bold" style={{ color: Math.abs(res.peak - fine) / fine > 0.03 ? '#e11d48' : '#16a34a' }}>
-          {Math.abs(res.peak - fine) / fine > 0.03
-            ? `粗い分割です。穴の縁を ${Math.round((1 - res.peak / fine) * 100)}% 小さく見積もっています。`
-            : '細かい分割の答えとの差は 3% 以内です。'}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-          引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。
-        </p>
-      </Card>
-    </div>
+    <Card title="穴の板を引く" onReset={() => change(LAB1_0)}>
+      <div className="grid gap-x-4 @md:grid-cols-2">
+        <LabSlider label="要素の細かさ" term="element" hint="穴のまわりの分け方" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: v })} />
+        <LabSlider label="穴の大きさ" hint="直径 ÷ 板の幅" value={lab.d} min={0.1} max={0.5} step={0.05} show={lab.d.toFixed(2)} color="#6d28d9" onChange={(v) => change({ d: v })} />
+      </div>
+      <LabSlider label="引く力(平均の応力)" hint="細かさ・穴を変えても、この力のまま" value={lab.load} min={0.1} max={1} step={0.05} show={`${Math.round(sig)} N/mm²`} color="#1f2a44" onChange={(v) => change({ load: v })} />
+      <Readout
+        cols={4}
+        items={[
+          { label: '穴の縁の応力', value: `${Math.round(res.peak * sig)} N/mm²`, sub: `平均の ${res.peak.toFixed(2)} 倍`, big: true },
+          { label: '細かい分割の答え', value: `${Math.round(fine * sig)} N/mm²`, sub: `平均の ${fine.toFixed(2)} 倍(細かさ 24)` },
+          { label: '要素の数', value: `${res.elems.toLocaleString()} 個` },
+          { label: '未知数(節点 × 2)', value: `${res.dof.toLocaleString()} 個`, sub: '4分の1 を解いた数' },
+        ]}
+      />
+      <p className="mt-1.5 text-[13px] font-bold" style={{ color: gap > 0.03 ? '#e11d48' : '#16a34a' }}>
+        {gap > 0.03 ? `粗い分割です。穴の縁を ${Math.round((1 - res.peak / fine) * 100)}% 小さく見積もっています。` : '細かい分割の答えとの差は 3% 以内です。'}
+      </p>
+      <LabMore>
+        <p>引く力を変えても倍率は変わりません(線形)。穴の縁の応力が鋼の降伏の応力を超えても、線形の計算は比例のまま答えを出します。本当は降伏して力が周りへ回ります(7章)。</p>
+      </LabMore>
+    </Card>
   );
 }
 

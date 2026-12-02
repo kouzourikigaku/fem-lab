@@ -4,7 +4,7 @@ import type { ShowBase } from '../three/kit.ts';
 import { cornerPeak, holePeak } from '../physics/check.ts';
 import { Stage7Show } from '../three/stage7.ts';
 import type { Lab7 } from '../three/stage7.ts';
-import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /** 中の場面。2「支え方」は4章「境界条件」へ移したので、映像では MAIN だけを見せる */
@@ -48,21 +48,39 @@ const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[4
 const SEQ = [2, 3, 4, 6, 8, 12, 16];
 
 /** 細かさと最大の値の小さなグラフ */
-function Conv(props: { lines: { pts: [number, number][]; color: string; label: string }[]; upto?: number; y1: number }) {
-  const W = 220;
-  const H = 120;
+function Conv(props: { lines: { pts: [number, number][]; color: string; label: string }[]; upto?: number; y1: number; at?: number; ticks?: boolean; w?: number; h?: number }) {
+  const W = props.w ?? 220;
+  const H = props.h ?? 120;
+  // 目盛りの数字があるときは、軸の名前をその下に置く(重ならないように)
+  const B = props.ticks ? 24 : 18;
   const X = (m: number) => 26 + ((m - 2) / 14) * (W - 40);
-  const Y = (v: number) => H - 18 - (v / props.y1) * (H - 30);
+  const Y = (v: number) => H - B - (v / props.y1) * (H - B - 12);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
       <line x1={X(2)} y1={Y(0)} x2={X(16)} y2={Y(0)} stroke="#94a3b8" />
       <line x1={X(2)} y1={Y(0)} x2={X(2)} y2={Y(props.y1)} stroke="#94a3b8" />
-      <text x={X(16)} y={Y(0) + 12} textAnchor="end" fontSize="9" fill="#55637b">
+      <text x={X(16)} y={Y(0) + (props.ticks ? 21 : 12)} textAnchor="end" fontSize="9" fill="#55637b">
         細かさ →
       </text>
       <text x={X(2) + 4} y={Y(props.y1) + 6} fontSize="9" fill="#55637b">
         最大の値
       </text>
+      {props.ticks &&
+        SEQ.map((m) => (
+          <text key={`x${m}`} x={X(m)} y={Y(0) + 9} textAnchor="middle" fontSize="7.5" fill="#55637b">
+            {m}
+          </text>
+        ))}
+      {props.ticks &&
+        [1, 2, 3].filter((v) => v < props.y1).map((v) => (
+          <g key={`y${v}`}>
+            <line x1={X(2)} y1={Y(v)} x2={X(16)} y2={Y(v)} stroke="#cbd5e1" strokeWidth="0.6" strokeDasharray="2 3" />
+            <text x={X(2) - 3} y={Y(v) + 3} textAnchor="end" fontSize="7.5" fill="#55637b">
+              {v}
+            </text>
+          </g>
+        ))}
+      {props.at !== undefined && <line x1={X(props.at)} y1={Y(0)} x2={X(props.at)} y2={Y(props.y1)} stroke="#6d28d9" strokeWidth="1" strokeDasharray="3 2" />}
       {props.lines.map((l, i) => {
         const pts = l.pts.filter(([m]) => props.upto === undefined || m <= props.upto);
         const last = pts[pts.length - 1];
@@ -200,43 +218,50 @@ function More() {
 const HOLE: [number, number][] = SEQ.map((m) => [m, holePeak(m)]);
 
 /** 旧映像9 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LAB9_0: Lab7 = { m: 8, which: 'hole' };
+/** 絶対値の例: 平均の応力 100 N/mm² で引く */
+const SIG_AVG = 100;
 function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab7>({ m: 8, which: 'hole' });
+  const [lab, setLab] = useState<Lab7>(() => ({ ...((show.current as Stage7Show | null)?.lab ?? LAB9_0) }));
   const change = (p: Partial<Lab7>) => {
     const next = { ...lab, ...p };
     setLab(next);
     if (show.current) (show.current as Stage7Show).lab = next;
   };
   const labHole = useMemo(() => holePeak(lab.m), [lab.m]);
+  const corner = cornerPeak(lab.m);
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <div className="mb-2 flex gap-2">
-          {(['hole', 'corner'] as const).map((w) => (
-            <button key={w} onClick={() => change({ which: w })} className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${lab.which === w ? 'border-gold bg-gold/15 text-ink' : 'border-studio-600 text-ink-dim'}`}>
-              {w === 'hole' ? '穴の縁' : '内側の角'}
-            </button>
-          ))}
-        </div>
-        <LabSlider label="要素の細かさ" hint="板の幅の半分を何個に分けるか" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: Math.round(v) })} />
-      </Card>
-      <Card title="細かさと最大の値">
-        <Conv
-          lines={[
-            { pts: HOLE, color: '#1f2a44', label: '穴の縁' },
-            { pts: SEQ.map((m) => [m, cornerPeak(m)]), color: '#e11d48', label: '内側の角' },
-          ]}
-          y1={3.6}
-        />
-        <p className="mt-1 text-sm">
-          穴の縁: <span className="num text-lg font-bold">{labHole.toFixed(2)}</span> 倍(平均の応力に対して)
-        </p>
-        <p className="text-sm">
-          内側の角: <span className="num text-lg font-bold text-yield">{cornerPeak(lab.m).toFixed(2)}</span>(細かさ 2 を 1 とした比)
-        </p>
-        <p className="mt-1 text-xs text-ink-dim">穴の縁は 3.2 ほどで止まる。内側の角は、細かくするほど上がり続ける(内側の角は理論の増え方の模式図)。</p>
-      </Card>
-    </div>
+    <Card title="細かくして、最大の値が落ち着くか" onReset={() => change(LAB9_0)}>
+      <div className="mb-1 flex gap-2">
+        {(['hole', 'corner'] as const).map((w) => (
+          <button key={w} onClick={() => change({ which: w })} aria-pressed={lab.which === w} className={`rounded-lg border px-3 py-1 text-sm font-bold ${lab.which === w ? 'border-gold bg-gold/15 text-ink' : 'border-studio-600 text-ink-dim'}`}>
+            {w === 'hole' ? '穴の縁' : '内側の角'}
+          </button>
+        ))}
+      </div>
+      <LabSlider label="要素の細かさ" hint="板の幅の半分を何個に分けるか" value={lab.m} min={2} max={16} step={1} show={`${lab.m}`} color="#6d28d9" onChange={(v) => change({ m: Math.round(v) })} />
+      <Conv
+        lines={[
+          { pts: HOLE, color: '#1f2a44', label: '穴の縁' },
+          { pts: SEQ.map((m) => [m, cornerPeak(m)]), color: '#e11d48', label: '内側の角' },
+        ]}
+        y1={3.6}
+        w={330}
+        h={150}
+        at={lab.m}
+        ticks
+      />
+      <Readout
+        items={[
+          { label: '穴の縁(平均の応力に対して)', value: `${labHole.toFixed(2)} 倍`, sub: `平均 ${SIG_AVG} N/mm² なら ${Math.round(labHole * SIG_AVG)} N/mm²`, big: lab.which === 'hole' },
+          { label: '内側の角(細かさ 2 を 1)', value: corner.toFixed(2), sub: '細かくするほど上がり続ける', color: '#e11d48', big: lab.which === 'corner' },
+        ]}
+      />
+      <LabMore>
+        <p>穴の縁は 3.2 ほどで止まる(応力集中。値に意味がある)。内側の角は、細かくするほど上がり続ける(特異点。最大の値に意味がない)。内側の角は理論の増え方の模式図で、FEM で解いた値ではありません。紫の点線は、いまの細かさです。</p>
+      </LabMore>
+    </Card>
   );
 }
 

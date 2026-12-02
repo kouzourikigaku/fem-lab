@@ -429,7 +429,8 @@ export function StoryShell(props: {
   const { scene, total, text } = props;
   // 実験室があるときだけ、最後の場面を実験室として扱う
   const isLab = props.lab !== undefined && scene === total - 1;
-  const labRef = useRef<HTMLDivElement>(null);
+  // 実験室では操作を映像のすぐ横に置く: PC は右の欄(広め)、スマホは映像を上に留めて、その下で操作を送る
+  const labHere = isLab && !!props.lab;
   const frac = (scene + 1) / total;
   // 場面の札を押したら、その場面を最初から再生する(ShowBase の時計を 0 に戻す)
   const replay = () => window.dispatchEvent(new CustomEvent('replay-scene'));
@@ -441,10 +442,10 @@ export function StoryShell(props: {
   }, [scene, total]);
   return (
     <div className="mt-1 pb-20 lg:pb-0" data-shell>
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3">
-        <div data-vbox className="relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950">
+      <div className={`grid gap-2 lg:gap-3 ${labHere ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'}`}>
+        <div data-vbox className={`relative overflow-hidden rounded-2xl border border-studio-600 bg-studio-950 ${labHere ? 'max-lg:sticky max-lg:top-0 max-lg:z-10' : ''}`}>
           <div className="relative">
-          <canvas ref={props.canvasRef} className="block h-[48dvh] min-h-[320px] w-full lg:h-[72dvh]" />
+          <canvas ref={props.canvasRef} className={`block w-full lg:h-[72dvh] ${labHere ? 'h-[34dvh] min-h-[220px]' : 'h-[48dvh] min-h-[320px]'}`} />
           <ClipBar />
           {/* 上: 場面の番号と題、その下に説明文(時間とともに変わる)。カードはこの下(--hdr)から置く */}
           <div
@@ -485,17 +486,11 @@ export function StoryShell(props: {
 
         {/* PC では映像と同じ高さの欄にし、進行のボタンをその下端に固定する(中身が長ければ欄の中で送る) */}
         <div data-side className="flex min-w-0 flex-col gap-2 lg:h-[72dvh] lg:gap-3 lg:overflow-y-auto lg:pr-1">
-          <p key={`b${scene}`} className="telop rounded-xl bg-studio-800/70 px-3 py-2.5 text-[16px] leading-relaxed text-ink sm:px-4 sm:py-3 sm:text-[17px]">
+          {/* 実験室では操作と数値を先頭に(映像と一緒に見えるように)、語りはその下 */}
+          {labHere && <div className="@container">{props.lab}</div>}
+          <p key={`b${scene}`} className={`telop rounded-xl bg-studio-800/70 px-3 leading-relaxed text-ink sm:px-4 ${labHere ? 'py-2 text-[13.5px]' : 'py-2.5 text-[16px] sm:py-3 sm:text-[17px]'}`}>
             <Rich text={text.body} />
           </p>
-          {isLab && props.lab && (
-            <button
-              onClick={() => labRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="h-12 rounded-xl bg-gold px-4 text-base font-bold text-white"
-            >
-              {props.labLabel ? '▼ 下のボタンから、式と計算へ' : '▼ 下で実験する'}
-            </button>
-          )}
           {props.side}
           {props.foot}
           {props.hint && (
@@ -542,11 +537,6 @@ export function StoryShell(props: {
           </div>
         </div>
       </div>
-      {isLab && props.lab && (
-        <div ref={labRef} className="mt-3 scroll-mt-3">
-          {props.lab}
-        </div>
-      )}
       {props.note && (
         <details className="mt-4 px-1 text-xs leading-relaxed text-ink-dim">
           <summary className="cursor-pointer py-1 text-sm font-bold">計算の前提を見る</summary>
@@ -572,14 +562,19 @@ export function LabSlider(props: {
   onChange: (v: number) => void;
 }) {
   return (
-    <label className="mt-3 block first:mt-0">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-base font-bold">{props.term ? <Term id={props.term}>{props.label}</Term> : props.label}</span>
-        <span className="num text-lg font-bold" style={{ color: props.color }}>
+    <label className="mt-1.5 block first:mt-0">
+      {/* 値が入りきらない狭い欄では、値だけ次の行の右へ送る(ヒントは幅 0 から伸ばすので行を増やさない) */}
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="shrink-0 text-sm font-bold">{props.term ? <Term id={props.term}>{props.label}</Term> : props.label}</span>
+        {props.hint && (
+          <span className="min-w-0 flex-[1_1_0] truncate text-[11px] text-ink-dim" title={props.hint}>
+            {props.hint}
+          </span>
+        )}
+        <span className="num ml-auto shrink-0 text-base font-bold" style={{ color: props.color }}>
           {props.show}
         </span>
       </span>
-      {props.hint && <span className="block text-xs text-ink-dim">{props.hint}</span>}
       <input
         type="range"
         min={props.min}
@@ -593,12 +588,54 @@ export function LabSlider(props: {
   );
 }
 
-export function Card(props: { title?: string; children: ReactNode }) {
+export function Card(props: { title?: string; children: ReactNode; onReset?: () => void }) {
   return (
-    <div className="rounded-2xl border border-studio-600 bg-studio-900 p-4">
-      {props.title && <h3 className="mb-2 text-base font-bold">{props.title}</h3>}
+    <div className="rounded-2xl border border-studio-600 bg-studio-900 p-3">
+      {(props.title || props.onReset) && (
+        <div className="mb-1 flex items-center gap-2">
+          {props.title && <h3 className="min-w-0 flex-1 text-sm font-bold">{props.title}</h3>}
+          {props.onReset && <ResetButton onClick={props.onReset} />}
+        </div>
+      )}
       {props.children}
     </div>
+  );
+}
+
+/** 実験室のスライダー・選択を初期値に戻すボタン */
+export function ResetButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="ml-auto h-8 shrink-0 whitespace-nowrap rounded-lg border border-studio-600 bg-white px-2 text-xs font-bold text-comp">
+      ↺ 初期値に戻す
+    </button>
+  );
+}
+
+/** 実験室の数値を小さな札で並べる(映像・スライダーと一緒に見えるように)。big で目立たせる */
+export function Readout(props: { items: { label: ReactNode; value: ReactNode; sub?: ReactNode; color?: string; big?: boolean }[]; cols?: 2 | 3 | 4 }) {
+  const cols = props.cols ?? 2;
+  return (
+    <dl className={`mt-2 grid gap-1.5 ${cols === 4 ? 'grid-cols-2 @md:grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {props.items.map((it, i) => (
+        <div key={i} className={`min-w-0 rounded-lg px-2 py-1 ${it.big ? 'bg-gold/10 ring-1 ring-gold/40' : 'bg-studio-800/70'}`}>
+          <dt className="line-clamp-2 text-[11px] leading-tight text-ink-dim">{it.label}</dt>
+          <dd className={`num font-bold leading-tight ${it.big ? 'text-xl text-gold' : 'text-base'}`} style={it.color ? { color: it.color } : undefined}>
+            {it.value}
+          </dd>
+          {it.sub && <dd className="num truncate text-[10.5px] leading-tight text-ink-dim">{it.sub}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** 実験室の説明・前提を畳んでおく(操作と数値を先に見せる) */
+export function LabMore(props: { label?: string; children: ReactNode }) {
+  return (
+    <details className="mt-2 text-xs leading-relaxed text-ink-dim">
+      <summary className="cursor-pointer py-0.5 font-bold text-comp">{props.label ?? '数値の説明を開く'}</summary>
+      <div className="mt-1 space-y-1">{props.children}</div>
+    </details>
   );
 }
 

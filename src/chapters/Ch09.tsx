@@ -3,7 +3,7 @@ import { CHAPTERS } from '../chapters.ts';
 import { footingContact } from '../physics/footing.ts';
 import { Ch09Show, E_LIFT, FOOT, bonded, type Lab9 } from '../three/ch09.ts';
 import type { ShowBase } from '../three/kit.ts';
-import { Card, LabSlider, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -42,9 +42,11 @@ const Reaction = ({ i }: { i: Info9 }) => (
   </div>
 );
 
+/** 実験室の初期値(舞台の初期値と同じ) */
+const LAB9_0: Lab9 = { e: 0.2, tension: false };
 function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
   // 舞台は場面を移っても作り直さないので、前に動かした値から始める(つまみと 3D をそろえる)
-  const [lab, setLab] = useState<Lab9>(() => ({ ...((show.current as Ch09Show | null)?.lab ?? { e: 0.2, tension: false }) }));
+  const [lab, setLab] = useState<Lab9>(() => ({ ...((show.current as Ch09Show | null)?.lab ?? LAB9_0) }));
   const change = (p: Partial<Lab9>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -54,49 +56,47 @@ function Lab9View({ show }: { show: RefObject<ShowBase | null> }) {
   const r = lab.tension ? { ...bonded(M), ok: true, reason: '' } : footingContact({ ...FOOT, M });
   const rmax = r.ok ? Math.max(...r.R) : 0;
   const rmin = r.ok ? Math.min(...r.R) : 0;
+  const avg = FOOT.N / FOOT.n;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <LabSlider label="荷重の偏り(偏心 e)" hint={`基礎の中心から。${FOOT.n} 本のばねで浮き始めるのは約 ${E_LIFT.toFixed(3)} m、底面の端は ${FOOT.B / 2} m`} value={lab.e} min={0} max={1.1} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
-          {([false, true] as const).map((v) => (
-            <button
-              key={String(v)}
-              onClick={() => change({ tension: v })}
-              aria-pressed={lab.tension === v}
-              className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.tension === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-            >
-              {v ? 'くっついたまま(引張も伝える)' : '引張を伝えない(浮き上がる)'}
-            </button>
-          ))}
-        </div>
-      </Card>
-      <Card title="答え">
-        {!r.ok ? (
-          <p className="text-base font-bold text-yield">
-            {'reason' in r && r.reason === 'discrete'
-              ? '合力は底面の内ですが、いちばん外のばねより外です。連続の地盤なら端の近くで押し返して釣り合えますが、この飛び飛びのばねの模型では表せません。'
-              : '合力が底面の外です。押し返す力だけでは釣り合えません(基礎は倒れる)。'}
-          </p>
-        ) : (
-          <dl className="space-y-1 text-sm">
-            <div className="flex justify-between">
-              <dt>いちばん大きい反力</dt>
-              <dd className="num text-lg font-bold">{rmax.toFixed(1)} kN</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>いちばん小さい反力</dt>
-              <dd className={`num text-lg font-bold ${rmin < -1e-6 ? 'text-yield' : ''}`}>{rmin.toFixed(1)} kN</dd>
-            </div>
-          </dl>
-        )}
-        <p className="mt-2 text-xs leading-relaxed text-ink-dim">
+    <Card title="偏った荷重で基礎を押す" onReset={() => change(LAB9_0)}>
+      <LabSlider label="荷重の偏り(偏心 e)" hint={`中心から。浮き始め 約 ${E_LIFT.toFixed(2)} m、端 ${FOOT.B / 2} m`} value={lab.e} min={0} max={1.1} step={0.01} show={`${lab.e.toFixed(2)} m`} color="#1f2a44" onChange={(v) => change({ e: v })} />
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        {([false, true] as const).map((v) => (
+          <button
+            key={String(v)}
+            onClick={() => change({ tension: v })}
+            aria-pressed={lab.tension === v}
+            className={`rounded-lg border px-2 py-1 text-[13px] font-bold ${lab.tension === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {v ? 'くっついたまま' : '浮き上がる'}
+          </button>
+        ))}
+      </div>
+      {!r.ok ? (
+        <p className="mt-2 rounded-lg bg-yield/10 px-2 py-1.5 text-[13px] font-bold leading-snug text-yield">
+          {'reason' in r && r.reason === 'discrete'
+            ? '合力は底面の内ですが、いちばん外のばねより外です。この飛び飛びのばねの模型では釣り合えません(連続の地盤なら端の近くで押し返せる)。'
+            : '合力が底面の外です。押し返す力だけでは釣り合えません(基礎は倒れる)。'}
+        </p>
+      ) : (
+        <Readout
+          cols={3}
+          items={[
+            { label: '最大の反力', value: `${rmax.toFixed(2)} kN`, sub: `均等の ${(rmax / avg).toFixed(1)} 倍`, big: true },
+            { label: '最小の反力', value: `${rmin.toFixed(2)} kN`, sub: rmin < -1e-6 ? '引張(実物では出ない)' : rmin < 1e-6 ? '浮いている' : '押している', color: rmin < -1e-6 ? '#c0392b' : undefined },
+            { label: '押す力の合計', value: `${FOOT.N} kN`, sub: `ばね ${FOOT.n} 本` },
+          ]}
+        />
+      )}
+      <LabMore>
+        <p>反力はばね1本あたり。均等に押すと {avg.toFixed(2)} kN。押す力の合計は条件を変えても {FOOT.N} kN のまま。</p>
+        <p>
           {lab.tension
             ? '「くっついたまま」では、偏心が大きいと引張の反力(負の値)が出ます。実物の地盤は引っぱれないので、浮き上がる側の扱いが違います。'
-            : `この ${FOOT.n} 本のばねモデルでは、偏心が約 ${E_LIFT.toFixed(3)} m を超えると片側が浮き上がり、反対側の反力が大きくなります。`}
+            : `この ${FOOT.n} 本のばねモデルでは、偏心が約 ${E_LIFT.toFixed(3)} m を超えると片側が浮き上がり、反対側の反力が大きくなります。連続ばねなら B/6 ≈ ${(FOOT.B / 6).toFixed(3)} m。`}
         </p>
-      </Card>
-    </div>
+      </LabMore>
+    </Card>
   );
 }
 

@@ -4,7 +4,7 @@ import type { ShowBase } from '../three/kit.ts';
 import { DT, sdofMax, spectrum, srssTop, tower, towerHistory, epHistory } from '../physics/dyn.ts';
 import { Stage6Show } from '../three/stage6.ts';
 import type { Lab6 } from '../three/stage6.ts';
-import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 const SCENES: SceneText[] = [
@@ -49,16 +49,18 @@ const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blu
 const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[46%] max-w-[300px] flex-col gap-1.5 sm:left-4';
 
 /** 正と負のある小さなグラフ */
-function Plot2(props: { x0: number; x1: number; y0: number; y1: number; xl: string; yl: string; lines: { pts: [number, number][]; color: string; dash?: boolean; w?: number }[]; dot?: [number, number]; marks?: { at: [number, number]; text: string; color: string }[] }) {
-  const W = 220;
-  const H = 120;
+function Plot2(props: { x0: number; x1: number; y0: number; y1: number; xl: string; yl: string; lines: { pts: [number, number][]; color: string; dash?: boolean; w?: number }[]; dot?: [number, number]; marks?: { at: [number, number]; text: string; color: string }[]; xTicks?: number[]; dotLabel?: string; w?: number; h?: number }) {
+  const W = props.w ?? 220;
+  const H = props.h ?? 120;
+  // 目盛りの数字があるときは、軸の名前をその下に置く(重ならないように)
+  const B = props.xTicks ? 22 : 16;
   const X = (v: number) => 24 + ((v - props.x0) / (props.x1 - props.x0)) * (W - 32);
-  const Y = (v: number) => H - 16 - ((v - props.y0) / (props.y1 - props.y0)) * (H - 28);
+  const Y = (v: number) => H - B - ((v - props.y0) / (props.y1 - props.y0)) * (H - B - 12);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
       <line x1={X(props.x0)} y1={Y(0)} x2={X(props.x1)} y2={Y(0)} stroke="#94a3b8" />
       <line x1={X(props.x0)} y1={Y(props.y0)} x2={X(props.x0)} y2={Y(props.y1)} stroke="#94a3b8" />
-      <text x={X(props.x1)} y={Y(0) + 11} textAnchor="end" fontSize="9" fill="#55637b">
+      <text x={X(props.x1)} y={Y(0) + (props.xTicks ? 19 : 11)} textAnchor="end" fontSize="9" fill="#55637b">
         {props.xl}
       </text>
       <text x={X(props.x0) + 4} y={Y(props.y1) + 6} fontSize="9" fill="#55637b">
@@ -75,7 +77,28 @@ function Plot2(props: { x0: number; x1: number; y0: number; y1: number; xl: stri
           </text>
         </g>
       ))}
+      {props.xTicks?.map((v) => (
+        <text key={v} x={X(v)} y={Y(0) + 9} textAnchor="middle" fontSize="7.5" fill="#55637b">
+          {v}
+        </text>
+      ))}
+      {props.dot && <line x1={X(props.dot[0])} y1={Y(0)} x2={X(props.dot[0])} y2={Y(props.dot[1])} stroke="#0284c7" strokeWidth="0.8" strokeDasharray="2 2" />}
       {props.dot && <circle cx={X(props.dot[0])} cy={Y(props.dot[1])} r="4" fill="#0284c7" stroke="#fff" strokeWidth="1.5" />}
+      {props.dot && props.dotLabel && (
+        <text
+          x={X(props.dot[0]) + (props.dot[0] > (props.x0 + props.x1) / 2 ? -7 : 7)}
+          y={Y(props.dot[1]) - 6}
+          textAnchor={props.dot[0] > (props.x0 + props.x1) / 2 ? 'end' : 'start'}
+          fontSize="9"
+          fontWeight="bold"
+          fill="#0284c7"
+          stroke="#fff"
+          strokeWidth="2.5"
+          paintOrder="stroke"
+        >
+          {props.dotLabel}
+        </text>
+      )}
     </svg>
   );
 }
@@ -203,8 +226,10 @@ function More() {
 
 
 /** 旧映像7 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LAB7_0: Lab6 = { T: 0.5, h: 0.05 };
 function Lab7View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab6>({ T: 0.5, h: 0.05 });
+  const [lab, setLab] = useState<Lab6>(() => ({ ...((show.current as Stage6Show | null)?.lab ?? LAB7_0) }));
   const change = (p: Partial<Lab6>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -212,22 +237,41 @@ function Lab7View({ show }: { show: RefObject<ShowBase | null> }) {
   };
   const spec = useMemo(() => spectrum(TS, lab.h), [lab.h]);
   const sd = useMemo(() => sdofMax(lab.T, lab.h), [lab.T, lab.h]);
+  const sd0 = useMemo(() => sdofMax(LAB7_0.T, LAB7_0.h), []);
   const mx = Math.max(...spec.map((s) => s.sd));
+  const peakT = spec.reduce((a, b) => (b.sd > a.sd ? b : a)).T;
   return (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <LabSlider label="固有周期" value={lab.T} min={0.1} max={2} step={0.02} show={`${lab.T.toFixed(2)} 秒`} color="#6d28d9" onChange={(v) => change({ T: v })} />
-            <LabSlider label="減衰" hint="揺れが収まる速さ。鋼の構造物で 2〜5% ほど" value={lab.h} min={0.02} max={0.1} step={0.01} show={`${Math.round(lab.h * 100)}%`} color="#6d28d9" onChange={(v) => change({ h: v })} />
-          </Card>
-          <Card title="この揺れの記録に対する最大の揺れ">
-            <Plot2 x0={0} x1={2} y0={0} y1={mx * 1.15} xl="周期(秒)" yl="最大の揺れ" lines={[{ pts: spec.map((s) => [s.T, s.sd]), color: '#1f2a44' }]} dot={[lab.T, sd]} />
-            <p className="mt-1 text-sm">
-              最大の揺れ(相対変位): <span className="num text-lg font-bold">{sd.toFixed(4)}</span>
-            </p>
-            <p className="mt-1 text-xs text-ink-dim">曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。</p>
-            <p className="mt-1 text-xs text-ink-dim">グラフと数値は質量1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
-          </Card>
-        </div>
+    <Card title="周期と減衰を変えて、同じ揺れで解く" onReset={() => change(LAB7_0)}>
+      <div className="grid gap-x-4 @md:grid-cols-2">
+        <LabSlider label="固有周期" value={lab.T} min={0.1} max={2} step={0.02} show={`${lab.T.toFixed(2)} 秒`} color="#6d28d9" onChange={(v) => change({ T: v })} />
+        <LabSlider label="減衰" hint="鋼の構造物で 2〜5% ほど" value={lab.h} min={0.02} max={0.1} step={0.01} show={`${Math.round(lab.h * 100)}%`} color="#6d28d9" onChange={(v) => change({ h: v })} />
+      </div>
+      <p className="mt-1 text-[12px] font-bold">この揺れの記録に対する最大の揺れ(応答スペクトル)</p>
+      <Plot2
+        x0={0}
+        x1={2}
+        y0={0}
+        y1={mx * 1.15}
+        w={330}
+        h={140}
+        xl="周期(秒)"
+        yl="最大の揺れ"
+        xTicks={[0.5, 1, 1.5, 2]}
+        lines={[{ pts: spec.map((s) => [s.T, s.sd]), color: '#1f2a44' }]}
+        dot={[lab.T, sd]}
+        dotLabel={`${lab.T.toFixed(2)} 秒 → ${(sd / sd0).toFixed(2)}`}
+      />
+      <Readout
+        items={[
+          { label: '最大の揺れ(初期値の条件 = 1)', value: `${(sd / sd0).toFixed(2)}`, sub: '周期 0.50 秒・減衰 5% を 1', big: true },
+          { label: 'この記録でいちばん揺れる周期', value: `${peakT.toFixed(2)} 秒`, sub: `減衰 ${Math.round(lab.h * 100)}% のとき` },
+        ]}
+      />
+      <LabMore>
+        <p>曲線は、周期を少しずつ変えて同じ記録で時刻歴を解いた最大の値の並び。これが応答スペクトルの正体です。揺れの記録は説明用に作ったもので、大きさは比で示します(実際の地震や設計用の揺れではないので、cm などの値は出しません)。</p>
+        <p>グラフと数値は質量1つ・バネ1本(早見表と同じ)。上の塔の動きは、1次の周期と減衰をこの値にした3階の塔を、同じ記録で解き直したもの(大きすぎる揺れは絵の中で縮めます)。</p>
+      </LabMore>
+    </Card>
   );
 }
 

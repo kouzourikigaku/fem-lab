@@ -2,11 +2,11 @@ import { useMemo, useState, type RefObject } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
-import { SHAPE, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
+import { FY, MY_KNM, P_MY_KN, SHAPE, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
 import { PAR_FIRST, PAR_ULT, beamCurve, beamDefl, newton } from '../physics/plastic.ts';
 import { NT_STEPS, Stage3Show } from '../three/stage3.ts';
 import type { Lab3 } from '../three/stage3.ts';
-import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 const SCENES: SceneText[] = [
@@ -64,16 +64,25 @@ export function MiniPlot(props: {
   yTicks?: { v: number; label: string; color: string; dy?: number }[];
   /** 点を打つ(r = 半径) */
   dots?: { at: [number, number]; r: number; color: string; hollow?: boolean }[];
+  /** いまの点(dot)の横に出す値 */
+  dotLabel?: string;
+  /** 横軸の目盛り(軸の下に数字) */
+  xTicks?: { v: number; label: string }[];
+  /** 図の大きさ(viewBox)。横に広い所では広くして、文字を大きくしすぎない */
+  w?: number;
+  h?: number;
 }) {
-  const W = 220;
-  const H = 120;
+  const W = props.w ?? 220;
+  const H = props.h ?? 120;
+  // 目盛りの数字があるときは、軸の名前をその下に置く(重ならないように)
+  const B = props.xTicks ? 24 : 18;
   const X = (v: number) => 26 + (v / props.xs) * (W - 34);
-  const Y = (v: number) => H - 18 - (v / props.ys) * (H - 30);
+  const Y = (v: number) => H - B - (v / props.ys) * (H - B - 12);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
       <line x1={X(0)} y1={Y(0)} x2={X(props.xs)} y2={Y(0)} stroke="#94a3b8" />
       <line x1={X(0)} y1={Y(0)} x2={X(0)} y2={Y(props.ys)} stroke="#94a3b8" />
-      <text x={X(props.xs)} y={Y(0) + 13} textAnchor="end" fontSize="9" fill="#55637b">
+      <text x={X(props.xs)} y={Y(0) + (props.xTicks ? 21 : 13)} textAnchor="end" fontSize="9" fill="#55637b">
         {props.xl}
       </text>
       <text x={X(0) + 4} y={Y(props.ys) + 4} fontSize="9" fill="#55637b">
@@ -109,6 +118,29 @@ export function MiniPlot(props: {
         <circle key={`d${i}`} cx={X(Math.min(d.at[0], props.xs))} cy={Y(d.at[1])} r={d.r} fill={d.hollow ? '#fff' : d.color} stroke={d.color} strokeWidth="1.2" />
       ))}
       {props.dot && <circle cx={X(Math.min(props.dot[0], props.xs))} cy={Y(props.dot[1])} r="4.5" fill={props.dotColor ?? '#0284c7'} stroke="#fff" strokeWidth="1.5" />}
+      {props.xTicks?.map((t) => (
+        <g key={`x${t.label}`}>
+          <line x1={X(t.v)} y1={Y(0)} x2={X(t.v)} y2={Y(0) + 2.5} stroke="#94a3b8" />
+          <text x={X(t.v)} y={Y(0) + 9} textAnchor="middle" fontSize="7.5" fill="#55637b">
+            {t.label}
+          </text>
+        </g>
+      ))}
+      {props.dot && props.dotLabel && (
+        <text
+          x={X(Math.min(props.dot[0], props.xs)) + (props.dot[0] > props.xs * 0.6 ? -6 : 6)}
+          y={Y(props.dot[1]) + 11}
+          textAnchor={props.dot[0] > props.xs * 0.6 ? 'end' : 'start'}
+          fontSize="9"
+          fontWeight="bold"
+          fill={props.dotColor ?? '#0284c7'}
+          stroke="#fff"
+          strokeWidth="2.5"
+          paintOrder="stroke"
+        >
+          {props.dotLabel}
+        </text>
+      )}
     </svg>
   );
 }
@@ -389,14 +421,6 @@ function More() {
 }
 
 
-function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt>{k}</dt>
-      <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
-    </div>
-  );
-}
 
 function Chip({ color, text }: { color: string; text: string }) {
   return (
@@ -408,16 +432,22 @@ function Chip({ color, text }: { color: string; text: string }) {
 }
 
 /** 旧映像3 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ)。p は真ん中の曲げ ÷ My */
+const LAB3_0: Lab3 = { p: 0.8, plastic: true };
+/** 弾塑性で解ける上限(全塑性モーメントの手前) */
+const P_PL = 1.116;
 function Lab3View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab3>({ p: 0.8, plastic: true });
+  // 荷重(p)は、線形 ⇔ 弾塑性を切り替えてもそのまま持つ。耐力を超えた分は、弾塑性の舞台へは耐力の手前で渡す
+  const [lab, setLab] = useState<Lab3>(() => ({ ...((show.current as Stage3Show | null)?.lab ?? LAB3_0) }));
   const change = (p: Partial<Lab3>) => {
     const next = { ...lab, ...p };
-    if (next.plastic) next.p = Math.min(next.p, 1.116);
     setLab(next);
-    if (show.current) (show.current as Stage3Show).lab = next;
+    if (show.current) (show.current as Stage3Show).lab = { ...next, p: next.plastic ? Math.min(next.p, P_PL) : next.p };
   };
+  const over = lab.plastic && lab.p > P_PL;
+  const pp = lab.plastic ? Math.min(lab.p, P_PL) : lab.p;
   const res = useMemo(() => {
-    const k = lab.plastic ? curvatureOf(lab.p) : lab.p;
+    const k = lab.plastic ? curvatureOf(pp) : pp;
     const fs = fibers(24, 8, 120);
     let a = 0;
     let y = 0;
@@ -425,34 +455,53 @@ function Lab3View({ show }: { show: RefObject<ShowBase | null> }) {
       a += f.a;
       if (Math.abs(fiberStress(k, f.y)) >= 0.999) y += f.a;
     }
-    return { outer: lab.plastic ? Math.min(lab.p, 1) : lab.p, yieldShare: lab.plastic ? y / a : 0, d: beamDefl(lab.p, lab.plastic) };
-  }, [lab]);
+    return { outer: lab.plastic ? Math.min(pp, 1) : pp, yieldShare: lab.plastic ? y / a : 0, d: beamDefl(pp, lab.plastic) };
+  }, [lab.plastic, pp]);
+  const P = lab.p * P_MY_KN;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <div className="grid grid-cols-2 gap-1.5">
-          {([false, true] as const).map((v) => (
-            <button
-              key={String(v)}
-              onClick={() => change({ plastic: v })}
-              aria-pressed={lab.plastic === v}
-              className={`rounded-lg border px-2 py-2 text-sm font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-            >
-              {v ? '弾塑性の解析' : '線形の解析'}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3">
-          <LabSlider label="荷重" hint="真ん中の曲げモーメント。初めて降伏する値(My)を 100%" value={lab.p} min={0.1} max={lab.plastic ? 1.116 : 1.5} step={0.002} show={`${Math.round(lab.p * 100)}%`} color="#1f2a44" onChange={(v) => change({ p: v })} />
-        </div>
-      </Card>
-      <Card title={lab.plastic ? '弾塑性の答え' : '線形の答え'}>
-        <dl className="space-y-2 text-sm">
-          <Row k="いちばん外の応力(降伏 = 100%)" v={`${Math.round(res.outer * 100)}%`} big />
-          <Row k="断面のうち降伏した割合" v={lab.plastic ? `${Math.round(res.yieldShare * 100)}%` : '—(線形は降伏を知らない)'} />
-          <Row k="真ん中のたわみ(線形に対して)" v={`${(res.d / lab.p).toFixed(2)} 倍`} />
-        </dl>
-        <p className={`mt-2 text-sm font-bold ${lab.p > 1 ? 'text-yield' : ''}`}>
+    <Card title="同じ梁を、線形と弾塑性で解く" onReset={() => change(LAB3_0)}>
+      <div className="grid grid-cols-2 gap-1.5">
+        {([false, true] as const).map((v) => (
+          <button
+            key={String(v)}
+            onClick={() => change({ plastic: v })}
+            aria-pressed={lab.plastic === v}
+            className={`rounded-lg border px-2 py-1.5 text-sm font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {v ? '弾塑性の解析' : '線形の解析'}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2">
+        <LabSlider
+          label="真ん中の荷重 P"
+          hint="解き方を変えても、この荷重のまま"
+          value={Math.round(P / 5) * 5}
+          min={60}
+          max={Math.floor((1.5 * P_MY_KN) / 5) * 5}
+          step={5}
+          show={`${Math.round(P)} kN`}
+          color="#1f2a44"
+          onChange={(v) => change({ p: v / P_MY_KN })}
+        />
+      </div>
+      {over ? (
+        <p className="mt-2 rounded-lg bg-yield/10 px-2 py-1.5 text-[13px] font-bold text-yield">
+          耐力(約 {Math.round(P_PL * P_MY_KN)} kN)を超えています。弾塑性の解析は、この荷重では釣り合う答えがありません(図は耐力の手前で止めています)。線形の解析は、この荷重でも答えを出します。
+        </p>
+      ) : (
+        <Readout
+          cols={4}
+          items={[
+            { label: '真ん中の曲げ ÷ My', value: `${Math.round(lab.p * 100)}%`, sub: `${Math.round(lab.p * MY_KNM)} kN·m` },
+            { label: 'いちばん外の応力 ÷ 降伏', value: `${Math.round(res.outer * 100)}%`, sub: `${Math.round(res.outer * FY)} N/mm²`, big: true, color: res.outer > 1 ? '#e11d48' : undefined },
+            { label: '断面のうち降伏した割合', value: lab.plastic ? `${Math.round(res.yieldShare * 100)}%` : '—', sub: lab.plastic ? undefined : '線形は降伏を知らない' },
+            { label: 'たわみ(線形に対して)', value: `${(res.d / pp).toFixed(2)} 倍` },
+          ]}
+        />
+      )}
+      {!over && (
+        <p className={`mt-1.5 text-[13px] font-bold ${lab.p > 1 ? 'text-yield' : ''}`}>
           {lab.p <= 1
             ? 'まだ降伏していません。線形と弾塑性は同じ答えです。'
             : lab.plastic
@@ -461,8 +510,13 @@ function Lab3View({ show }: { show: RefObject<ShowBase | null> }) {
                 : '外側から降伏が広がっています。それでも、まだ荷重を増やせます。'
               : '線形の答えは降伏の応力を超えています。実際の鋼では起きない値です。'}
         </p>
-      </Card>
-    </div>
+      )}
+      <LabMore>
+        <p>
+          kN と N/mm² は、H-600×300×12×20・長さ 6 m の梁で、鋼の降伏点を {FY} N/mm²(SS400 相当)としたときの値(My = {Math.round(MY_KNM)} kN·m、初めて降伏する荷重 {Math.round(P_MY_KN)} kN)。計算は My に対する比で、降伏点の値によりません。
+        </p>
+      </LabMore>
+    </Card>
   );
 }
 

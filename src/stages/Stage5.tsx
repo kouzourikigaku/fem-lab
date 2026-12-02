@@ -6,7 +6,7 @@ import { elasticW, gmniaCurve, peOf, perry } from '../physics/buckle.ts';
 import { RS } from '../three/stage5.ts';
 import { Stage5Show } from '../three/stage5.ts';
 import type { Lab5 } from '../three/stage5.ts';
-import { Card, LabSlider, Steps, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, Steps, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 import { MiniPlot } from './Stage3.tsx';
 
@@ -392,14 +392,6 @@ function More() {
 }
 
 
-function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt>{k}</dt>
-      <dd className={`num font-bold ${big ? 'text-xl' : 'text-base'}`}>{v}</dd>
-    </div>
-  );
-}
 
 function Chip({ color, text }: { color: string; text: string }) {
   return (
@@ -411,8 +403,13 @@ function Chip({ color, text }: { color: string; text: string }) {
 }
 
 /** 旧映像6 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LAB6_0: Lab5 = { lam: 1, e0: 0.001, plastic: true, w: 0.002, rs: RS };
+/** kN の併記に使う柱: H-300×300×10×16、σy = 355 N/mm² の降伏の力(座屈ラボの映像3 と同じ柱) */
+const PY_KN = (355 * (2 * 300 * 16 + 268 * 10)) / 1000;
+const kN = (r: number) => `${Math.round(r * PY_KN).toLocaleString()} kN`;
 function Lab6View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab5>({ lam: 1, e0: 0.001, plastic: true, w: 0.003, rs: RS });
+  const [lab, setLab] = useState<Lab5>(() => ({ ...((show.current as Stage5Show | null)?.lab ?? LAB6_0) }));
   const change = (p: Partial<Lab5>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -429,64 +426,72 @@ function Lab6View({ show }: { show: RefObject<ShowBase | null> }) {
     [lab.lam, lab.e0, pe],
   );
   const xs = Math.max(0.03, 30 * lab.e0);
-  const P = lab.plastic ? (cur.pts.find(([w]) => w >= lab.w)?.[1] ?? cur.pts[cur.pts.length - 1][1]) : Math.min(0.999 * pe, (pe * lab.w) / (lab.e0 + lab.w));
+  const w = Math.min(lab.w, xs);
+  const P = lab.plastic ? (cur.pts.find(([x]) => x >= w)?.[1] ?? cur.pts[cur.pts.length - 1][1]) : Math.min(0.999 * pe, (pe * w) / (lab.e0 + w));
+  const ys = Math.min(1.25, Math.max(1.05, pe * 1.05));
   return (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Card title="条件">
-            <div className="grid grid-cols-2 gap-1.5">
-              {([false, true] as const).map((v) => (
-                <button
-                  key={String(v)}
-                  onClick={() => change({ plastic: v })}
-                  aria-pressed={lab.plastic === v}
-                  className={`rounded-lg border px-2 py-2 text-sm font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-                >
-                  {v ? '降伏も入れる(GMNIA)' : '弾性のまま'}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <LabSlider label="細長さ λ̄" hint="大きいほど細長い。1 で座屈の力 = 降伏の力" value={lab.lam} min={0.5} max={1.5} step={0.05} show={lab.lam.toFixed(2)} color="#6d28d9" onChange={(v) => change({ lam: v })} />
-              <div className="mb-2 grid grid-cols-2 gap-1.5">
-                {([0, RS] as const).map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => change({ rs: v })}
-                    aria-pressed={lab.rs === v}
-                    className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.rs === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-                  >
-                    {v ? '残留応力あり(0.3σy)' : '残留応力なし'}
-                  </button>
-                ))}
-              </div>
-              <LabSlider label="はじめの曲がり" hint="柱の長さに対する、真ん中のずれ" value={lab.e0} min={0.0005} max={0.004} step={0.0005} show={`L / ${Math.round(1 / lab.e0)}`} color="#6d28d9" onChange={(v) => change({ e0: v })} />
-              <LabSlider label="曲がり(変位で押す)" hint="曲がりを増やしながら、釣り合う押す力を求める" value={lab.w} min={0} max={xs} step={xs / 200} show={`L / ${lab.w > 0 ? Math.round(1 / lab.w) : '∞'}`} color="#1f2a44" onChange={(v) => change({ w: v })} />
-            </div>
-          </Card>
-          <Card title="答え">
-            <MiniPlot
-              xs={xs}
-              ys={Math.min(1.25, Math.max(1.05, pe * 1.05))}
-              xl="曲がり"
-              yl="押す力(降伏の力 = 1)"
-              lines={[
-                { pts: [[0, 1], [xs, 1]], color: '#e11d48', dash: true, w: 1 },
-                { pts: [[0, pe], [xs, pe]], color: '#6d28d9', dash: true, w: 1 },
-                { pts: el, color: lab.plastic ? '#cbd5e1' : '#1f2a44', w: lab.plastic ? 1.5 : 2 },
-                ...(lab.plastic ? [{ pts: cur.pts, color: '#1f2a44' }] : []),
-              ]}
-              dot={[lab.w, P]}
-              marks={lab.plastic ? [{ at: [cur.wPeak, cur.peak], text: `耐力 ${cur.peak.toFixed(2)}`, color: '#e11d48', dx: 6, dy: -6 }] : []}
-            />
-            <dl className="mt-1 space-y-1 text-sm">
-              <Row k="いまの押す力" v={P.toFixed(2)} big />
-              <Row k="座屈の力(線形固有値)" v={pe.toFixed(2)} />
-              <Row k="耐力(GMNIA)" v={cur.peak.toFixed(2)} />
-              <Row k="縁が初めて降伏(ペリーの式)" v={perry(lab.lam, lab.e0).toFixed(2)} />
-            </dl>
-            <p className="mt-1 text-xs text-ink-dim">紫の点線: 座屈の力、赤の点線: 降伏の力(どれも降伏の力を 1 とした比)。</p>
-          </Card>
-        </div>
+    <Card title="柱を押す(曲がりを増やしながら)" onReset={() => change(LAB6_0)}>
+      <div className="grid grid-cols-2 gap-1.5">
+        {([false, true] as const).map((v) => (
+          <button
+            key={String(v)}
+            onClick={() => change({ plastic: v })}
+            aria-pressed={lab.plastic === v}
+            className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.plastic === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {v ? '降伏も入れる(GMNIA)' : '弾性のまま'}
+          </button>
+        ))}
+        {([0, RS] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => change({ rs: v })}
+            aria-pressed={lab.rs === v}
+            className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.rs === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {v ? '残留応力あり(0.3σy)' : '残留応力なし'}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 grid gap-x-4 @md:grid-cols-2">
+        <LabSlider label="細長さ λ̄" hint="1 で座屈の力 = 降伏の力" value={lab.lam} min={0.5} max={1.5} step={0.05} show={lab.lam.toFixed(2)} color="#6d28d9" onChange={(v) => change({ lam: v })} />
+        <LabSlider label="はじめの曲がり" hint="真ん中のずれ ÷ 長さ" value={lab.e0} min={0.0005} max={0.004} step={0.0005} show={`L / ${Math.round(1 / lab.e0)}`} color="#6d28d9" onChange={(v) => change({ e0: v })} />
+      </div>
+      <LabSlider label="曲がり(変位で押す)" hint="条件を変えても、この曲がりのまま" value={w} min={0} max={xs} step={xs / 200} show={`L / ${w > 0 ? Math.round(1 / w) : '∞'}`} color="#1f2a44" onChange={(v) => change({ w: v })} />
+      <MiniPlot
+        xs={xs}
+        ys={ys}
+        w={330}
+        h={150}
+        xl="曲がり →"
+        yl="押す力 ÷ 降伏の力"
+        lines={[
+          { pts: el, color: lab.plastic ? '#cbd5e1' : '#1f2a44', w: lab.plastic ? 1.5 : 2 },
+          ...(lab.plastic ? [{ pts: cur.pts, color: '#1f2a44' }] : []),
+        ]}
+        yTicks={[
+          { v: 1, label: '1.0', color: '#e11d48', dy: pe > 1 && pe - 1 < 0.08 ? 4 : 0 },
+          ...(Math.abs(pe - 1) > 0.02 && pe < ys ? [{ v: pe, label: pe.toFixed(2), color: '#6d28d9', dy: pe < 1 && 1 - pe < 0.08 ? 4 : 0 }] : []),
+        ]}
+        xTicks={[0.25, 0.5, 0.75, 1].map((f) => ({ v: xs * f, label: `L/${Math.round(1 / (xs * f))}` }))}
+        dot={[w, P]}
+        dotLabel={`${P.toFixed(2)}(${kN(P)})`}
+        marks={lab.plastic ? [{ at: [cur.wPeak, cur.peak], text: `耐力 ${cur.peak.toFixed(2)}`, color: '#e11d48', dx: 6, dy: -6 }] : []}
+      />
+      <p className="text-[11px] text-ink-dim">赤の点線: 降伏の力(1.0)、紫の点線: 座屈の力。値はどれも降伏の力に対する比。</p>
+      <Readout
+        cols={4}
+        items={[
+          { label: 'いまの押す力', value: P.toFixed(2), sub: kN(P), big: true },
+          { label: '座屈の力(線形固有値)', value: pe.toFixed(2), sub: kN(pe), color: '#6d28d9' },
+          { label: '耐力(GMNIA)', value: cur.peak.toFixed(2), sub: kN(cur.peak), color: '#e11d48' },
+          { label: '縁が初めて降伏(ペリー)', value: perry(lab.lam, lab.e0).toFixed(2), sub: kN(perry(lab.lam, lab.e0)) },
+        ]}
+      />
+      <LabMore>
+        <p>kN は、柱が H-300×300×10×16(σy = 355 N/mm²、降伏の力 {Math.round(PY_KN).toLocaleString()} kN)のときの値。細長さは柱の長さで変わり、比は断面や鋼の種類によりません。</p>
+      </LabMore>
+    </Card>
   );
 }
 

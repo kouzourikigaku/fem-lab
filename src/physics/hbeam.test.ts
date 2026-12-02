@@ -36,3 +36,9 @@ test('未知数の数: ビーム 78、シェル(50 mm)は 1 万台、ソリッ�
   assert.ok(sh > 10000 && sh < 30000, `${sh}`);
   assert.ok(so > 80000 && so < 200000, `${so}`);
 });
+
+test('絶対値の併記: σy = 235 で My ≒ 929 kN·m、真ん中の荷重で ≒ 619 kN', async () => {
+  const { MY_KNM, P_MY_KN } = await import('./hbeam.ts');
+  assert.ok(Math.abs(MY_KNM - 928.6) < 2, `${MY_KNM}`);
+  assert.ok(Math.abs(P_MY_KN - 619) < 2, `${P_MY_KN}`);
+});

@@ -227,15 +227,15 @@ function view(p: Pick): GateView {
 
 function Seg<T extends string | boolean>(props: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="mt-2 first:mt-0">
-      <p className="text-sm font-bold">{props.label}</p>
-      <div className="mt-1 flex flex-wrap gap-1">
+    <div className="mt-1.5 grid grid-cols-[6rem_1fr] items-center gap-2 first:mt-0 @md:grid-cols-[9.5rem_1fr]">
+      <p className="text-[13px] font-bold leading-tight">{props.label}</p>
+      <div className="flex flex-wrap gap-1">
         {props.options.map(([v, l]) => (
           <button
             key={String(v)}
             onClick={() => props.onChange(v)}
             aria-pressed={props.value === v}
-            className={`rounded-lg border px-2.5 py-1.5 text-[13px] font-bold ${props.value === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            className={`rounded-lg border px-2.5 py-1 text-[13px] font-bold ${props.value === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
           >
             {l}
           </button>
@@ -258,8 +258,10 @@ const SIDE: Record<number, ReactNode> = {
 
 
 /** 旧映像10 の実験室(章の映像で使う): 解析を組み立てて、見えるものと判定を確かめる */
+/** 実験室の初期値(舞台の初期値と同じ) */
+const PICK_0: Pick = { el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' };
 function Lab10View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [pick, setPick] = useState<Pick>({ el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' });
+  const [pick, setPick] = useState<Pick>(PICK_0);
   const change = (p: Partial<Pick>) => {
     const next = { ...pick, ...p };
     setPick(next);
@@ -267,17 +269,17 @@ function Lab10View({ show }: { show: RefObject<ShowBase | null> }) {
   };
   const j = judge(pick);
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="解析を組み立てる">
+    <div className="grid gap-2 @3xl:grid-cols-2">
+      <Card title="解析を組み立てる" onReset={() => change(PICK_0)}>
         <Seg label="要素" value={pick.el} options={[['beam', 'ビーム'], ['shell', 'シェル'], ['solid', 'ソリッド']]} onChange={(v) => change({ el: v })} />
         <Seg label="材料" value={pick.mat} options={[['el', '線形弾性'], ['pl', '弾塑性']]} onChange={(v) => change({ mat: v })} />
         <Seg label="形" value={pick.geo} options={[['small', '微小変位'], ['nl', '大変形']]} onChange={(v) => change({ geo: v })} />
         <Seg label="荷重と時間" value={pick.dyn} options={[['static', '静的'], ['modal', '固有値 + スペクトル'], ['th', '時刻歴']]} onChange={(v) => change({ dyn: v })} />
-        <Seg label="座屈の評価: 線形固有値座屈も解く" value={pick.eig} options={[[false, 'いいえ'], [true, 'はい']]} onChange={(v) => change({ eig: v })} />
+        <Seg label="線形固有値座屈も解く" value={pick.eig} options={[[false, 'いいえ'], [true, 'はい']]} onChange={(v) => change({ eig: v })} />
         <Seg label="初期不整(初期のゆがみ)" value={pick.imp} options={[[false, 'なし'], [true, 'あり']]} onChange={(v) => change({ imp: v })} />
       </Card>
       <Card title="この組み合わせ">
-        <p className="text-lg font-bold text-comp">{j.name}</p>
+        <p className="rounded-lg bg-gold/10 px-2 py-1 text-[17px] font-bold text-comp ring-1 ring-gold/40">{j.name}</p>
         <table className="mt-2 w-full text-[13px] leading-snug">
           <tbody>
             {j.rows.map(([h, v, n]) => (
@@ -307,7 +309,7 @@ type Info10 = Stage8Show['info'];
 export const SEG10: Segment<Info10> = {
   make: (c) => {
     const sh = new Stage8Show(c);
-    sh.lab = { view: view({ el: 'shell', mat: 'pl', geo: 'small', imp: false, eig: false, dyn: 'static' }) };
+    sh.lab = { view: view(PICK_0) };
     return sh;
   },
   setScene: (s, at) => s.setScene(at),

@@ -2,11 +2,11 @@ import { useState, type RefObject } from 'react';
 import type { Segment } from '../chapters/ChapterStory.tsx';
 import type { ShowBase } from '../three/kit.ts';
 import type { ReactNode } from 'react';
-import { SHAPE, counts, deflection, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
+import { MY_KNM, P_MY_KN, SHAPE, counts, deflection, fiberStress, fibers, curvatureOf } from '../physics/hbeam.ts';
 import type { ElemType } from '../physics/hbeam.ts';
 import { Stage2Show, TYPE_NAME } from '../three/stage2.ts';
 import type { Lab2 } from '../three/stage2.ts';
-import { Card, LabSlider, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, openDerivation } from '../ui/Story.tsx';
 import type { SceneText } from '../ui/Story.tsx';
 
 /** 中の場面(Stage2Show の番号)。映像では MAIN の順に見せる */
@@ -374,14 +374,6 @@ function More() {
 }
 
 
-function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt>{k}</dt>
-      <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
-    </div>
-  );
-}
 
 function Chip({ color, text }: { color: string; text: string }) {
   return (
@@ -393,9 +385,12 @@ function Chip({ color, text }: { color: string; text: string }) {
 }
 
 /** 旧映像5 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LAB5_0: Lab2 = { type: 'fiber', p: 0.7, size: 50 };
+const LAYERS_0 = 2;
 function Lab5View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab2>({ type: 'fiber', p: 0.7, size: 50 });
-  const [layers, setLayers] = useState(2);
+  const [lab, setLab] = useState<Lab2>(() => ({ ...((show.current as Stage2Show | null)?.lab ?? LAB5_0) }));
+  const [layers, setLayers] = useState(LAYERS_0);
   const change = (p: Partial<Lab2>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -414,45 +409,67 @@ function Lab5View({ show }: { show: RefObject<ShowBase | null> }) {
     return y / a;
   })();
   const dPl = deflection(lab.p, true)[60];
+  // 荷重は kN で動かす(要素を変えてもそのまま)。舞台へは My に対する比で渡す
+  const P = lab.p * P_MY_KN;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="要素と荷重">
-        <div className="grid grid-cols-4 gap-1.5">
-          {TYPES.map((t) => (
-            <button
-              key={t}
-              onClick={() => change({ type: t })}
-              aria-pressed={lab.type === t}
-              className={`rounded-lg border px-1 py-2 text-sm font-bold ${lab.type === t ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-            >
-              {TYPE_NAME[t]}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3">
-          <LabSlider label="真ん中の曲げモーメント" hint="降伏モーメント My(いちばん外の繊維が降伏する値)に対する割合" value={lab.p} min={0.1} max={1.11} step={0.01} show={`${Math.round(lab.p * 100)}%`} color="#1f2a44" onChange={(v) => change({ p: v })} />
-          {(lab.type === 'shell' || lab.type === 'solid') && (
-            <LabSlider label="要素の大きさ" hint="小さいほど細かい(絵は粗く描いています)" value={lab.size} min={25} max={100} step={25} show={`${lab.size} mm`} color="#6d28d9" onChange={(v) => change({ size: v })} />
-          )}
-          {lab.type === 'solid' && <LabSlider label="板厚の方向の層" value={layers} min={1} max={4} step={1} show={`${layers} 層`} color="#6d28d9" onChange={setLayers} />}
-        </div>
-      </Card>
-      <Card title={`${TYPE_NAME[lab.type]}要素の答え`}>
-        <dl className="space-y-2 text-sm">
-          <Row k="要素の数(目安)" v={`${fmt(cnt.elems)} 個`} />
-          <Row k="未知数(目安)" v={`${fmt(cnt.dof)} 個`} big />
-          {lab.type === 'fiber' && <Row k="真ん中の断面で降伏した面積" v={`${Math.round(yieldShare * 100)}%`} />}
-          {lab.type === 'fiber' && <Row k="真ん中のたわみ(弾性の比例に対して)" v={`${(dPl / lab.p).toFixed(2)} 倍`} />}
-        </dl>
-        {lab.type === 'beam' && lab.p > 1 && (
-          <p className="mt-2 text-sm font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(7章)。</p>
+    <Card
+      title="要素を選んで、同じ梁を解く"
+      onReset={() => {
+        change(LAB5_0);
+        setLayers(LAYERS_0);
+      }}
+    >
+      <div className="grid grid-cols-4 gap-1.5">
+        {TYPES.map((t) => (
+          <button
+            key={t}
+            onClick={() => change({ type: t })}
+            aria-pressed={lab.type === t}
+            className={`rounded-lg border px-1 py-1.5 text-sm font-bold ${lab.type === t ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {TYPE_NAME[t]}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2">
+        <LabSlider
+          label="真ん中の荷重 P"
+          hint="要素を変えても、この荷重のまま"
+          value={Math.round(P / 5) * 5}
+          min={50}
+          max={Math.floor((1.11 * P_MY_KN) / 5) * 5}
+          step={5}
+          show={`${Math.round(P)} kN`}
+          color="#1f2a44"
+          onChange={(v) => change({ p: v / P_MY_KN })}
+        />
+        {(lab.type === 'shell' || lab.type === 'solid') && (
+          <LabSlider label="要素の大きさ" hint="小さいほど細かい(絵は粗く描いています)" value={lab.size} min={25} max={100} step={25} show={`${lab.size} mm`} color="#6d28d9" onChange={(v) => change({ size: v })} />
         )}
-        {lab.type === 'fiber' && lab.p > 1 && <p className="mt-2 text-sm font-bold text-yield">外側の繊維が降伏し、たわみが比例より大きくなっています。全塑性モーメントは My の約 {SHAPE.toFixed(2)} 倍。</p>}
-        <div className="mt-3">
-          <CapTable only={lab.type} />
-        </div>
-      </Card>
-    </div>
+        {lab.type === 'solid' && <LabSlider label="板厚の方向の層" value={layers} min={1} max={4} step={1} show={`${layers} 層`} color="#6d28d9" onChange={setLayers} />}
+      </div>
+      <Readout
+        cols={lab.type === 'fiber' ? 4 : 2}
+        items={[
+          { label: '真ん中の曲げ ÷ 降伏モーメント My', value: `${Math.round(lab.p * 100)}%`, sub: `${Math.round(lab.p * MY_KNM)} kN·m`, big: true, color: lab.p > 1 ? '#e11d48' : undefined },
+          { label: '未知数(目安)', value: `${fmt(cnt.dof)} 個`, sub: `要素 ${fmt(cnt.elems)} 個` },
+          ...(lab.type === 'fiber'
+            ? [
+                { label: '真ん中の断面で降伏した面積', value: `${Math.round(yieldShare * 100)}%` },
+                { label: 'たわみ(弾性の比例に対して)', value: `${(dPl / lab.p).toFixed(2)} 倍` },
+              ]
+            : []),
+        ]}
+      />
+      {lab.type === 'beam' && lab.p > 1 && (
+        <p className="mt-1.5 text-[13px] font-bold text-yield">弾性のビームは、降伏モーメントを超えても比例のまま答えを出します。降伏の広がりを見るなら、ファイバーか材料の非線形の解析(7章)。</p>
+      )}
+      {lab.type === 'fiber' && lab.p > 1 && <p className="mt-1.5 text-[13px] font-bold text-yield">外側の繊維が降伏し、たわみが比例より大きくなっています。全塑性モーメントは My の約 {SHAPE.toFixed(2)} 倍。</p>}
+      <LabMore label="4つの要素の得手・不得手を開く">
+        <CapTable only={lab.type} />
+        <p>kN は、鋼の降伏点を 235 N/mm²(SS400 相当)としたときの値(My = {Math.round(MY_KNM)} kN·m、長さ 6 m の真ん中の荷重なら {Math.round(P_MY_KN)} kN)。計算は My に対する比で、降伏点の値によりません。</p>
+      </LabMore>
+    </Card>
   );
 }
 

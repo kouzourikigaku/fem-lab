@@ -3,7 +3,7 @@ import { CHAPTERS } from '../chapters.ts';
 import { minerSum, stageShare } from '../physics/stage.ts';
 import { Ch10Show, EX0, FAT_REF, PROP, SHARE, STAGE, zRatio, type Lab10 } from '../three/ch10.ts';
 import type { ShowBase } from '../three/kit.ts';
-import { Card, LabSlider } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -41,40 +41,36 @@ const ShareTable = ({ i }: { i: Info10 }) => (
   </div>
 );
 
+/** 実験室の初期値(舞台の初期値と同じ) */
+const LAB10_0: Lab10 = { before: 1, k2: 1, P: 50 };
 function Lab12View({ show }: { show: RefObject<ShowBase | null> }) {
   // 舞台は場面を移っても作り直さないので、前に動かした値から始める(つまみと 3D をそろえる)
-  const [lab, setLab] = useState<Lab10>(() => ({ ...((show.current as Ch10Show | null)?.lab ?? { before: 1, k2: 1, P: 50 }) }));
+  const [lab, setLab] = useState<Lab10>(() => ({ ...((show.current as Ch10Show | null)?.lab ?? LAB10_0) }));
   const change = (p: Partial<Lab10>) => {
     const next = { ...lab, ...p };
     setLab(next);
     if (show.current) (show.current as Ch10Show).lab = next;
   };
   const r = stageShare({ k1: 1, k2: lab.k2, W: STAGE.W, P: lab.P, before: lab.before });
+  const diff = r.F2all - r.F2;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <LabSlider label="補強を足す前にかかっていた自重" hint="1 = 自重がすべてかかった後に足す、0 = 最初から入れる" value={lab.before} min={0} max={1} step={0.05} show={`${Math.round(lab.before * 100)}%`} color="#1f2a44" onChange={(v) => change({ before: v })} />
-        <LabSlider label="補強の硬さ(既設を 1 として)" value={lab.k2} min={0} max={3} step={0.1} show={lab.k2.toFixed(1)} color="#0284c7" onChange={(v) => change({ k2: v })} />
-        <LabSlider label="補強の後の荷重(自重 100 に対して)" value={lab.P} min={0} max={100} step={5} show={`${lab.P}`} color="#ea580c" onChange={(v) => change({ P: v })} />
-      </Card>
-      <Card title="答え">
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between">
-            <dt>既設の力</dt>
-            <dd className="num text-lg font-bold">{r.F1.toFixed(1)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>補強の力</dt>
-            <dd className="num text-lg font-bold">{r.F2.toFixed(1)}</dd>
-          </div>
-          <div className="flex justify-between text-yield">
-            <dt>最初から入れたモデルの補強の力</dt>
-            <dd className="num text-lg font-bold">{r.F2all.toFixed(1)}</dd>
-          </div>
-        </dl>
-        <p className="mt-2 text-xs leading-relaxed text-ink-dim">補強が受けるのは、取り付けた後に増えた荷重の分だけ。足す前にかかっていた自重が多いほど、最初から入れたモデルとの差が大きくなります。</p>
-      </Card>
-    </div>
+    <Card title="補強を足す時期を変える" onReset={() => change(LAB10_0)}>
+      <LabSlider label="補強を足す前の自重" hint="100% = 自重がかかった後、0% = 最初から" value={lab.before} min={0} max={1} step={0.05} show={`${Math.round(lab.before * 100)}%`} color="#1f2a44" onChange={(v) => change({ before: v })} />
+      <LabSlider label="補強の硬さ" hint="既設を 1 として" value={lab.k2} min={0} max={3} step={0.1} show={`${lab.k2.toFixed(1)} 倍`} color="#0284c7" onChange={(v) => change({ k2: v })} />
+      <LabSlider label="補強の後の荷重" hint={`自重は ${STAGE.W} kN`} value={lab.P} min={0} max={100} step={5} show={`${lab.P} kN`} color="#ea580c" onChange={(v) => change({ P: v })} />
+      <Readout
+        cols={3}
+        items={[
+          { label: '既設の力', value: `${r.F1.toFixed(1)} kN`, sub: `全体の ${Math.round((r.F1 / (STAGE.W + lab.P)) * 100)}%`, big: true },
+          { label: '補強の力', value: `${r.F2.toFixed(1)} kN`, sub: `全体の ${Math.round((r.F2 / (STAGE.W + lab.P)) * 100)}%`, big: true },
+          { label: '最初から入れた場合の補強', value: `${r.F2all.toFixed(1)} kN`, sub: diff > 0.05 ? `${diff.toFixed(1)} kN 多く見る` : '差なし', color: diff > 0.05 ? '#c0392b' : undefined },
+        ]}
+      />
+      <LabMore>
+        <p>力の合計は 自重 {STAGE.W} kN + 補強の後の荷重 {lab.P} kN = {STAGE.W + lab.P} kN。条件を変えても合計は同じで、分け方だけが変わります。</p>
+        <p>補強が受けるのは、取り付けた後に増えた荷重の分だけ。足す前にかかっていた自重が多いほど、最初から入れたモデルとの差が大きくなります。</p>
+      </LabMore>
+    </Card>
   );
 }
 

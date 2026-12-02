@@ -16,6 +16,13 @@ export const Z = I / (SEC.H / 2);
 export const ZP = 2 * SEC.B * SEC.tf * ((SEC.H - SEC.tf) / 2) + (SEC.tw * hw ** 2) / 4;
 /** 形状係数 Mp/My */
 export const SHAPE = ZP / Z;
+/**
+ * 実験室で絶対値を併記するときの鋼の降伏点(N/mm²。SS400 相当の 235)。計算そのものは比で扱うので、この値には依らない。
+ * 降伏モーメント My(kN·m)と、真ん中の1点の荷重で My になる荷重 P(kN、P = 4My/L)
+ */
+export const FY = 235;
+export const MY_KNM = (FY * Z) / 1e6;
+export const P_MY_KN = (4 * MY_KNM) / (SPAN / 1000);
 
 /** 断面の繊維。y は中立軸からの高さ(mm、上が正)、a は面積(mm²)、z は幅方向の中心(mm)、w・h は繊維の幅と高さ */
 export interface Fiber {

@@ -3,7 +3,7 @@ import { CHAPTERS } from '../chapters.ts';
 import { CASE, caseGeneral } from '../physics/case.ts';
 import { Ch16Show, alphaF, type Lab16 } from '../three/ch16.ts';
 import type { ShowBase } from '../three/kit.ts';
-import { Card, LabSlider, openDerivation } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout, openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
 const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
@@ -39,8 +39,10 @@ function Gauge({ i }: { i: Info16 }) {
   );
 }
 
+/** 実験室の初期値(舞台の初期値と同じ) */
+const LAB16_0: Lab16 = { fix: 0, dead: true };
 function Lab16View({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<Lab16>(() => ({ ...((show.current as Ch16Show | null)?.lab ?? { fix: 0, dead: true }) }));
+  const [lab, setLab] = useState<Lab16>(() => ({ ...((show.current as Ch16Show | null)?.lab ?? LAB16_0) }));
   const change = (p: Partial<Lab16>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -48,47 +50,37 @@ function Lab16View({ show }: { show: RefObject<ShowBase | null> }) {
   };
   const r = caseGeneral({ alpha: alphaF(lab.fix), dead: lab.dead });
   const a = alphaF(lab.fix);
+  const col = r.ok ? '#15803d' : '#e11d48';
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="条件">
-        <LabSlider
-          label="端の接合の回転の硬さ"
-          hint="左 = ピン(回転を止めない)、右 = 固定(回転を止める)。途中は回転ばね(対数の目盛り)"
-          value={lab.fix}
-          min={0}
-          max={1}
-          step={0.02}
-          show={a <= 0 ? 'ピン' : Number.isFinite(a) ? `α = ${a < 1 ? a.toFixed(2) : a.toFixed(0)}` : '固定'}
-          color="#6d28d9"
-          onChange={(v) => change({ fix: v })}
-        />
-        <label className="mt-3 flex items-center gap-2 text-base font-bold">
-          <input type="checkbox" checked={lab.dead} onChange={(e) => change({ dead: e.target.checked })} />
-          既設の床と梁の重さ({CASE.w} kN/m)を入れる
-        </label>
-      </Card>
-      <Card title="答え">
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between">
-            <dt>真ん中の曲げ</dt>
-            <dd className="num text-lg font-bold">{r.Mmid.toFixed(0)} kN·m</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>端の曲げ</dt>
-            <dd className="num text-lg font-bold">{r.Mend.toFixed(0)} kN·m</dd>
-          </div>
-          <div className="flex justify-between" style={{ color: r.ok ? '#15803d' : '#e11d48' }}>
-            <dt>最大の縁の応力({r.where === 'mid' ? '真ん中' : '端'})</dt>
-            <dd className="num text-lg font-bold">
-              {r.sigma.toFixed(0)} N/mm² {r.ok ? 'OK' : 'NG'}
-            </dd>
-          </div>
-        </dl>
-        <p className="mt-2 text-xs leading-relaxed text-ink-dim">
-          許容応力 {CASE.allow.toFixed(0)} N/mm²(説明用。横倒れ座屈による低減は含まない)。どの硬さで結論が入れ替わるかを見ると、接合の硬さの根拠がどれだけ大事かが分かります(感度の確かめ、15章)。
-        </p>
-      </Card>
-    </div>
+    <Card title="端の接合の硬さを変える" onReset={() => change(LAB16_0)}>
+      <LabSlider
+        label="端の接合の回転の硬さ"
+        hint="左 = ピン、右 = 固定。途中は回転ばね(対数の目盛り)"
+        value={lab.fix}
+        min={0}
+        max={1}
+        step={0.02}
+        show={a <= 0 ? 'ピン' : Number.isFinite(a) ? `α = ${a < 1 ? a.toFixed(2) : a.toFixed(0)}` : '固定'}
+        color="#6d28d9"
+        onChange={(v) => change({ fix: v })}
+      />
+      <label className="mt-1.5 flex items-center gap-2 text-[13px] font-bold">
+        <input type="checkbox" checked={lab.dead} onChange={(e) => change({ dead: e.target.checked })} />
+        既設の床と梁の重さ({CASE.w} kN/m)を入れる
+      </label>
+      <Readout
+        cols={3}
+        items={[
+          { label: `最大の縁の応力(${r.where === 'mid' ? '真ん中' : '端'})`, value: `${r.sigma.toFixed(0)} N/mm²`, sub: `許容の ${Math.round((r.sigma / CASE.allow) * 100)}% ・ ${r.ok ? 'OK' : 'NG'}`, color: col, big: true },
+          { label: '真ん中の曲げ', value: `${r.Mmid.toFixed(0)} kN·m` },
+          { label: '端の曲げ', value: `${r.Mend.toFixed(0)} kN·m` },
+        ]}
+      />
+      <LabMore>
+        <p>許容応力 {CASE.allow.toFixed(0)} N/mm²(説明用。横倒れ座屈による低減は含まない)。機器の荷重は条件を変えても同じ。</p>
+        <p>どの硬さで結論が入れ替わるかを見ると、接合の硬さの根拠がどれだけ大事かが分かります(感度の確かめ、15章)。</p>
+      </LabMore>
+    </Card>
   );
 }
 

@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { beamBC, thermalStress } from '../physics/support.ts';
 import { StageBCShow, alphaOf } from '../three/stageBC.ts';
 import type { EndKind, LabBC } from '../three/stageBC.ts';
-import { Card, LabSlider } from '../ui/Story.tsx';
+import { Card, LabMore, LabSlider, Readout } from '../ui/Story.tsx';
+import { I as I_H } from '../physics/hbeam.ts';
 import type { SceneText } from '../ui/Story.tsx';
 
 /**
@@ -235,15 +236,15 @@ const KINDS: [EndKind, string][] = [
 
 function Seg({ label, value, onChange }: { label: string; value: EndKind; onChange: (v: EndKind) => void }) {
   return (
-    <div className="mt-2 first:mt-0">
-      <p className="text-sm font-bold">{label}</p>
-      <div className="mt-1 grid grid-cols-4 gap-1">
+    <div className="mt-1.5 first:mt-0 @md:mt-0">
+      <p className="text-[13px] font-bold">{label}</p>
+      <div className="mt-0.5 grid grid-cols-4 gap-1 @md:grid-cols-2">
         {KINDS.map(([v, l]) => (
           <button
             key={v}
             onClick={() => onChange(v)}
             aria-pressed={value === v}
-            className={`rounded-lg border px-1 py-1.5 text-[13px] font-bold ${value === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+            className={`whitespace-nowrap rounded-lg border px-1 py-1 text-[13px] font-bold ${value === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
           >
             {l}
           </button>
@@ -254,18 +255,15 @@ function Seg({ label, value, onChange }: { label: string; value: EndKind; onChan
 }
 
 
-function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt>{k}</dt>
-      <dd className={`num font-bold ${big ? 'text-2xl' : 'text-lg'}`}>{v}</dd>
-    </div>
-  );
-}
 
 /** 旧映像8 の実験室(章の映像で使う) */
+/** 実験室の初期値(3D の舞台の初期値と同じ) */
+const LABBC_0: LabBC = { left: 'pin', right: 'roller', a: 2, temp: false };
+/** 絶対値の例: 長さ 6 m の H-600×300×12×20(E = 205,000 N/mm²)の真ん中に 100 kN */
+const EX = { P: 100, L: 6 };
+const D_PIN = (EX.P * 1e3 * (EX.L * 1e3) ** 3) / (48 * 205000 * I_H); // mm
 function LabBCView({ show }: { show: RefObject<ShowBase | null> }) {
-  const [lab, setLab] = useState<LabBC>({ left: 'pin', right: 'roller', a: 2, temp: false });
+  const [lab, setLab] = useState<LabBC>(() => ({ ...((show.current as StageBCShow | null)?.lab ?? LABBC_0) }));
   const change = (p: Partial<LabBC>) => {
     const next = { ...lab, ...p };
     setLab(next);
@@ -274,48 +272,52 @@ function LabBCView({ show }: { show: RefObject<ShowBase | null> }) {
   const unstable = lab.left === 'roller' && lab.right === 'roller';
   const r = beamBC(alphaOf(lab.left, lab.a), alphaOf(lab.right, lab.a));
   const locked = lab.left !== 'roller' && lab.right !== 'roller';
+  const PL = EX.P * EX.L;
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="支え方">
+    <Card title="支え方を変えて、真ん中を押す" onReset={() => change(LABBC_0)}>
+      <div className="grid gap-x-4 @md:grid-cols-2">
         <Seg label="左の端" value={lab.left} onChange={(v) => change({ left: v })} />
         <Seg label="右の端" value={lab.right} onChange={(v) => change({ right: v })} />
-        {(lab.left === 'spring' || lab.right === 'spring') && (
-          <div className="mt-3">
-            <LabSlider label="回転ばねの硬さ kL/EI" hint="0 でピン、大きいほど固定に近い" value={lab.a} min={0.1} max={50} step={0.1} show={lab.a.toFixed(1)} color="#6d28d9" onChange={(v) => change({ a: v })} />
-          </div>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          {([false, true] as const).map((v) => (
-            <button
-              key={String(v)}
-              onClick={() => change({ temp: v })}
-              aria-pressed={lab.temp === v}
-              className={`rounded-lg border px-2 py-1.5 text-[13px] font-bold ${lab.temp === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
-            >
-              {v ? '温度 +30℃' : '温度はそのまま'}
-            </button>
-          ))}
+      </div>
+      {(lab.left === 'spring' || lab.right === 'spring') && (
+        <div className="mt-2">
+          <LabSlider label="回転ばねの硬さ kL/EI" hint="0 でピン、大きいほど固定に近い" value={lab.a} min={0.1} max={50} step={0.1} show={lab.a.toFixed(1)} color="#6d28d9" onChange={(v) => change({ a: v })} />
         </div>
-      </Card>
-      <Card title="答え(真ん中を押す)">
-        {unstable ? (
-          <p className="text-base font-bold text-yield">横に止める所がないので、梁が棒ごと動けます。ソフトは「解けない(特異)」と言います。</p>
-        ) : (
-          <dl className="space-y-2 text-sm">
-            <Row k="真ん中のたわみ(両端ピンを 1)" v={r.mid.toFixed(2)} big />
-            <Row k="真ん中の曲げ(PL を 1)" v={r.mMid.toFixed(3)} />
-            <Row k="左の端の曲げ" v={r.mL.toFixed(3)} />
-            <Row k="右の端の曲げ" v={r.mR.toFixed(3)} />
-            <Row k="反力(左 / 右、P を 1)" v={`${r.rL.toFixed(2)} / ${r.rR.toFixed(2)}`} />
-          </dl>
-        )}
-        {lab.temp && !unstable && (
-          <p className={`mt-2 text-sm font-bold ${locked ? 'text-yield' : ''}`}>
-            {locked ? `両端の横を止めているので、温度で伸びられず、約 ${Math.round(thermalStress(30))} N/mm² の力がこもります。` : 'ローラーの側へ伸びて逃げるので、力はこもりません。'}
-          </p>
-        )}
-      </Card>
-    </div>
+      )}
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {([false, true] as const).map((v) => (
+          <button
+            key={String(v)}
+            onClick={() => change({ temp: v })}
+            aria-pressed={lab.temp === v}
+            className={`rounded-lg border px-2 py-1 text-[13px] font-bold ${lab.temp === v ? 'border-comp bg-comp text-white' : 'border-studio-600 text-ink-dim'}`}
+          >
+            {v ? '温度 +30℃' : '温度はそのまま'}
+          </button>
+        ))}
+      </div>
+      {unstable ? (
+        <p className="mt-2 text-[15px] font-bold text-yield">横に止める所がないので、梁が棒ごと動けます。ソフトは「解けない(特異)」と言います。</p>
+      ) : (
+        <Readout
+          cols={4}
+          items={[
+            { label: '真ん中のたわみ(両端ピン = 1)', value: r.mid.toFixed(2), sub: `例 ${(r.mid * D_PIN).toFixed(2)} mm`, big: true },
+            { label: '真ん中の曲げ(PL = 1)', value: r.mMid.toFixed(3), sub: `例 ${Math.round(r.mMid * PL)} kN·m` },
+            { label: '端の曲げ 左 / 右(PL = 1)', value: `${r.mL.toFixed(3)} / ${r.mR.toFixed(3)}`, sub: `例 ${Math.round(r.mL * PL)} / ${Math.round(r.mR * PL)} kN·m` },
+            { label: '反力 左 / 右(P = 1)', value: `${r.rL.toFixed(2)} / ${r.rR.toFixed(2)}`, sub: `例 ${Math.round(r.rL * EX.P)} / ${Math.round(r.rR * EX.P)} kN` },
+          ]}
+        />
+      )}
+      {lab.temp && !unstable && (
+        <p className={`mt-1.5 text-[13px] font-bold ${locked ? 'text-yield' : ''}`}>
+          {locked ? `両端の横を止めているので、温度で伸びられず、約 ${Math.round(thermalStress(30))} N/mm² の圧縮の力がこもります。` : 'ローラーの側へ伸びて逃げるので、力はこもりません。'}
+        </p>
+      )}
+      <LabMore>
+        <p>比は、どの梁でも同じです(一様な弾性の梁)。「例」は、長さ {EX.L} m の H-600×300×12×20(E = 205,000 N/mm²)の真ん中に {EX.P} kN をかけたときの値(両端ピンのたわみ {D_PIN.toFixed(2)} mm)。荷重と長さは支え方を変えても同じです。</p>
+      </LabMore>
+    </Card>
   );
 }
 
