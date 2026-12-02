@@ -99,7 +99,7 @@ const scenes: ChapterScene[] = [
     seg: 0,
     at: 4,
     cond: COND3,
-    side: <p className="rounded-xl bg-studio-800 px-3 py-2 text-[12.5px] leading-snug">解き方の詳しい手順はソフトの仕事。確かめるのは「刻み方・繰り返しの回数・釣り合いの残りの許容値・終わった理由」です(10章)。</p>,
+    side: <p className="rounded-xl bg-studio-800 px-3 py-2 text-[12.5px] leading-snug">解き方の詳しい手順はソフトの仕事。確かめるのは「刻み方・繰り返しの回数・釣り合いの残りの許容値・終わった理由」です(11章)。</p>,
   },
   { text: S3[5], seg: 0, at: 5, cond: COND3 },
 ];

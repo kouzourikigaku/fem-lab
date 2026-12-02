@@ -198,7 +198,7 @@ function judge(p: Pick) {
     ['揺れ(固有周期・地震の応答)', p.dyn === 'static' ? '×' : p.dyn === 'modal' ? '○' : '◎', p.dyn === 'modal' ? '最大値の目安(同じ時刻の値ではない)' : p.dyn === 'th' ? '時間ごとの応答' : ''],
   ];
   const warn: string[] = [];
-  if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(11章)');
+  if (modal && (p.mat === 'pl' || p.geo === 'nl')) warn.push('応答スペクトル解析は弾性・微小変位が前提。降伏・大変形まで入れるなら時刻歴応答解析(12章)');
   if (modal && p.imp && p.mat === 'el' && p.geo === 'small') warn.push('初期不整は最初の形として入る。ただし揺れの中で曲がりが大きくなる効果(形の非線形)は入らない');
   if (p.dyn === 'th' && (p.mat === 'pl' || p.geo === 'nl')) warn.push('時刻歴は、選んだ揺れの記録に対する応答。どこまで耐えるか(限界)は、揺れを段階的に大きくして解くなどで別に調べる');
   if (p.mat === 'pl' && p.geo === 'small') warn.push('弾塑性だけでは座屈は出てこない(7・8章)');

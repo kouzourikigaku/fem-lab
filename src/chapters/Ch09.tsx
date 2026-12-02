@@ -117,7 +117,7 @@ const CHECK = (
       <li>どこを接触(離れる・滑る)にしたか。くっついたままにした所はないか</li>
       <li>接触の硬さ・摩擦係数・付着の性質の根拠</li>
       <li>めり込み(貫入)の量、接触の状態が変わった所</li>
-      <li>収束の具合(接触の入れ替わりで解きにくくなる。10章)</li>
+      <li>収束の具合(接触の入れ替わりで解きにくくなる。11章)</li>
     </ul>
       <button onClick={() => openDerivation('map-other')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
         ▶ 補足: 接触・疲労・破壊の解析で決めること

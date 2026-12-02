@@ -1,137 +1,160 @@
 import { CHAPTERS } from '../chapters.ts';
-import { SCENES7, SEG7 } from '../stages/Stage6.tsx';
-import { Ch11Show, RAY } from '../three/ch11.ts';
+import { ARCH } from '../physics/arch.ts';
+import { ARC_STEPS, Ch11Show, DISP_STEPS, LOAD_STEPS, PEAK, SH } from '../three/ch11.ts';
+import { openDerivation } from '../ui/Story.tsx';
 import { ChapterStory, nearlySame, type ChapterScene, type Segment } from './ChapterStory.tsx';
 
-const SEG_N: Segment<{ phase: number }> = {
+const card = 'rounded-xl border bg-white/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm';
+const box = 'pointer-events-none absolute left-2 top-[var(--hdr,64px)] flex w-[46%] max-w-[300px] flex-col gap-1.5 sm:left-4';
+
+type Info11 = { phase: number; k: number };
+
+/** 荷重制御の各ステップ(計算値) */
+const LoadTable = () => (
+  <div className={box}>
+    <div className={`${card} border-studio-600`}>
+      <p className="text-[11px] font-bold text-ink">荷重制御のステップ(計算値。残り = 釣り合いのずれ ÷ 頂上の荷重)</p>
+      <table className="mt-0.5 w-full text-[11px] leading-snug">
+        <thead>
+          <tr className="text-ink-dim">
+            <th className="text-left font-normal">荷重 / 頂上</th>
+            <th className="text-right font-normal">押し下げ / 高さ</th>
+            <th className="text-right font-normal">反復</th>
+            <th className="text-right font-normal">残り</th>
+            <th className="text-right font-normal">収束</th>
+          </tr>
+        </thead>
+        <tbody className="num">
+          {LOAD_STEPS.map((s, i) => (
+            <tr key={i} className={!s.converged || s.v > 2 * ARCH.h ? 'font-bold text-yield' : ''}>
+              <td>{(s.P / PEAK).toFixed(2)}</td>
+              <td className="text-right">{s.converged ? (s.v / ARCH.h).toFixed(2) : '—'}</td>
+              <td className="text-right">{s.iters}</td>
+              <td className="text-right">{(s.residual / PEAK).toExponential(0)}</td>
+              <td className="text-right">{s.converged ? '○' : '×'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-0.5 text-[10px] leading-tight text-ink-dim">{LOAD_STEPS[LOAD_STEPS.length - 1].converged ? '最後の行は「収束した」が、押し下げが高さの 2 倍を超えた裏返った先の答え。途中の道は飛ばされた' : '最後の行は、反復の上限(30 回)まで繰り返しても釣り合わなかった。頂上を越える荷重では、この枝の上に答えがない'}</p>
+    </div>
+  </div>
+);
+
+const ArcNote = () => (
+  <div className={box}>
+    <div className={`${card} border-studio-600`}>
+      <p className="text-[11px] font-bold text-ink">弧長法(計算値)</p>
+      <p className="text-[11.5px] leading-snug">
+        {ARC_STEPS.length} ステップ、{ARC_STEPS.every((s) => s.converged) ? 'どれも収束' : '収束しないステップあり'}(反復は多くて {Math.max(...ARC_STEPS.map((s) => s.iters))} 回)。荷重はいちばん低い所で頂上の {(Math.min(...ARC_STEPS.map((s) => s.P)) / PEAK).toFixed(2)} 倍(負 = 引き上げないと釣り合わない)
+      </p>
+    </div>
+  </div>
+);
+
+const SEG_N: Segment<Info11> = {
   make: (c) => new Ch11Show(c),
   setScene: (s, at) => s.setScene(at),
-  read: (s) => ({ phase: (s as Ch11Show).info.phase }),
+  read: (s) => ({ ...(s as Ch11Show).info }),
   same: nearlySame,
-  info0: { phase: -1 },
+  info0: { phase: -1, k: 0 },
+  overlay: (at, i) => (at === 1 && i.phase >= 1 ? <LoadTable /> : at === 3 ? <ArcNote /> : null),
 };
 
-const note = (t: string) => <p className="rounded-xl bg-studio-800 px-3 py-2 text-[12.5px] leading-snug">{t}</p>;
-
-const MODES = (
-  <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
-    <p className="font-bold">固有値解析で確かめること</p>
+const CONV = (
+  <div className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-[12.5px] leading-snug">
+    <p className="font-bold text-yield">収束 = 正しい、ではない。収束しない = 壊れた、でもない</p>
     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
-      <li>振動の形が、思った揺れ方か(どこがよく揺れるか)</li>
-      <li>有効質量: 指定した入力の向き(水平・鉛直など)に対して、それぞれの揺れの形がどれだけ寄与するか。向きごとに、足し合わせが採用する基準の目安(よく 9 割ほど)に届くまで形を数えたか</li>
-      <li>周期は質量と硬さで決まる。「周期は質量の平方根に比例」は、硬さが同じで質量を一様に何倍かにする(または1自由度の)ときの話</li>
-      <li>固有値はモデルの質量と硬さの確かめにもなる(実測の周期と比べる)</li>
+      <li>荷重制御で頂上を越えると、「収束した」答えが別の枝(裏返った先)のことがある</li>
+      <li>収束しないのは、物理の限界のほか、要素・材料の決まり・接触・刻み・解き方の問題でも起きる</li>
+      <li>許容値を緩めて通しても、根拠にはならない。人工の減衰などで安定させたら、その影響を確かめる</li>
+      <li>見るもの: 荷重-変位の線、各ステップの残りと繰り返しの回数、刻みの自動調整、終わった理由</li>
     </ul>
+      <button onClick={() => openDerivation('d3')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+        ▶ 補足: 荷重を刻んで解く(式の導出)
+        <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">接線の硬さ・残り・繰り返しの式</span>
+      </button>
+      <button onClick={() => openDerivation('mx-pl')} className="mt-2 block w-full rounded-xl border border-comp bg-studio-900 px-3 py-2 text-left text-sm font-bold text-comp">
+        ▶ 補足: 弾塑性解析の中身(荷重と変位の制御)
+        <span className="mt-0.5 hidden text-[12px] font-normal leading-snug text-ink-dim sm:block">荷重で刻むか、変位で刻むか</span>
+      </button>
   </div>
 );
 
-const DAMP = (
+const EXPLICIT = (
   <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
-    <p className="font-bold">減衰で聞くこと</p>
-    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
-      <li>減衰定数の値と根拠(構造の種類・揺れの大きさ)</li>
-      <li>どの振動数(揺れの形)に合わせたか。効かせたい形がその間にあるか</li>
-      <li>降伏などで吸うエネルギー(履歴減衰)と、粘性の減衰を二重に数えていないか</li>
-      <li>硬さに比例する分を、初期の硬さで作っていないか(降伏の後に減衰が大きすぎる)</li>
-    </ul>
+    <p className="font-bold">陽解法(衝突・大きな変形の運動など)で確かめること</p>
+    <p className="mt-0.5">ステップごとに繰り返して釣り合わせる代わりに、ごく小さな時間刻みで運動を進めます。時間刻みが安定の限界より小さいか、運動・内部・人工のエネルギーの釣り合いが崩れていないかを見ます。</p>
   </div>
 );
 
-const INPUT = (
-  <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
-    <p className="font-bold">地震動の入力で聞くこと</p>
-    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
-      <li>入れた位置(基盤・地表・支点)と、波の定義(E・2E・E+F)。ソフトの入力の約束と合っているか</li>
-      <li>地盤の境界(固定・波を吸う境界・自由地盤)</li>
-      <li>引き戻し・振幅の調整・基線の補正の有無</li>
-      <li>水平・鉛直・多方向、何本の波で、ばらつきをどう扱ったか、時間刻み</li>
-    </ul>
-  </div>
-);
-
-const S7 = SCENES7;
-const C7 = '3階の塔(せん断型)と、説明用に作った揺れの記録';
-const AXES = (
-  <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12px] leading-snug">
-    <p className="text-[13px] font-bold">静的・動的と、線形・非線形は別の軸</p>
-    <table className="mt-1 w-full">
-      <thead>
-        <tr className="text-ink-dim">
-          <th className="text-left font-normal" />
-          <th className="text-left font-normal">線形</th>
-          <th className="text-left font-normal">非線形</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="border-t border-studio-700 align-top">
-          <td className="pr-1 font-bold">静的</td>
-          <td className="pr-1">線形静的(2章)</td>
-          <td>弾塑性・大変形・接触(7〜10章)、荷重を増やして押す解析(プッシュオーバー)</td>
-        </tr>
-        <tr className="border-t border-studio-700 align-top">
-          <td className="pr-1 font-bold">動的</td>
-          <td className="pr-1">固有値・応答スペクトル・線形の時刻歴</td>
-          <td>非線形の時刻歴(降伏・残ったずれ)</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-);
+const NOTE_D = `2本の棒の浅いアーチ(水平の長さ ${ARCH.a}、高さ ${ARCH.h}、軸の硬さ ${ARCH.EA}。弾性・大変形)の頂点を押し下げる1自由度の模型。釣り合いの式 P = 2N(h − v)/L を、荷重制御(ニュートン法)・変位制御・弧長法(荷重と押し下げを合わせた距離で刻む)で解いた値。許容値は釣り合いのずれ 10⁻¹⁰。模型は高さを ${SH} 倍に誇張して描いています。飛び移りの運動の場面は模式図です。`;
 
 const scenes: ChapterScene[] = [
-  { text: S7[0], seg: 0, at: 0, cond: C7, side: AXES },
-  { text: S7[1], seg: 0, at: 1, cond: C7, side: MODES },
-  { text: S7[2], seg: 0, at: 2, cond: C7 },
   {
-    text: S7[3],
+    text: {
+      kicker: '刻んで繰り返す',
+      head: '荷重を刻んで、「釣り合うまで繰り返す」',
+      body: '非線形では硬さが変わるので、一度には解けません。荷重を少し上げ、いまの硬さ(接線)で動きを見積もり、釣り合いのずれを直す、を繰り返します。ずれが許容値より小さくなれば、そのステップは収束です。',
+    },
+    seg: 0,
+    at: 0,
+    cond: '2本の棒の浅いアーチ(弾性・大変形)。高さは誇張',
+  },
+  {
+    text: {
+      kicker: '荷重制御',
+      head: '荷重で刻むと、頂上の先で「飛ぶ」',
+      body: '荷重を指定して刻む方法は、頂上(限界点)の手前までは追えます。頂上を越える荷重をかけると、下り坂を飛ばして裏返った先の答えが出るか、収束しません。',
+    },
+    seg: 0,
+    at: 1,
+    cond: '2本の棒の浅いアーチ。荷重は頂上の 0.25〜1.1 倍',
+  },
+  {
+    text: {
+      kicker: '変位制御',
+      head: '押し下げで刻むと、「下り坂」も追える',
+      body: '押し下げ(変位)を指定して刻むと、荷重が下がる下り坂も追えます。荷重が負の所は、引き上げないと釣り合わない状態です(矢印が上向き)。この模型では押し下げは単調に増えますが、ほかの構造では押し下げ自体が途中で戻る道(スナップバック)があり、変位制御でも追えません。',
+    },
+    seg: 0,
+    at: 2,
+    cond: '2本の棒の浅いアーチ',
+  },
+  {
+    text: {
+      kicker: '弧長法',
+      head: '線に沿って刻むと、「頂上の先まで一続き」に',
+      body: '荷重と押し下げを合わせた「線の上の距離」で刻むと(弧長法)、頂上・下り坂・裏返った先まで一続きにたどれます。点線の所(押し下げると荷重が減る所)は、荷重で押す実物では留まれない不安定な状態です。計算でたどれることと、実物がそこに留まれることは別です。',
+    },
     seg: 0,
     at: 3,
-    cond: C7,
-    side: note('揺れの解析でも、釣り合いを確かめます。動的では、外からの力と反力に加えて、慣性力と減衰の力も含めて釣り合います(5章)。'),
-  },
-  { text: S7[4], seg: 0, at: 4, cond: C7 },
-  {
-    text: {
-      kicker: '減衰の設定',
-      head: '減衰は「どの揺れに合わせたか」まで決める',
-      body: `よく使うレイリー減衰は、質量に比例する分と硬さに比例する分の和で、2つの振動数で決めた値に合わせます(ここでは 2 Hz と 8 Hz で 5%)。その外では減衰が大きくなり、降伏の後に減衰を足しすぎることもあります。`,
-    },
-    seg: 1,
-    at: 0,
-    cond: `レイリー減衰の式の値(α = ${RAY.alpha.toFixed(2)}、β = ${RAY.beta.toFixed(4)})。塔とは別の、説明用の振動数`,
-    side: DAMP,
+    cond: '2本の棒の浅いアーチ',
+    side: CONV,
   },
   {
     text: {
-      kicker: '地震動の入力',
-      head: '与えた揺れが「E か 2E か E+F か」',
-      body: '地震の波は基盤から上がり(E)、地表で返って下がります(F)。層の中の揺れは E + F、岩が地表に出た所では 2E。E と 2E を取り違えると入力は2倍ずれます。E + F との換えは、地盤の層と境界の性質に応じた計算が要ります(単純な倍率ではない)。',
+      kicker: '実物の飛び移り',
+      head: '荷重で押す実物の飛び移りは、「勢いのある運動」',
+      body: '荷重を加えて押す実物は、頂上の荷重に達すると、同じ荷重で釣り合う裏返った形へ勢いよく飛び、揺れながら止まります。弧長法がたどる静的な道とは別です。運動まで見るなら、質量と減衰を入れて時間で解きます(12章)。',
     },
-    seg: 1,
-    at: 1,
-    cond: '模式図(波は真下から上がるとした。矢印は波の進む向き)',
-    side: INPUT,
-  },
-  {
-    text: S7[5],
     seg: 0,
-    at: 5,
-    cond: C7,
-    side: note('付加質量は、水と一緒に揺れる効果を質量に置き換えた近似です。水の深さ・形・水面の揺れ(スロッシング)まで扱えるかなど、使える範囲は 12章で。'),
+    at: 4,
+    cond: '模式図',
+    side: EXPLICIT,
   },
 ];
 
-/** 11章 静的・動的・地震動(前の版の映像7 の場面 + 新しい場面) */
+/** 11章 非線形の解き方 */
 export default function Ch11({ start }: { start?: number }) {
   return (
     <ChapterStory
       start={start}
       ch={CHAPTERS[10]}
-      segments={[SEG7, SEG_N]}
+      segments={[SEG_N]}
       scenes={scenes}
-      lab={{ seg: 0, at: 6, text: S7[6], cond: C7 }}
-      hint="揺れは見やすく誇張しています(周期・形・応答・減衰の線は計算値)。揺れの記録は説明用に作ったもの、地震動の入力の場面は模式図・なぞると回転・2本指で移動と拡大縮小"
-      note="塔: 3つの同じ質量と、3つの同じ層のバネ(せん断の形)。1次の固有周期 0.5 秒、減衰 5%(レイリー減衰を1次と2次に合わせる)。時刻歴はニューマーク法(平均加速度)、0.01 秒刻み。揺れの記録は、いくつかの周期の揺れを重ねて作った説明用のもの(実際の地震や設計用の揺れではない)。降伏の場面は、1次の形に置きかえた1質点(完全弾塑性、降伏の力は弾性の最大の力の 60%。地面の揺れが終わった後も、入力 0 で静止するまで解き、そのときの変位を「残ったずれ」とする)。付加質量は下の2階に質量の半分ずつ、とした例。減衰の場面: レイリー減衰 h = α/(2ω) + βω/2 を 2 Hz と 8 Hz で 5% に合わせた値。"
+      hint="模型の高さは誇張しています。荷重と押し下げは計算値、飛び移りの運動は模式図・なぞると回転・2本指で移動と拡大縮小(PC は右ドラッグ・ホイール)"
+      note={NOTE_D + ` 変位制御のステップ ${DISP_STEPS.length}、弧長法のステップ ${ARC_STEPS.length}。`}
     />
   );
 }

@@ -4,7 +4,7 @@ import { COURSE_STEPS } from './course.ts';
 import { CHAPTERS } from './chapters.ts';
 
 // 場面の数(各章の映像の場面。実験室は除く)。章の場面を足したり減らしたりしたら、ここも直す
-const SCENES: Record<number, number> = { 0: 5, 1: 5, 2: 10, 3: 8, 4: 7, 5: 5, 6: 6, 7: 8, 12: 6, 13: 4, 14: 6, 15: 4, 16: 6 };
+const SCENES: Record<number, number> = { 0: 5, 1: 5, 2: 10, 3: 8, 4: 7, 5: 5, 6: 6, 7: 8, 10: 6, 13: 4, 14: 6, 15: 4, 16: 6 };
 
 test('要点コース: 30 場面前後で、場面の番号は章の場面の中', () => {
   assert.ok(COURSE_STEPS.length >= 25 && COURSE_STEPS.length <= 35);

@@ -13,8 +13,8 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           ['d2', '導出2 面の要素(2章)'],
           ['d3', '導出3 荷重を刻んで解く(7章)'],
           ['d4', '導出4 固有値座屈(8章)'],
-          ['d5', '導出5 固有値解析(11章)'],
-          ['d6', '導出6 揺れの運動方程式(11章)'],
+          ['d5', '導出5 固有値解析(12章)'],
+          ['d6', '導出6 揺れの運動方程式(12章)'],
         ]}
       />
       <Section
@@ -139,10 +139,10 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
         </Step>
         <Step n={3} title="頂上の先は、変位で刻む">
           <P>
-            荷重で刻むと、荷重が頭打ちになる所(耐力)で「次の荷重」に届く答えがなくなり、計算が止まります。変位で刻む(変位制御)、または荷重と変位の両方を見ながら進む弧長法を使うと、頂上の先の下り坂まで追えます(10章)。
+            荷重で刻むと、荷重が頭打ちになる所(耐力)で「次の荷重」に届く答えがなくなり、計算が止まります。変位で刻む(変位制御)、または荷重と変位の両方を見ながら進む弧長法を使うと、頂上の先の下り坂まで追えます(11章)。
           </P>
         </Step>
-        <MovieLink n={3} ch={10} label="非線形の解き方(荷重制御・変位制御・弧長法)" onStage={onStage} />
+        <MovieLink n={3} ch={11} label="非線形の解き方(荷重制御・変位制御・弧長法)" onStage={onStage} />
       </Section>
 
       <Section
@@ -192,12 +192,12 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           <P>
             重さ(質量)<M>m</M> がバネ <M>k</M> につながって揺れるとき、釣り合いは <M>{String.raw`m\ddot u+ku=0`}</M>(<M>{String.raw`\ddot u`}</M> は加速度)。<M>{String.raw`u=\phi\sin\omega t`}</M> と置くと <M>{String.raw`\ddot u=-\omega^2u`}</M> なので
           </P>
-          <Eq n="15" tex={String.raw`(k-\omega^2m)\,\phi=0\quad\Rightarrow\quad \omega=\sqrt{\dfrac{k}{m}},\quad T=\dfrac{2\pi}{\omega}`} note="硬いほど、軽いほど周期は短い。水の付加質量で m が増えると、周期は長くなる(11章)。" />
+          <Eq n="15" tex={String.raw`(k-\omega^2m)\,\phi=0\quad\Rightarrow\quad \omega=\sqrt{\dfrac{k}{m}},\quad T=\dfrac{2\pi}{\omega}`} note="硬いほど、軽いほど周期は短い。水の付加質量で m が増えると、周期は長くなる(12章)。" />
         </Step>
         <Step n={2} title="たくさんの節点">
-          <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。11章の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
+          <Eq n="16" strong tex={String.raw`(K-\omega^2M)\,\phi=0`} note="自由に動ける向きの数だけ、ω と φ の組(モード)が出る。12章の3階の塔なら3つ(0.50・0.18・0.12 秒)。" />
         </Step>
-        <MovieLink n={7} ch={11} at={1} label="固有周期" onStage={onStage} />
+        <MovieLink n={7} ch={12} at={1} label="固有周期" onStage={onStage} />
       </Section>
 
       <Section
@@ -211,7 +211,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
       >
         <Step n={1} title="時刻歴: 小さな時間ずつ解く">
           <P>
-            上の式を、0.01 秒のような小さな時間刻みで順に解きます(11章 はニューマーク法の平均加速度法)。各刻みで、加速度・速度・変位の関係を仮定して、K u = F と同じ形の連立方程式にして解きます。降伏などの非線形も、導出3 と同じ考え方で各刻みに入れられます。
+            上の式を、0.01 秒のような小さな時間刻みで順に解きます(12章 はニューマーク法の平均加速度法)。各刻みで、加速度・速度・変位の関係を仮定して、K u = F と同じ形の連立方程式にして解きます。降伏などの非線形も、導出3 と同じ考え方で各刻みに入れられます。
           </P>
         </Step>
         <Step n={2} title="応答スペクトル: モードごとの最大を組み合わせる">
@@ -220,7 +220,7 @@ export default function Derive({ onStage }: { onStage: (n: number, part?: number
           </P>
           <Eq n="17" tex={String.raw`u_{\max}\approx\sqrt{\sum_i\left(\beta_i\,\phi_i\,S_d(T_i)\right)^2}`} note="β_i は刺激係数(そのモードがどれだけ揺らされるか)、S_d は変位の応答スペクトル。二乗和の平方根(SRSS)。最大どうしの組合せなので、同じ時刻の値ではなく、向きもない。周期の近いモードが並ぶときは、モードどうしの相関を入れる CQC を使う。" />
         </Step>
-        <MovieLink n={7} ch={11} at={2} label="応答スペクトルと時刻歴" onStage={onStage} />
+        <MovieLink n={7} ch={12} at={2} label="応答スペクトルと時刻歴" onStage={onStage} />
       </Section>
     </div>
   );

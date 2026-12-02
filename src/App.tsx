@@ -53,10 +53,21 @@ function ChapterBody({ no, part = 0, fallback }: { no: number; part?: number; fa
   return <P key={no} start={part} />;
 }
 
-const KEY = 'fem-lab-progress-v4';
+const KEY = 'fem-lab-progress-v5';
+/** 前の版の保存(章の番号の並べ替えの前)。10・11・12章は、いまの 11・12・10章 */
+const OLD_KEY = 'fem-lab-progress-v4';
+const OLD_NO: Record<string, number> = { 10: 11, 11: 12, 12: 10 };
 function loadBest(): Record<number, number> {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) {
+      const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}');
+      if (!old || typeof old !== 'object') return {};
+      const v: Record<number, number> = {};
+      for (const k in old) v[OLD_NO[k] ?? Number(k)] = old[k];
+      return v;
+    }
+    const v = JSON.parse(raw);
     return v && typeof v === 'object' ? v : {};
   } catch {
     return {};
