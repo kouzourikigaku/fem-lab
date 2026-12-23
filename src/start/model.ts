@@ -87,3 +87,19 @@ export function plateStep(i: number): PlateStep {
   }
   return s;
 }
+
+/** 穴のすぐ外の節点の位置(穴の中心から。板の幅の半分が 1) */
+export function firstNode(step: number) {
+  const { mesh } = plateStep(step);
+  let x = 1;
+  for (let i = 0; i < mesh.nNodes; i++) if (mesh.y[i] < 1e-9 && mesh.x[i] > mesh.a * 1.001) x = Math.min(x, mesh.x[i]);
+  return x;
+}
+/** 要素の角を x まで寄せたときの、いちばん近い細かさの段 */
+export function stepAt(x: number) {
+  const a = plateStep(0).mesh.a;
+  const h = Math.log(Math.max(1e-3, x - a));
+  let best = 0;
+  for (let i = 1; i < PLATE_M.length; i++) if (Math.abs(Math.log(firstNode(i) - a) - h) < Math.abs(Math.log(firstNode(best) - a) - h)) best = i;
+  return best;
+}

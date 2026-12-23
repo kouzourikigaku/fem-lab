@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { caseGeneral, caseResult } from '../physics/case.ts';
 import { holeKtGross } from '../physics/plate2d.ts';
-import { ALLOW, LOAD, P_ULT, P_YIELD, PLATE_M, R_NG, balance, deflAt, maxStress, meshCount, moments, plasticShape, plateStep, pushBack, stressAt } from './model.ts';
+import { ALLOW, LOAD, P_ULT, P_YIELD, PLATE_M, R_NG, balance, deflAt, firstNode, maxStress, meshCount, moments, plasticShape, plateStep, pushBack, stepAt, stressAt } from './model.ts';
 
 const near = (a: number, b: number, e: number) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
@@ -67,4 +67,13 @@ test('穴の縁の値は、細かくすると上がって落ち着く(近似式�
   near(v[0], 1.52, 0.01);
   assert.ok((v[v.length - 1] - v[v.length - 2]) / v[v.length - 1] < 0.01);
   assert.ok(Math.abs(v[v.length - 1] / holeKtGross(0.2) - 1) < 0.03);
+});
+
+test('要素の角を穴へ寄せると、その角がある細かさの段になる', () => {
+  for (let i = 0; i < PLATE_M.length; i++) {
+    assert.equal(stepAt(firstNode(i)), i);
+    if (i) assert.ok(firstNode(i) < firstNode(i - 1));
+  }
+  assert.equal(stepAt(1), 0);
+  assert.equal(stepAt(0.2), PLATE_M.length - 1);
 });

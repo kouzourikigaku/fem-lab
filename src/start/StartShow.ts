@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { writeStressColor } from '../three/common.ts';
-import { ShowBase, arrow, ramp, setArrow, smooth, tintArrow } from '../three/kit.ts';
+import { ShowBase, arrow, line, ramp, setArrow, setLine, smooth, tintArrow } from '../three/kit.ts';
 import { C, fade } from '../three/parts.ts';
-import { ALLOW, FY, LOAD, PLATE_M, WEB_N, balance, deflAt, plasticShape, plateStep, pushBack, stressAt } from './model.ts';
+import { ALLOW, FY, LOAD, WEB_N, balance, deflAt, firstNode, maxStress, plasticShape, plateStep, pushBack, stressAt } from './model.ts';
 
 /**
  * 「はじめて」の 3D。1本の桁(H-600×300×12×20、6 m)を、8つの場面とトップの絵で使い回す。
@@ -16,14 +16,16 @@ const B = 300 * MM;
 const TF = 0.05;
 const TW = 0.035;
 const FLOOR = -3;
-/** 穴の図(寝かせた板に、応力を高さで立てる)。描く幅の半分(両端は省く)と、平均との差 1 倍あたりの高さ。板の寸法で、板の幅の半分が 1 */
-const PW = 1.75;
-const RISE = 0.42;
+/** 場面6 の穴: 下の板の手前側(ウェブ〜縁)を1枚の板と見て、真ん中にあける。SC = 板の幅の半分(計算の長さ 1 の大きさ)、ZC = 板の幅の真ん中 */
+const SC = (B / 2 - TW / 2) / 2;
+const ZC = (B / 2 + TW / 2) / 2;
+/** 色が赤になる、まわりとの比 */
+const RED = 3.4;
 const STEEL = new THREE.Color('#93a3ba');
-const GAP = 0.16;
+const GAP = 0.24;
 
 /** たわみの誇張(場面ごと。0 = トップ) */
-export const EXAG = [60, 60, 60, 300, 120, 60, 60, 30, 60];
+export const EXAG = [60, 60, 60, 300, 120, 120, 120, 30, 60];
 /** 場面3でつかんで動かせる範囲(mm) */
 export const V_MAX = 4;
 export const P_MIN = 200;
@@ -43,32 +45,37 @@ export interface Values {
   seen: [number, number] | null;
   /** 場面5: 端の回りやすさ(0 = 固定、1 = ピン) */
   r: number;
-  /** 場面6: 細かさの段 */
+  /** 場面6: 細かさの段と、穴に近づいたか */
   m: number;
+  zoom: boolean;
   /** 場面7: 荷重(kN) */
   P: number;
   /** 場面8: いま開いている問い(0〜3) */
   q: number | null;
 }
-export const VALUES0: Values = { pick: null, nx: 2, v: 0, u: 0.12, seen: null, r: 0, m: 0, P: LOAD, q: null };
+export const VALUES0: Values = { pick: null, nx: 2, v: 0, u: 0.12, seen: null, r: 0, m: 0, zoom: false, P: LOAD, q: null };
 
 export interface Handle {
   a: THREE.Vector3;
   b: THREE.Vector3;
   /** a〜b のどこか(0〜1) */
   t: number;
+  /** 点を描く所(a〜b の線から少し外れるとき) */
+  p?: THREE.Vector3;
 }
 
 type Shape = { d: (u: number) => number; s: (u: number) => number; stress: (u: number) => number };
 
 /** 色の濃さ。小さい応力も見分けられるように少し持ち上げる(0 と ±1 は変わらない) */
-const tone = (x: number) => Math.sign(x) * Math.abs(x) ** 0.75;
+const tone = (x: number, k = 0.75) => Math.sign(x) * Math.abs(x) ** k;
 
 /** 変形と応力の色を付けられる H形の桁 */
 class Girder {
   group = new THREE.Group();
   private parts: { geo: THREE.BufferGeometry; base: Float32Array }[] = [];
   mats: THREE.MeshStandardMaterial[] = [];
+  /** 1 にすると、下の板の穴のまわり(網目の板を入れる所)を描かない */
+  hole = { value: 0 };
   private static NX = 128;
   constructor(tint?: string) {
     const nx = Girder.NX;
@@ -83,6 +90,14 @@ class Girder {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: !tint, color: tint ?? '#ffffff', metalness: 0.25, roughness: 0.5 });
       // 同じ所に重なる桁(降伏も入れた方)は、いつも手前に描いてちらつきを防ぐ
       if (tint) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      if (y < 0)
+        mat.onBeforeCompile = (sh) => {
+          sh.uniforms.uHole = this.hole;
+          sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
+          sh.fragmentShader =
+            'uniform float uHole;\nvarying vec3 vRest;\n' +
+            sh.fragmentShader.replace('void main() {', `void main() {\n if (uHole > 0.5 && abs(vRest.x) < ${(2.5 * SC).toFixed(5)} && vRest.z > ${(TW / 2).toFixed(5)}) discard;`);
+        };
       const mesh = new THREE.Mesh(geo, mat);
       mesh.frustumCulled = false;
       this.parts.push({ geo, base: new Float32Array(geo.attributes.position.array as Float32Array) });
@@ -91,7 +106,7 @@ class Girder {
     }
   }
   /** mix(u): 応力の色の濃さ(0〜1)。scale: 赤になる応力 */
-  update(sh: Shape, mix: (u: number) => number, scale: number, colored = true) {
+  update(sh: Shape, mix: (u: number) => number, scale: number, colored = true, gamma = 0.75) {
     const n = Girder.NX;
     const at = (f: (u: number) => number) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
     const [d, sl, st, mx] = [at(sh.d), at(sh.s), at(sh.stress), at(mix)];
@@ -102,7 +117,7 @@ class Girder {
         const k = Math.round((base[i] / L + 0.5) * n);
         p[i] = base[i] + (base[i + 1] * sl[k]) / L;
         p[i + 1] = base[i + 1] - d[k];
-        if (colored) writeStressColor(c, i, tone(((st[k] / scale) * base[i + 1]) / (HH / 2)), mx[k], STEEL);
+        if (colored) writeStressColor(c, i, tone(((st[k] / scale) * base[i + 1]) / (HH / 2), gamma), mx[k], STEEL);
       }
       geo.attributes.position.needsUpdate = true;
       if (colored) geo.attributes.color.needsUpdate = true;
@@ -130,12 +145,13 @@ export class StartShow extends ShowBase {
   released = false;
   private vel = 0;
   private opened = false;
-  /** この場面を開いた時刻(ms) */
-  private entered = 0;
 
   private girder = new Girder();
   private ghost = new Girder('#e11d48');
   private grid = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#22304c', transparent: true }));
+  /** 桁の角の線。板の形が分かるように、いつも薄く描く */
+  private edge = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#22304c', transparent: true, opacity: 0.4 }));
+  private edgeBase: number[] = [];
   private gridBase: number[] = [];
   private nodeBase: number[] = [];
   private nodes: THREE.InstancedMesh;
@@ -149,20 +165,28 @@ export class StartShow extends ShowBase {
   private back = arrow(C.back);
   private plate = new THREE.Group();
   private plateGeo = new THREE.BufferGeometry();
-  private cutPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1), new THREE.Plane(new THREE.Vector3(1, 0, 0), 1)];
   private plateLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#22304c', transparent: true, opacity: 0.55 }));
   private pullL = arrow(C.tens);
   private pullR = arrow(C.tens);
-  private cut = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: C.mark }));
+  /** 場面5: 桁の端の面と、それをまっすぐ伸ばした線(左右)、傾いた角の扇、傾く前の縦の線 */
+  private ends = [new THREE.Group(), new THREE.Group()];
+  private fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: C.mark, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+  private plumb = line(C.mark, true);
   private plateM = -1;
-  private k = { ex: 60, grid: 0, col: 0, body: 1, machine: 1, fall: 0, person: 1 };
+  private k = { ex: 60, grid: 0, col: 0, machine: 1, fall: 0, person: 1 };
 
   constructor(c: HTMLCanvasElement) {
     super(c);
     this.addFloor(FLOOR);
     const sc = this.scene;
-    sc.add(this.girder.group, this.ghost.group, this.grid, this.columns, this.weld, this.tab, this.machine, this.person, this.load, this.back, this.plate, this.cut);
+    sc.add(this.girder.group, this.ghost.group, this.grid, this.columns, this.weld, this.tab, this.machine, this.person, this.load, this.back, this.plate, ...this.ends, this.fan, this.plumb);
     this.ghost.opacity(0);
+    const e = 0.003;
+    for (const [y, z] of [[HH / 2 + e, B / 2 + e], [HH / 2 - TF - e, B / 2 + e], [HH / 2 - TF - e, TW / 2 + e], [-HH / 2 + TF + e, TW / 2 + e], [-HH / 2 + TF + e, B / 2 + e], [-HH / 2 - e, B / 2 + e], [HH / 2 + e, -B / 2 - e]])
+      for (let i = 0; i < 64; i++) this.edgeBase.push(-L / 2 + (L * i) / 64, y, z, -L / 2 + (L * (i + 1)) / 64, y, z);
+    this.edge.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.edgeBase.length), 3));
+    this.edge.frustumCulled = false;
+    sc.add(this.edge);
 
     for (const sgn of [-1, 1]) {
       // 柱(H形)。桁の端とのすき間は GAP
@@ -178,15 +202,15 @@ export class StartShow extends ShowBase {
       const base = box(0.9, 0.06, 0.8, '#5f6e87', 0.3);
       base.position.set(x + sgn * 0.265, FLOOR + 0.03, 0);
       this.columns.add(f1, f2, w, base);
-      // 固定: 上下のフランジまで溶接でつなぐ
+      // 固定: 上下の板も柱につなぐ(大きさは毎コマ決める。weldAt)
       for (const y of [HH / 2 - TF / 2, -HH / 2 + TF / 2]) {
-        const p = box(GAP + 0.02, TF * 1.7, B, '#1f2a44', 0.1);
-        p.position.set(sgn * (L / 2 + GAP / 2), y, 0);
+        const p = box(1, 1, B, '#1f2a44', 0.1);
+        p.userData = { sgn, y };
         this.weld.add(p);
       }
-      // どちらでも: ウェブを板とボルトでつなぐ
-      const t = box(0.42, 0.36, 0.03, '#5f6e87', 0.3);
-      t.position.set(sgn * (L / 2 + GAP - 0.21), 0, TW / 2 + 0.02);
+      // どちらでも: ウェブ(縦の板)を、板とボルトでつなぐ
+      const t = box(0.5, 0.36, 0.03, '#5f6e87', 0.3);
+      t.position.set(sgn * (L / 2 + GAP - 0.25), 0, TW / 2 + 0.02);
       this.tab.add(t);
       for (const by of [-0.11, 0, 0.11]) {
         const b = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 12), new THREE.MeshStandardMaterial({ color: '#1f2a44', metalness: 0.4, roughness: 0.5 }));
@@ -223,16 +247,20 @@ export class StartShow extends ShowBase {
     this.grid.frustumCulled = false;
     sc.add(this.nodes);
 
-    const pmesh = new THREE.Mesh(this.plateGeo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 0.1, roughness: 0.6, clippingPlanes: this.cutPlanes }));
-    (this.plateLines.material as THREE.LineBasicMaterial).clippingPlanes = this.cutPlanes;
-    this.renderer.localClippingEnabled = true;
-    this.plate.add(pmesh, this.plateLines, this.pullL, this.pullR);
+    for (const g of this.ends) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10), new THREE.MeshBasicMaterial({ color: C.mark, toneMapped: false }));
+      g.add(m);
+    }
+    this.fan.renderOrder = 2;
+
+    const pmesh = new THREE.Mesh(this.plateGeo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 0.25, roughness: 0.5 }));
+    this.plate.add(pmesh, this.plateLines);
+    sc.add(this.pullL, this.pullR);
   }
 
   protected onScene(i: number) {
     this.released = false;
     this.vel = 0;
-    this.entered = performance.now();
     if (i !== 7) this.k.fall = 0;
   }
 
@@ -270,6 +298,18 @@ export class StartShow extends ShowBase {
     this.grid.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg.length), 3));
   }
 
+  /** 線を桁の変形に沿わせる */
+  private bend(l: THREE.LineSegments, b: number[], sh: Shape) {
+    const p = l.geometry.attributes.position.array as Float32Array;
+    for (let i = 0; i < b.length; i += 3) {
+      const u = b[i] / L + 0.5;
+      p[i] = b[i] + (b[i + 1] * sh.s(u)) / L;
+      p[i + 1] = b[i + 1] - sh.d(u);
+      p[i + 2] = b[i + 2];
+    }
+    l.geometry.attributes.position.needsUpdate = true;
+  }
+
   private static M4 = new THREE.Matrix4();
   private poseGrid(sh: Shape, a: number, nodes: number) {
     this.grid.visible = a > 0.02;
@@ -277,16 +317,9 @@ export class StartShow extends ShowBase {
     (this.grid.material as THREE.LineBasicMaterial).opacity = a;
     (this.nodes.material as THREE.MeshBasicMaterial).opacity = nodes;
     if (this.grid.visible) {
-      const p = this.grid.geometry.attributes.position.array as Float32Array;
-      const b = this.gridBase;
-      for (let i = 0; i < b.length; i += 3) {
-        const u = b[i] / L + 0.5;
-        p[i] = b[i] + (b[i + 1] * sh.s(u)) / L;
-        p[i + 1] = b[i + 1] - sh.d(u);
-        p[i + 2] = b[i + 2];
-      }
-      this.grid.geometry.attributes.position.needsUpdate = true;
+      this.bend(this.grid, this.gridBase, sh);
     }
+    this.bend(this.edge, this.edgeBase, sh);
     if (this.nodes.visible) {
       const b = this.nodeBase;
       this.nodes.count = b.length / 3;
@@ -298,7 +331,7 @@ export class StartShow extends ShowBase {
     }
   }
 
-  /** 穴のまわりの板(4分の1 の答えを4枚に広げる)。色は応力、高さは平均の応力との差 */
+  /** 穴のまわりの板(4分の1 の答えを4枚に広げる)。桁の下の板の、描かなかった所にぴったり入れる。色は応力(まわりとの比) */
   private buildPlate(step: number) {
     if (step === this.plateM) return;
     this.plateM = step;
@@ -307,28 +340,53 @@ export class StartShow extends ShowBase {
     const col: number[] = [];
     const lines: number[] = [];
     const c = new Float32Array(3);
-    for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]])
+    // 板は桁のたわみに沿わせる(この場面の誇張)
+    const y0 = -HH / 2 - deflAt(0.5, 1).v * EXAG[6] * MM;
+    const lift = (x: number) => (deflAt(0.5, 1).v - deflAt(0.5 + x / L, 1).v) * EXAG[6] * MM;
+    for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+      const P = (n: number, top: boolean, e = 0) => {
+        const x = mesh.x[n] * sx * SC;
+        return [x, y0 + lift(x) + (top ? TF : 0) + e, ZC - mesh.y[n] * sy * SC];
+      };
+      const vert = (n: number, top: boolean) => {
+        pos.push(...P(n, top));
+        writeStressColor(c, 0, -res.sx[n] / RED, 1, STEEL);
+        col.push(c[0], c[1], c[2]);
+      };
+      const inHole = (n: number) => Math.hypot(mesh.x[n], mesh.y[n]) < mesh.a * 1.001;
       for (let e = 0; e < mesh.quads.length; e += 4) {
         const q = [0, 1, 2, 3].map((j) => mesh.quads[e + j]);
-        for (const j of [0, 1, 2, 0, 2, 3]) {
-          const n = q[j];
-          pos.push(mesh.x[n] * sx, mesh.y[n] * sy, (res.sx[n] - 1) * RISE);
-          writeStressColor(c, 0, -res.sx[n] / 3.4, 1, STEEL);
-          col.push(c[0], c[1], c[2]);
-        }
+        for (const top of [true, false]) for (const j of [0, 1, 2, 0, 2, 3]) vert(q[j], top);
         for (let j = 0; j < 4; j++) {
           const a = q[j];
           const b = q[(j + 1) % 4];
-          lines.push(mesh.x[a] * sx, mesh.y[a] * sy, (res.sx[a] - 1) * RISE + 0.004, mesh.x[b] * sx, mesh.y[b] * sy, (res.sx[b] - 1) * RISE + 0.004);
+          lines.push(...P(a, true, 0.0006), ...P(b, true, 0.0006));
+          // 厚さの面: 穴の内側と、手前の縁
+          if ((inHole(a) && inHole(b)) || (sy < 0 && mesh.y[a] > 0.999 && mesh.y[b] > 0.999)) {
+            for (const [n, t] of [[a, true], [b, true], [b, false], [a, true], [b, false], [a, false]] as const) vert(n, t);
+            if (inHole(a)) lines.push(...P(a, true), ...P(a, false), ...P(a, false), ...P(b, false));
+          }
         }
       }
+    }
     this.plateGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     this.plateGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     this.plateGeo.computeVertexNormals();
     this.plateGeo.computeBoundingSphere();
     this.plateLines.geometry.dispose();
-    (this.plateLines.material as THREE.LineBasicMaterial).opacity = step >= 4 ? 0.28 : 0.55;
     this.plateLines.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  }
+
+  /** 端の上下のつなぎの板。桁の角まで届き、回りやすくするほど細くなって、ピンではなくなる */
+  private poseWeld(hold: number, slope: number) {
+    this.weld.visible = hold > 0.01;
+    for (const m of this.weld.children) {
+      const { sgn, y } = m.userData as { sgn: number; y: number };
+      const x0 = sgn * (L / 2 + GAP);
+      const x1 = sgn * (L / 2) - sgn * y * slope;
+      m.scale.set(Math.abs(x1 - x0) + 0.02, Math.max(0.004, TF * 1.7 * hold), 1);
+      m.position.set((x0 + x1) / 2, y, 0);
+    }
   }
 
   private static P3 = new THREE.Vector3();
@@ -356,8 +414,7 @@ export class StartShow extends ShowBase {
     };
     to('ex', EXAG[s]);
     to('grid', s === 2 ? 1 : s === 3 ? 0.55 : s === 8 ? 0.35 : 0);
-    to('col', s === 0 || s === 4 || s === 5 || s === 7 || s === 8 ? 1 : 0, 3);
-    to('body', s === 6 ? 0.16 : 1);
+    to('col', s === 0 || s >= 4 ? 1 : 0, 3);
     to('machine', s === 0 || s === 1 || s === 8 ? 1 : 0, 7);
     to('person', s === 0 || s === 1 ? 1 : 0, 7);
     this.opened = true;
@@ -380,7 +437,7 @@ export class StartShow extends ShowBase {
     const hero = s === 0;
     const beat = hero ? 0.5 + 0.5 * Math.sin(this.time * 0.9) : 1;
     const P = s === 7 ? v.P : LOAD * (hero ? 0.35 + 0.65 * beat : 1);
-    const f3 = s === 3 ? v.v / balance(0) : s === 4 ? 1 : s === 1 || s === 2 || s === 6 ? 0 : 1;
+    const f3 = s === 3 ? v.v / balance(0) : s === 4 ? 1 : s === 1 || s === 2 ? 0 : 1;
     const shape: Shape = {
       d: (u) => deflAt(u, hero ? 1 : r, P).v * ex * f3,
       s: (u) => deflAt(u, hero ? 1 : r, P).dv * ex * f3,
@@ -394,16 +451,14 @@ export class StartShow extends ShowBase {
       const b = Math.min(1, Math.max(0, (seen[1] - u) / 0.02 + 1));
       return Math.min(a, b);
     };
-    this.girder.update(shape, mixAt, s === 7 || hero ? FY : ALLOW * 1.02);
-    this.girder.opacity(this.k.body);
+    this.girder.update(shape, mixAt, s === 6 ? maxStress(1) * RED : s === 7 || hero ? FY : ALLOW * 1.02, true, s === 6 ? 1 : 0.75);
+    this.girder.hole.value = s === 6 ? 1 : 0;
     this.buildGrid(s === 2 ? v.nx : 24);
     this.poseGrid(shape, this.k.grid, s === 2 ? 1 : s === 3 ? 0.9 : 0);
 
-    // 支えのつなぎ: 固定は上下のフランジまで、ピンはウェブだけ
-    const hold = 1 - (hero ? 1 : r);
-    fade(this.weld, s === 6 ? 0 : hold);
-    fade(this.columns, s === 6 ? 0.16 : 1);
-    this.tab.visible = s !== 6;
+    // 支えのつなぎ: 固定は上下の板まで、ピンはウェブだけ。slope = 誇張した端の傾き
+    const slope = shape.s(0) / L;
+    this.poseWeld(1 - (hero ? 1 : r), slope);
 
     const dMid = shape.d(0.5);
     const top = HH / 2 - dMid;
@@ -446,44 +501,33 @@ export class StartShow extends ShowBase {
       this.at('linear', xu(0.24), HH / 2 - shape.d(0.24));
     } else this.ghost.opacity(0);
 
-    // 穴のまわり(場面6)
+    // 穴のまわり(場面6): 桁の下の板に、網目の板を入れる
     const on6 = s === 6;
     this.plate.visible = on6;
-    this.cut.visible = on6;
+    this.pullL.visible = this.pullR.visible = false;
+    this.edge.visible = true;
     if (on6) {
       this.buildPlate(v.m);
-      // 実時間で進める(描画の遅い端末でも、1秒ほどでつかめるように)
-      const k = ramp((performance.now() - this.entered) / 1000, 0.1, 1);
-      const sc = 0.12 + (narrow ? 1.6 : 1.55) * k;
-      const pz = B / 2 + 1.6 * k;
-      for (const c of this.cutPlanes) c.constant = PW * sc;
-      const py = -HH / 2 - 0.5 * k;
-      this.plate.position.set(0, py, pz);
-      this.plate.rotation.x = -Math.PI / 2;
-      this.plate.scale.setScalar(sc);
-      const w = PW;
-      const pull = 0.42 * k;
-      this.pullR.visible = this.pullL.visible = k > 0.3;
-      for (const [g, sgn] of [[this.pullR, 1], [this.pullL, -1]] as const) {
-        setArrow(g, 0, 0, pull);
-        g.position.set(sgn * (w + 0.06), 0, 0);
-        g.rotation.z = (-sgn * Math.PI) / 2;
-      }
-      // 切り出した所(下フランジ)と板をつなぐ線
-      const h0 = 0.12;
-      const c: number[] = [];
-      for (const [cx, cy] of [[-w, 1], [w, 1]]) c.push(cx * h0 * 0.6, -HH / 2 + TF, B / 4 - (cy * h0) / 2, cx * sc, py, pz - cy * sc);
-      this.cut.geometry.setAttribute('position', new THREE.Float32BufferAttribute(c, 3));
-      this.cut.geometry.computeBoundingSphere();
-      // 札とつかむ点は、板が育ち終わってから
-      if (k > 0.98) {
-        const peak = plateStep(v.m).peak;
-        this.at('peak', 0, py + (peak - 1) * RISE * sc, pz + 0.2 * sc);
-        this.at('mean', 1.25 * sc, py, pz + 0.62 * sc);
-        const hy = py + 1.32 * sc;
-        this.at('coarse', -1.55 * sc, hy, pz);
-        this.at('fine', 1.55 * sc, hy, pz);
-        this.handle = { a: new THREE.Vector3(-1.1 * sc, hy, pz), b: new THREE.Vector3(1.1 * sc, hy, pz), t: v.m / (PLATE_M.length - 1) };
+      const yF = -HH / 2 - dMid + TF;
+      const near = this.camera.position.distanceTo(StartShow.P3.set(0, yF, ZC));
+      (this.plateLines.material as THREE.LineBasicMaterial).opacity = ramp(2.2 - near, 0, 1.2) * (v.m >= 4 ? 0.3 : 0.7);
+      this.edge.visible = near > 1.4;
+      if (!v.zoom) {
+        // 下の板が、曲げで両側へ引っ張られる向き
+        for (const [g, sgn] of [[this.pullR, 1], [this.pullL, -1]] as const) {
+          setArrow(g, 0, 0, 0.8);
+          g.position.set(sgn * 0.55, yF - TF / 2, B / 2 + 0.12);
+          g.rotation.z = (-sgn * Math.PI) / 2;
+        }
+        this.at('hole', 0, yF, ZC);
+        this.at('pull', 0.95, yF - TF / 2, B / 2 + 0.12);
+      } else if (near < 0.7) {
+        const a = plateStep(v.m).mesh.a;
+        this.at('peak', 0, yF, ZC - a * SC);
+        this.at('mean', (narrow ? 0.75 : -0.9) * SC, yF, ZC + (narrow ? 0.72 : 0.42) * SC);
+        // つかむのは、穴のすぐ外の要素の角
+        const x1 = firstNode(v.m);
+        this.handle = { a: new THREE.Vector3(SC, yF, ZC), b: new THREE.Vector3(a * SC, yF, ZC), t: (1 - x1) / (1 - a) };
       }
     }
 
@@ -511,13 +555,33 @@ export class StartShow extends ShowBase {
       this.at('probe', xu(v.u), bot(v.u), front);
       this.at('pick', xu([0.03, 0.25, 0.5][v.pick ?? 2]), HH / 2 - shape.d([0.03, 0.25, 0.5][v.pick ?? 2]), 0);
     }
+    // 場面5: 桁の端の面を伸ばした線。先をつかんで、端を傾ける
+    this.fan.visible = this.plumb.visible = s === 5;
+    for (const [i, g] of this.ends.entries()) {
+      g.visible = s === 5;
+      if (s !== 5) continue;
+      const sgn = i ? 1 : -1;
+      const R = i ? HH / 2 : narrow ? 1.9 : 1.55;
+      const ph = Math.atan(slope) * -sgn;
+      const mid = (R - HH / 2) / 2;
+      g.position.set((sgn * L) / 2 + mid * Math.sin(ph), mid * Math.cos(ph), front);
+      g.rotation.z = -ph;
+      g.children[0].scale.set(0.022, R + HH / 2, 0.022);
+      if (i) continue;
+      const tip = (a: number) => new THREE.Vector3(-L / 2 + R * Math.sin(a), R * Math.cos(a), front);
+      const phMax = Math.atan((deflAt(0, 1).dv * ex) / L);
+      this.handle = { a: tip(0), b: tip(phMax), t: v.r, p: tip(ph) };
+      this.at('fix', tip(0).x, tip(0).y, front);
+      this.at('pin', tip(phMax).x, tip(phMax).y, front);
+      setLine(this.plumb as THREE.Line, -L / 2, 0, -L / 2, R, front);
+      const f: number[] = [];
+      for (let q = 0; q < 12; q++) f.push(-L / 2, 0, front, ...tip((ph * q) / 12).toArray(), ...tip((ph * (q + 1)) / 12).toArray());
+      this.fan.geometry.setAttribute('position', new THREE.Float32BufferAttribute(f, 3));
+      this.fan.geometry.computeBoundingSphere();
+    }
     if (s === 5) {
-      const y = HH / 2 + 0.42;
-      this.handle = { a: new THREE.Vector3(-L / 2 + 0.7, y, front), b: new THREE.Vector3(-L / 2 + 2.6, y, front), t: v.r };
-      this.at('fix', -L / 2 + 0.7, y, front);
-      this.at('pin', -L / 2 + 2.6, y, front);
       this.at('mid', 0, bot(0.5), front);
-      this.at('joint', L / 2 - 0.1, -HH / 2 - 0.35, front);
+      this.at('joint', -L / 2 + 0.2, -HH / 2 - 0.3, front);
     }
     if (s === 7) {
       const y1 = (p: number) => HH / 2 - deflAt(0.5, 1, p).v * ex + arrowLen(p) + 0.02;
@@ -533,8 +597,11 @@ export class StartShow extends ShowBase {
 
     // 画面に入れる範囲と向き。縦長の画面では、斜めから見て桁を大きく映す
     const [cy, hw, hh, az, el, nAz, nHw, nCy, nEl] = VIEWS[s];
-    if (s === 6) this.look(0, cy, narrow ? nHw : hw, hh, narrow ? nAz : az, narrow ? nEl : el, 1.6);
-    else if (narrow) this.look(0, nCy, nHw, hh, nAz, nEl);
+    if (s === 6) {
+      const yF = -HH / 2 - dMid + TF;
+      if (v.zoom) this.look(narrow ? 0.36 * SC : 0, yF, (narrow ? 0.9 : 1.2) * SC, 0.6 * SC, -8, 52, ZC);
+      else this.look(0, narrow ? -0.4 : -0.35, narrow ? 3.6 : 4.5, 2.1, narrow ? -40 : -26, 14);
+    } else if (narrow) this.look(s === 5 ? -1.1 : 0, nCy, nHw, hh, nAz, nEl);
     else this.look(0, cy, hw, hh, az, el);
   }
 }
@@ -546,8 +613,8 @@ const VIEWS: [number, number, number, number, number, number, number, number, nu
   [-0.1, 4.6, 1.6, -12, 14, -42, 3.6, -0.3, 16],
   [-0.25, 4.5, 2.35, -8, 5, -32, 4.0, -0.4, 7],
   [0.1, 4.7, 1.9, -8, -4, -34, 3.9, -0.3, 5],
-  [0.1, 4.8, 1.9, -14, 5, -38, 3.8, -0.3, 7],
-  [-0.1, 4.5, 2.1, -10, 26, -14, 3.5, 0.1, 30],
+  [0.05, 4.5, 2.25, -30, 6, -46, 3.0, 0.1, 8],
+  [0, 1, 1, 0, 0, 0, 1, 0, 0], // 場面6 は、穴に近づくので tick の中で決める
   [0.1, 4.6, 2.6, -8, 4, -32, 4.0, -0.2, 6],
   [0.1, 4.8, 2.0, -18, 9, -40, 3.8, -0.2, 12],
 ];

@@ -68,20 +68,22 @@ export const how = {
         ['真ん中の曲げ', `荷重 × 長さ ÷ 4 = ${f((LOAD * SPAN_M) / 4)}、そこから端の分を引いて ${f(m.mid, 1)} kN·m`],
         ['応力', `${Math.abs(m.mid - m.end) < 0.1 ? 'どちらも同じ。曲げ' : `大きい方(${mid ? '真ん中' : '端'})`} ÷ 断面の強さ ${Z6} × 10⁶ mm³ = ${f(maxStress(r))} N/mm²`],
       ],
+      note: '桁の重さは、機械に比べて小さいので入れていません。',
     };
   },
   peak: (i: number): How => {
     const s = plateStep(i);
     return {
-      title: `穴の縁 ${f(s.peak, 2)} 倍`,
+      title: `穴のふち ${f(s.peak, 2)} 倍`,
       steps: [
-        ['計算', `要素 ${f(s.elems)} 個の FEM で解いた、穴の上の縁の応力`],
+        ['穴', '直径 29 mm。片側の板の幅 144 mm の 0.2 倍に決めた'],
+        ['計算', `要素 ${f(s.elems)} 個の FEM で解いた、穴のふちの応力`],
         ['比べる相手', '板を引く力 ÷ 板の断面積(穴を引かない)= 1 倍'],
       ],
       note: '細かくしたときに落ち着く値は、手計算の近似式(約 3.1 倍)と 2% 以内で合います。',
     };
   },
-  mean: (): How => ({ title: '平均 1 倍', given: true, steps: [['決めた値', '板を引く力 ÷ 板の断面積を 1 とした']] }),
+  mean: (): How => ({ title: '穴から離れた所 1 倍', given: true, steps: [['決めた値', '板を引く力 ÷ 板の断面積を 1 とした']] }),
   linear: (P: number): How => ({
     title: `線形の答え ${f(maxStress(1, P))} N/mm²`,
     steps: [

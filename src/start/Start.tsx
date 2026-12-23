@@ -4,7 +4,7 @@ import { resetView } from '../three/view.ts';
 import { Key, useShow } from '../ui/Story.tsx';
 import { P_MAX, P_MIN, StartShow, VALUES0, V_MAX, type Values } from './StartShow.ts';
 import { how, type How } from './how.ts';
-import { ALLOW, FY, LOAD, PLATE_M, P_ULT, R_NG, balance, maxStress, meshCount, plateStep, pushBack, stressAt } from './model.ts';
+import { ALLOW, FY, LOAD, PLATE_M, P_ULT, R_NG, balance, maxStress, meshCount, plateStep, pushBack, stepAt, stressAt } from './model.ts';
 import { loadSaved, save } from './saved.ts';
 import { ASKS, PICKS, START } from './scenes.ts';
 
@@ -54,7 +54,7 @@ function place(root: HTMLElement | null, show: StartShow) {
   const grip = root.querySelector<HTMLElement>('[data-grip]');
   const hd = show.handle;
   if (grip) {
-    const p = hd && show.toScreen(hd.a.clone().lerp(hd.b, hd.t));
+    const p = hd && show.toScreen(hd.p ?? hd.a.clone().lerp(hd.b, hd.t));
     if (p) {
       grip.style.transform = `translate(${(p.x - 26).toFixed(1)}px, ${(p.y - 26).toFixed(1)}px)`;
       grip.style.visibility = 'visible';
@@ -96,7 +96,7 @@ const Tag = ({ children, tone = 'dim' }: { children: ReactNode; tone?: string })
 );
 
 /** つかむ点。図の中の線(handle の a〜b)に沿って動かす。矢印キーでも動く */
-function Grip(p: { show: RefObject<StartShow | null>; vertical?: boolean; label: string; text: string; t: number; hint: boolean; onMove: (t: number) => void; onStep?: (dir: number) => void; onEnd?: () => void }) {
+function Grip(p: { show: RefObject<StartShow | null>; vertical?: boolean; label: string; text: string; t: number; hint: boolean; hintText?: string; onMove: (t: number) => void; onStep?: (dir: number) => void; onEnd?: () => void }) {
   const drag = useRef<{ x: number; y: number; t: number } | null>(null);
   const move = (e: { clientX: number; clientY: number }) => {
     const s = p.show.current;
@@ -143,7 +143,7 @@ function Grip(p: { show: RefObject<StartShow | null>; vertical?: boolean; label:
         const k = e.key === fwd ? 1 : e.key === rev ? -1 : 0;
         if (!k || !h) return;
         e.preventDefault();
-        const dir = p.vertical && h.b.y > h.a.y ? -k : k;
+        const dir = (p.vertical ? h.b.y > h.a.y : h.b.x < h.a.x) ? -k : k;
         if (p.onStep) p.onStep(dir);
         else p.onMove(Math.max(0, Math.min(1, h.t + dir * 0.05)));
         p.onEnd?.();
@@ -153,7 +153,7 @@ function Grip(p: { show: RefObject<StartShow | null>; vertical?: boolean; label:
       <span className="flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-gold text-[13px] font-bold leading-none text-white shadow-lg" aria-hidden>
         {p.vertical ? <span className="text-center text-[11px] leading-[0.95]">▲<br />▼</span> : '◀▶'}
       </span>
-      {p.hint && <span data-hint className="pointer-events-none absolute left-1/2 top-[54px] -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-2.5 py-0.5 text-[13px] font-bold text-white">つかんで動かす</span>}
+      {p.hint && <span data-hint className="pointer-events-none absolute left-1/2 top-[54px] -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-2.5 py-0.5 text-[13px] font-bold text-white">{p.hintText ?? 'つかんで動かす'}</span>}
     </div>
   );
 }
@@ -187,6 +187,8 @@ function Settle({ m, seen }: { m: number; seen: number[] }) {
   const Y = (v: number) => h - 22 - ((v - 0.7) / 2.8) * (h - 32);
   const pts = [...seen].sort((a, b) => a - b);
   return (
+    <div>
+    <p className="text-[14px] font-bold text-tens">穴のふちは、まわりの何倍か</p>
     <svg viewBox={`0 0 ${w} ${h}`} className="block w-full max-w-[340px]" role="img" aria-label={`細かさを変えた記録。いまは ${plateStep(m).peak.toFixed(2)} 倍`}>
       {[1, 2, 3].map((v) => (
         <g key={v}>
@@ -207,6 +209,7 @@ function Settle({ m, seen }: { m: number; seen: number[] }) {
         細かい
       </text>
     </svg>
+    </div>
   );
 }
 
@@ -326,7 +329,7 @@ export default function Start({ scene }: { scene: number }) {
   const sc = START[scene - 1];
   const ask = useCallback((h: How) => setSheet(h), []);
   const close = useCallback(() => setSheet(null), []);
-  const text = got ? sc.got : sc.ask;
+  const text = got ? sc.got : scene === 6 && v.zoom ? sc.mid! : sc.ask;
   const s = stressAt(v.u, 0);
   const plate = plateStep(v.m);
 
@@ -434,14 +437,14 @@ export default function Start({ scene }: { scene: number }) {
     const x = maxStress(v.r);
     tags = (
       <>
-        <At id="fix" dy={-34}><Tag>固定</Tag></At>
-        <At id="pin" dx={-10} dy={-34}><Tag>ピン</Tag></At>
+        <At id="fix" dx={-10} dy={-42}><Tag tone={v.r < 0.04 ? 'ink' : 'dim'}>固定</Tag></At>
+        <At id="pin" dx={44} dy={-20}><Tag tone={v.r > 0.96 ? 'ink' : 'dim'}>ピン</Tag></At>
         <At id="load" dy={-16}><Num h={how.load()} ask={ask}>450 kN</Num></At>
-        <At id="joint"><Tag tone="ink">{v.r > 0.5 ? '縦の板だけをボルトで' : '上下の板まで、しっかりつなぐ'}</Tag></At>
+        <At id="joint"><Tag tone="ink">{v.r < 0.04 ? '上下の板も、柱につなぐ' : v.r < 0.96 ? '上下のつなぎを、弱くしていく' : '縦の板のボルトだけ'}</Tag></At>
         <At id="mid" dy={36}><Num h={how.defl(v.r)} ask={ask} tone="dim">たわみ {balance(v.r).toFixed(1)} mm</Num></At>
       </>
     );
-    grip = <Grip show={show} label="端の回りやすさ" text={`固定からピンへ ${Math.round(v.r * 100)}%、いちばん大きい応力 ${f0(x)} N/mm²`} t={v.r} hint={!touched} onMove={(t) => set({ r: t })} />;
+    grip = <Grip show={show} label="端の回りやすさ" hintText="つかんで傾ける" text={`固定からピンへ ${Math.round(v.r * 100)}%、いちばん大きい応力 ${f0(x)} N/mm²`} t={v.r} hint={!touched} onMove={(t) => set({ r: t })} />;
     fig = (
       <>
         <Gauge value={x} limit={ALLOW} limitName="許す値" max={200} ask={ask} h={how.max(v.r)} hl={how.allow()} tone="tens" />
@@ -449,26 +452,42 @@ export default function Start({ scene }: { scene: number }) {
       </>
     );
   } else if (scene === 6) {
-    tags = (
-      <>
-        <At id="coarse"><Tag>粗い</Tag></At>
-        <At id="fine"><Tag>細かい</Tag></At>
-        <At id="peak" dy={-24}><Num h={how.peak(v.m)} ask={ask} tone="tens" big>{plate.peak.toFixed(2)} 倍</Num></At>
-        <At id="mean"><Num h={how.mean()} ask={ask} tone="dim">板の平均 1 倍</Num></At>
-      </>
-    );
-    grip = (
-      <Grip
-        show={show}
-        label="要素の細かさ"
-        text={`要素 ${plate.elems} 個、穴の縁 ${plate.peak.toFixed(2)} 倍`}
-        t={v.m / (PLATE_M.length - 1)}
-        hint={!touched}
-        onStep={(d) => refine(v.m + d)}
-        onMove={(t) => refine(Math.round(t * (PLATE_M.length - 1)))}
-      />
-    );
-    fig = <Settle m={v.m} seen={steps} />;
+    if (!v.zoom)
+      tags = (
+        <>
+          <At id="pull" dy={34}><Tag tone="tens">両側へ引っ張られる</Tag></At>
+          <At id="hole">
+            <button onClick={() => set({ zoom: true })} aria-label="直径 29 mm の穴に近づく" className="pick-pulse pointer-events-auto flex h-[52px] w-[52px] items-center justify-center rounded-full border-[3px] border-gold bg-transparent">
+              <span className="absolute bottom-[56px] whitespace-nowrap rounded-full bg-gold px-3 py-1 text-[14px] font-bold text-white">直径 29 mm の穴に近づく</span>
+            </button>
+          </At>
+        </>
+      );
+    else {
+      tags = (
+        <>
+          <At id="peak" dy={-32} className="flex flex-col items-center">
+            <Num h={how.peak(v.m)} ask={ask} tone="tens" big>穴のふち {plate.peak.toFixed(1)} 倍</Num>
+            <span className="h-7 w-[3px] bg-tens" />
+            <span className="-mt-0.5 block h-3 w-3 rounded-full border-2 border-white bg-tens" />
+          </At>
+          <At id="mean"><Num h={how.mean()} ask={ask} tone="dim">穴から離れた所 1 倍</Num></At>
+        </>
+      );
+      grip = (
+        <Grip
+          show={show}
+          label="穴のまわりの要素の角"
+          text={`要素 ${plate.elems} 個、穴のふち ${plate.peak.toFixed(1)} 倍`}
+          t={v.m / (PLATE_M.length - 1)}
+          hint={v.m === 0 && steps.length === 1}
+          hintText="穴へ寄せる"
+          onStep={(d) => refine(v.m + d)}
+          onMove={(t) => refine(stepAt(1 - t * 0.8))}
+        />
+      );
+      fig = <Settle m={v.m} seen={steps} />;
+    }
   } else if (scene === 7) {
     const x = maxStress(1, v.P);
     tags = (
@@ -541,12 +560,17 @@ export default function Start({ scene }: { scene: number }) {
         <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
         <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden">
           <svg className="absolute inset-0 h-full w-full" aria-hidden>
-            <line data-track stroke="#6d28d9" strokeOpacity={scene === 4 || scene === 2 ? 0 : 0.45} strokeWidth={5} strokeLinecap="round" style={{ visibility: 'hidden' }} />
+            <line data-track stroke="#6d28d9" strokeOpacity={scene === 3 || scene === 7 ? 0.45 : 0} strokeWidth={5} strokeLinecap="round" style={{ visibility: 'hidden' }} />
           </svg>
           {tags}
           {grip}
         </div>
         <p className="pointer-events-none absolute bottom-1 left-1.5 max-w-[72%] rounded-md bg-white/85 px-1.5 py-0.5 text-[13px] leading-tight text-ink-dim sm:left-2">{sc.cond}</p>
+        {scene === 6 && v.zoom && (
+          <button onClick={() => set({ zoom: false })} className="absolute right-1.5 top-1.5 h-9 rounded-lg border border-studio-600 bg-white/90 px-3 text-[13px] font-bold text-ink-dim">
+            桁全体を見る
+          </button>
+        )}
         <button onClick={resetView} className="absolute bottom-1 right-1.5 h-9 rounded-lg bg-white/80 px-2 text-[13px] font-bold text-ink-dim" title="背景をなぞると回せます。元の向きに戻す">
           向きを戻す
         </button>
@@ -557,7 +581,7 @@ export default function Start({ scene }: { scene: number }) {
       <section className="shrink-0 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 sm:px-6 lg:grid lg:min-h-[148px] lg:grid-cols-[minmax(0,1fr)_340px_auto] lg:items-center lg:gap-8" data-panel>
         <div className="min-w-0">
           <h1 className="jp text-[20px] font-bold leading-snug sm:text-[24px]">{sc.head}</h1>
-          <p key={`${scene}-${got}`} className="telop jp-text mt-0.5 min-h-[4.6em] text-[15.5px] leading-[1.55] sm:text-[17px] lg:min-h-[3.1em]" aria-live="polite">
+          <p key={`${scene}-${got}-${v.zoom}`} className="telop jp-text mt-0.5 min-h-[4.6em] text-[15.5px] leading-[1.55] sm:text-[17px] lg:min-h-[3.1em]" aria-live="polite">
             <Key text={text} />
           </p>
         </div>
