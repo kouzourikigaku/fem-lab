@@ -130,6 +130,8 @@ export class StartShow extends ShowBase {
   released = false;
   private vel = 0;
   private opened = false;
+  /** この場面を開いた時刻(ms) */
+  private entered = 0;
 
   private girder = new Girder();
   private ghost = new Girder('#e11d48');
@@ -230,6 +232,7 @@ export class StartShow extends ShowBase {
   protected onScene(i: number) {
     this.released = false;
     this.vel = 0;
+    this.entered = performance.now();
     if (i !== 7) this.k.fall = 0;
   }
 
@@ -342,7 +345,6 @@ export class StartShow extends ShowBase {
 
   protected tick(dt: number) {
     const s = this.sceneIndex;
-    const t = this.clock;
     const v = this.v;
     const narrow = this.aspect < 1.1;
     this.anchors = {};
@@ -450,7 +452,8 @@ export class StartShow extends ShowBase {
     this.cut.visible = on6;
     if (on6) {
       this.buildPlate(v.m);
-      const k = ramp(t, 0.1, 1.1);
+      // 実時間で進める(描画の遅い端末でも、1秒ほどでつかめるように)
+      const k = ramp((performance.now() - this.entered) / 1000, 0.1, 1);
       const sc = 0.12 + (narrow ? 1.6 : 1.55) * k;
       const pz = B / 2 + 1.6 * k;
       for (const c of this.cutPlanes) c.constant = PW * sc;
@@ -544,7 +547,7 @@ const VIEWS: [number, number, number, number, number, number, number, number, nu
   [-0.25, 4.5, 2.35, -8, 5, -32, 4.0, -0.4, 7],
   [0.1, 4.7, 1.9, -8, -4, -34, 3.9, -0.3, 5],
   [0.1, 4.8, 1.9, -14, 5, -38, 3.8, -0.3, 7],
-  [0.15, 4.4, 1.95, -10, 26, -14, 3.5, 0.1, 30],
+  [-0.1, 4.5, 2.1, -10, 26, -14, 3.5, 0.1, 30],
   [0.1, 4.6, 2.6, -8, 4, -32, 4.0, -0.2, 6],
   [0.1, 4.8, 2.0, -18, 9, -40, 3.8, -0.2, 12],
 ];
