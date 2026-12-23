@@ -29,10 +29,10 @@ const K2 = 650;
 const K4 = 40;
 const K5 = 60;
 
-const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+export const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
 /** 太さのある線の束 */
-class Rods {
+export class Rods {
   mesh: THREE.InstancedMesh;
   private q = new THREE.Quaternion();
   private m = new THREE.Matrix4();
@@ -56,7 +56,7 @@ class Rods {
   }
 }
 /** 節点の点 */
-class Dots {
+export class Dots {
   mesh: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
   base: V3[];

@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { go } from '../route.ts';
-import { resetView } from '../three/view.ts';
-import { Grip, HowSheet, type How } from '../ui/fig.tsx';
-import { Key, useShow } from '../ui/Story.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { How } from '../ui/fig.tsx';
+import { Key } from '../ui/Story.tsx';
 import { AW, BEAM, GIRDER, NODES, SOLID_MID, shell, slip } from './calc-girder.ts';
-import { D_MAX, E_MAX, PICK0, PickShow, type Kind, type PickV } from './PickShow.ts';
+import { After, Asks, Bars, Choose, Frame, P, Rule, Table, Term, usePick, type PickDef, type Question } from './PickFrame.tsx';
+import { D_MAX, E_MAX, PICK0, PickShow, type Kind } from './PickShow.ts';
 import { Fold, nb } from './parts.tsx';
 import { Label, Mark, fmt as f, given, how, type GripDef } from './Topic.tsx';
-import { place } from '../ui/fig.tsx';
 
 /**
- * 選択肢の題の試作「どの要素で解くか」。
+ * 選択肢の題「どの要素で解くか」。
  * 食い違い → なぜ(原理)→ 並べる → 選び方 → 自分で選ぶ、の5段。どの段も、はじめて と同じ桁。
  */
 const HEADS = ['同じ桁なのに、答えが違う', '要素は、間の動きを決めつけている', '3つの要素は、決めつける量が違う', '見たいことが、決めつけに隠れていないか', '自分で選ぶ'];
-const N = HEADS.length;
 const NAME: Record<Kind, string> = { beam: '梁の要素', shell: 'シェルの要素', solid: 'ソリッドの要素' };
 const PK = GIRDER.P / 1000;
 const YIELD = 235;
@@ -58,6 +55,7 @@ const hNodes = (k: Kind) => how(`節点 ${f(NODES[k])} 個`, [['切り方', k ==
 
 // ---------- 段5 の問い
 interface Quiz { q: string; spot: string; out: Partial<Record<Kind, string>>; ok: Kind; say: Record<Kind, [string, string]> }
+const SHORT: Record<Kind, string> = { beam: '梁', shell: 'シェル', solid: 'ソリッド' };
 const QUIZ: Quiz[] = [
   {
     q: '桁のたわみが、決められた 20 mm より小さいかを知りたい。',
@@ -101,53 +99,17 @@ const COND = [
   '桁を真ん中で切った断面。変形は 40 倍に誇張、板の厚さは 2 倍に描く',
   'たわみは 60 倍に誇張。赤い輪 = 見たい所。色が濃いほど応力が大きい',
 ];
+const ASKED: Question<Kind>[] = QUIZ.map(({ q, ok, say }) => ({ q, ok, opts: (['beam', 'shell', 'solid'] as const).map((k) => ({ k, label: SHORT[k], say: [`${NAME[k]}: ${say[k][0]}`, nb(say[k][1])] })) }));
+const DEF: PickDef = { id: 'elem', name: 'どの要素で解くか', heads: HEADS, cond: COND };
+
 
 export default function Pick({ step }: { step: number }) {
-  const [v, setV] = useState<PickV>(PICK0);
-  const [touched, setTouched] = useState(false);
-  const [got, setGot] = useState<Record<number, boolean>>({});
+  const fig = usePick(DEF, step, (c) => new PickShow(c), PICK0);
+  const { v, set, ask } = fig;
   const [ans, setAns] = useState<Record<number, Kind>>({});
-  const [sheet, setSheet] = useState<How | null>(null);
-  const layer = useRef<HTMLDivElement>(null);
-  const stepRef = useRef(step);
-  stepRef.current = step;
-  const { canvasRef, capRef, show } = useShow(
-    (c) => {
-      const w = new PickShow(c);
-      w.setScene(stepRef.current);
-      return w;
-    },
-    (w) => place(layer.current, w),
-  );
-  useEffect(() => {
-    resetView();
-  }, []);
-  useEffect(() => {
-    const next = { ...PICK0 };
-    if (show.current) {
-      show.current.v = { ...next };
-      show.current.setScene(step);
-    }
-    setV(next);
-    setAns({});
-    setTouched(false);
-    document.title = `${HEADS[step - 1]} — FEMラボ どの要素で解くか ${step}/${N}`;
-  }, [step, show]);
-  const set = (p: Partial<PickV>) => {
-    setTouched(true);
-    if (show.current) Object.assign(show.current.v, p);
-    setV((o) => ({ ...o, ...p }));
-  };
-  const ask = useCallback((h: How) => setSheet(h), []);
-  const close = useCallback(() => setSheet(null), []);
-  const reached = step === 1 ? v.p >= 0.98 : step === 2 ? v.d >= D_MAX * 0.95 : step === 3 ? v.w >= 0.9 : step === 4 ? v.e >= E_MAX * 0.95 : Object.keys(ans).length === QUIZ.length;
-  useEffect(() => {
-    if (reached) setGot((o) => (o[step] ? o : { ...o, [step]: true }));
-  }, [reached, step]);
-  const done = !!got[step];
-  const T = ({ k, children }: { k: string; children?: ReactNode }) => (
-    <button onClick={() => ask({ title: WORD[k][0], label: '言葉', steps: [['意味', WORD[k][1]]] })} className="border-b-2 border-dotted border-comp font-bold text-comp">{children ?? k}</button>
-  );
+  useEffect(() => setAns({}), [step]);
+  const done = fig.useDone(step === 1 ? v.p >= 0.98 : step === 2 ? v.d >= D_MAX * 0.95 : step === 3 ? v.w >= 0.9 : step === 4 ? v.e >= E_MAX * 0.95 : Object.keys(ans).length === QUIZ.length);
+  const T = ({ k, children }: { k: string; children?: ReactNode }) => <Term word={WORD[k]} ask={ask}>{children ?? k}</Term>;
 
   const grips: Record<number, GripDef> = {
     1: { vertical: true, label: '荷重', text: `${f(PK * v.p)} kN`, t: v.p, hintText: '上へ伸ばす', onMove: (p) => set({ p }) },
@@ -189,15 +151,11 @@ export default function Pick({ step }: { step: number }) {
     <Label id="spot" tone={v.kind && !QUIZ[v.q].out[v.kind] ? 'ink' : 'yield'} dy={v.q === 0 ? 14 : 0}>{v.kind ? QUIZ[v.q].out[v.kind] ?? 'この要素では、答えなし' : QUIZ[v.q].spot}</Label>,
   ][step - 1];
 
-  const P = ({ children }: { children: ReactNode }) => <p className="jp-text text-[16.5px] leading-[1.8] sm:text-[17px]">{children}</p>;
-  const After = ({ children }: { children: ReactNode }) =>
-    done ? <div className="telop space-y-3" data-after>{children}</div> : <p className="rounded-xl border border-dashed border-gold/50 px-3 py-2 text-[14px] text-gold">図を動かすと、続きの説明が出ます。</p>;
-
   const body = [
     <>
       <P>「はじめて」と同じ桁です。上は<T k="梁の要素" />、下は<T k="シェル">シェルの要素</T>で解きます。<T k="要素" />の種類のほかは、大きさも支え方も荷重も同じです。</P>
       <P>荷重の矢印をつかんで、450 kN まで伸ばしてください。</P>
-      <After>
+      <After done={done}>
         <P><Key text={nb(`梁の要素では 2.1 mm、シェルの要素では 3.3 mm。「1.6 倍」も違います。`)} /></P>
         <P>計算の間違いではありません。違うのは、解く前に人が選んだ「要素の種類」だけです。種類で答えが変わる理由を、次で確かめます。</P>
       </After>
@@ -206,7 +164,7 @@ export default function Pick({ step }: { step: number }) {
       <P>桁を 60 cm だけ切り出しました。ソフトが求めるのは、紫の点(<T k="節点" />)の動きだけです。<Key text="点と点の間がどんな形で動くかは、要素の種類ごとに「先に決めつけて」あります。" /></P>
       <P>右の端をつかんで、傾けずに下げてください。左の梁も、同じだけ下がります。</P>
       <Bars rows={[['梁の要素', s2.beam / slope.beam, `${f(s2.beam / 1000)} kN`, 'bg-yield'], ['シェルの要素', s2.real / slope.beam, `${f(s2.real / 1000)} kN`, 'bg-comp']]} title="下げるのに要る力" />
-      <After>
+      <After done={done}>
         <P><Key text="梁の要素は、「断面は軸に直角のまま」と決めつけています。" />直角を守って下がるには、S の字に無理に曲げるしかありません。だから 16 倍の力が要ります。つまり、実物より硬い桁になります。</P>
         <P>シェルは板の角ごとに節点があるので、直角がくずれて、トランプの束のように<T k="ずれ">ずれる</T>ことができます。</P>
         <P>450 kN を載せた桁では、この 1 切れが約 0.25 mm ずれます。端から真ん中まで 5 切れで約 1.3 mm。<Key text={nb('「2.1 と 3.3 の差」は、ほぼこのずれです。')} /></P>
@@ -215,7 +173,7 @@ export default function Pick({ step }: { step: number }) {
     <>
       <P>同じ桁を、3つの要素で作って並べました。紫の点が節点です。</P>
       <P>シェルの、上の板(<T k="フランジ" />)の端をつかんで下げてください。3つとも、同じ所を同じ力の向きに押します。</P>
-      <After>
+      <After done={done}>
         <P><Key text="梁の要素だけ、「何も起きません」。" />板の端に節点がないからです。シェルとソリッドは、そこに節点があるので板が曲がります。</P>
         <P><Key text="「節点のない所の動きは、答えに出てこない」。" />これが、要素を選ぶときの全部のもとになります。表で、3つを比べます。</P>
       </After>
@@ -224,85 +182,25 @@ export default function Pick({ step }: { step: number }) {
       <P>桁を真ん中で切って、切り口を見ています。同じ機械が、2列の脚で載っています。</P>
       <P>右の脚をつかんで、外へ動かしてください。左の桁の脚も、同じだけ動きます。</P>
       <Bars rows={[['梁: いちばん大きい応力', BEAM.sigma / 900, f(BEAM.sigma), 'bg-comp'], ['シェル: 板の付け根', root / 900, f(root), root > YIELD ? 'bg-yield' : 'bg-tens']]} title="応力(N/mm²)" limit={[YIELD / 900, `降伏 ${YIELD}`]} />
-      <After>
+      <After done={done}>
         <P>左の答えは、脚をどこに置いても 85 のままです。「断面の形は変わらない」と決めつけたので、板の曲がりは計算の外にあります。</P>
         <P>右では、板の付け根が<T k="降伏" />する値を大きく超えました。<Key text="梁の答えだけを見ると、「こわれない」と読み違えます。" /></P>
-        <div className="rounded-2xl border-2 border-gold bg-white p-4">
-          <p className="text-[14px] font-bold text-gold">選び方</p>
-          <p className="jp-text mt-1 text-[17px] font-bold leading-[1.75]">見たいことが、その要素の決めつけの中に入っていないか。入っていたら、何度解いても出てきません。入っていない要素のうち、いちばん軽いものを選びます。</p>
-        </div>
+        <Rule>見たいことが、その要素の決めつけの中に入っていないか。入っていたら、何度解いても出てきません。入っていない要素のうち、いちばん軽いものを選びます。</Rule>
       </After>
     </>,
-    <Choose q={v.q} ans={ans} onPick={(kind) => { setAns((o) => ({ ...o, [v.q]: kind })); set({ kind }); }} onNext={(q) => set({ q, kind: ans[q] ?? null })} />,
+    <Choose quiz={ASKED} lead="どの要素で解きますか。選ぶと、その要素の答えが図に出ます。" q={v.q} ans={ans} onPick={(kind) => { setAns((o) => ({ ...o, [v.q]: kind })); set({ kind }); }} onNext={(q) => set({ q, kind: ans[q] ?? null })} />,
   ][step - 1];
 
   return (
-    <div className="mx-auto max-w-[1400px] pb-8">
-      <header className="flex h-12 items-center gap-2 px-2 sm:px-4">
-        <button onClick={() => go('more')} className="h-10 whitespace-nowrap rounded-lg px-2 text-[14px] font-bold text-comp">◀ くわしく</button>
-        <p className="hidden text-[14px] font-bold text-ink-dim sm:block">どの要素で解くか</p>
-        <nav className="ml-auto flex gap-1.5" aria-label="段">
-          {HEADS.map((h, i) => (
-            <button key={h} onClick={() => go(`pick-elem-${i + 1}`)} aria-label={`${i + 1} ${h}`} aria-current={step === i + 1 ? 'step' : undefined} className={`num h-9 rounded-full border text-[14px] font-bold ${step === i + 1 ? 'w-12 border-comp bg-comp text-white' : 'w-9 border-studio-600 bg-white text-ink-dim'}`}>{i + 1}</button>
-          ))}
-        </nav>
-      </header>
-      <main className="pick">
-        <div className="pick-left" data-under={step === 3 ? '1' : '0'}>
-          <div className="pick-fig overflow-hidden border-y border-studio-600 bg-studio-900 lg:rounded-2xl lg:border">
-            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
-            <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden">
-              <svg className="absolute inset-0 h-full w-full" aria-hidden>
-                <line data-track stroke="#6d28d9" strokeOpacity={0.35} strokeWidth={5} strokeLinecap="round" style={{ visibility: 'hidden' }} />
-              </svg>
-              {tags}
-              {grips[step] && <Grip key={step} show={show} hint={!touched} {...grips[step]} />}
-            </div>
-            <p className="pointer-events-none absolute bottom-1 left-1.5 max-w-[74%] rounded-md bg-white/85 px-1.5 py-0.5 text-[13px] leading-tight text-ink-dim">{COND[step - 1]}</p>
-            <button onClick={resetView} className="absolute bottom-1 right-1.5 h-9 rounded-lg bg-white/80 px-2 text-[13px] font-bold text-ink-dim" title="背景をなぞると回せます。元の向きに戻す">向きを戻す</button>
-          </div>
-          {step === 3 && <div className="pick-wide">{done ? <Table ask={ask} /> : <p className="mt-3 rounded-2xl border border-dashed border-studio-600 px-4 py-6 text-center text-[15px] text-ink-dim">板の端を下げると、ここに3つを比べる表が出ます。</p>}</div>}
-        </div>
-        <p ref={capRef} hidden />
-        <div className="space-y-3 px-4 pt-3 lg:px-0 lg:pt-0">
-          <div>
-            <p className="text-[14px] font-bold text-ink-dim">どの要素で解くか {step} / {N}</p>
-            <h1 className="jp text-[22px] font-bold leading-snug sm:text-[26px]">{HEADS[step - 1]}</h1>
-          </div>
-          {body}
-          {step === 3 && done && <div className="pick-narrow"><Table ask={ask} cards /></div>}
-          <div className="flex gap-2 pt-1">
-            {step > 1 && <button onClick={() => go(`pick-elem-${step - 1}`)} className="h-12 w-24 rounded-xl border border-studio-600 bg-white text-[15px] font-bold text-ink-dim">◀ 戻る</button>}
-            <button data-next data-done={done ? '1' : '0'} onClick={() => go(step < N ? `pick-elem-${step + 1}` : 'more')} className={`h-12 flex-1 rounded-xl px-4 text-[15px] font-bold ${done ? 'bg-comp text-white' : 'border border-comp bg-white text-comp'}`}>{step < N ? '次へ ▶' : 'くわしくの一覧へ'}</button>
-          </div>
-        </div>
-      </main>
-      {step === N && done && <Report ask={ask} />}
-      {sheet && <HowSheet h={sheet} onClose={close} />}
-    </div>
-  );
-}
-
-/** 横の棒で、2つの値を比べる */
-function Bars({ rows, title, limit }: { rows: [string, number, string, string][]; title: string; limit?: [number, string] }) {
-  return (
-    <div className="rounded-xl border border-studio-600 bg-white px-3 py-2.5">
-      <div className="flex justify-between text-[13px] font-bold text-ink-dim"><span>{title}</span>{limit && <span className="text-yield">縦の線 = {limit[1]}</span>}</div>
-      {rows.map(([name, k, val, c]) => (
-        <div key={name} className="mt-1.5">
-          <div className="flex justify-between text-[14px] font-bold"><span>{name}</span><span className="num">{val}</span></div>
-          <div className="relative mt-0.5 h-3 rounded-full bg-studio-700">
-            <div className={`h-full rounded-full ${c}`} style={{ width: `${Math.min(100, Math.max(0, k * 100))}%` }} />
-            {limit && <div className="absolute -inset-y-0.5 w-[2.5px] rounded bg-yield" style={{ left: `${limit[0] * 100}%` }} />}
-          </div>
-        </div>
-      ))}
-    </div>
+    <Frame def={DEF} step={step} done={done} fig={fig} tags={tags} grip={grips[step]} report={<Report ask={ask} />}
+      table={step === 3 ? { wide: <Compare ask={ask} />, narrow: <Compare ask={ask} cards />, wait: '板の端を下げると、ここに3つを比べる表が出ます。' } : undefined}>
+      {body}
+    </Frame>
   );
 }
 
 /** 段3 の比べる表。列は、図の並びと同じ */
-function Table({ ask, cards = false }: { ask: (h: How) => void; cards?: boolean }) {
+function Compare({ ask, cards = false }: { ask: (h: How) => void; cards?: boolean }) {
   const n = (h: How, t: string) => <button onClick={() => ask(h)} className="num border-b border-dotted border-current font-bold">{t}</button>;
   const hs = how(`ソリッドの要素 ${SOLID_MID} mm`, [['解き方', `立体のまま、板の厚さを 2 層に切って解いた値(節点 ${f(NODES.solid)} 個)`], ['シェルと比べる', `シェルの ${f(shell(0).mid, 2)} mm とほぼ同じ`]]);
   const rows: [string, ReactNode, ReactNode, ReactNode][] = [
@@ -313,87 +211,16 @@ function Table({ ask, cards = false }: { ask: (h: How) => void; cards?: boolean 
     ['この桁のたわみ', <>{n(hBeam(1), '2.1 mm')}<span className="block text-[13px] text-ink-dim">ずれも入れる種類なら {f(BEAM.bend + BEAM.shear, 1)}</span></>, n(hShell(1), '3.3 mm'), n(hs, '3.3 mm')],
     ['節点の数', n(hNodes('beam'), '11'), n(hNodes('shell'), f(NODES.shell)), n(hNodes('solid'), f(NODES.solid))],
   ];
-  // スマホは、項目ごとに3つを縦に並べる(横に送らずに読める)
-  if (cards)
-    return (
-      <div className="telop divide-y divide-studio-600 rounded-2xl border border-studio-600 bg-white">
-        {rows.map(([h, ...c], i) => (
-          <div key={h} className={`px-3 py-2.5 ${i === 1 ? 'bg-gold/5' : ''}`}>
-            <p className={`text-[14px] font-bold ${i === 1 ? 'text-gold' : 'text-ink-dim'}`}>{h}</p>
-            {c.map((x, j) => (
-              <div key={j} className="mt-1 grid grid-cols-[76px_1fr] text-[15px] leading-snug">
-                <span className="font-bold">{['梁', 'シェル', 'ソリッド'][j]}</span>
-                <span className="jp-text">{x}</span>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    );
-  return (
-    <div className="telop mt-3 overflow-x-auto rounded-2xl border border-studio-600 bg-white">
-      <table className="w-full min-w-[560px] table-fixed border-collapse text-[14.5px] leading-snug">
-        <thead>
-          <tr className="border-b-2 border-studio-600 text-left text-[15px]">
-            <th className="w-[92px] px-2 py-2" />
-            {(['beam', 'shell', 'solid'] as const).map((k) => <th key={k} className="px-2 py-2">{NAME[k]}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([h, ...c], i) => (
-            <tr key={h} className={`border-b border-studio-600 last:border-0 ${i === 1 ? 'bg-gold/5' : ''}`}>
-              <th className={`px-2 py-2 text-left align-top text-[13px] ${i === 1 ? 'text-gold' : 'text-ink-dim'}`}>{h}</th>
-              {c.map((x, j) => <td key={j} className={`jp px-2 py-2 align-top ${i === 1 ? 'font-bold' : ''}`}>{x}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** 段5: 場面を読んで、要素を選ぶ */
-function Choose({ q, ans, onPick, onNext }: { q: number; ans: Record<number, Kind>; onPick: (k: Kind) => void; onNext: (q: number) => void }) {
-  const z = QUIZ[q];
-  const a = ans[q];
-  const good = a === z.ok;
-  return (
-    <>
-      <div className="flex gap-1.5" role="tablist" aria-label="問い">
-        {QUIZ.map((_, i) => (
-          <button key={i} role="tab" aria-selected={i === q} onClick={() => onNext(i)} className={`h-9 flex-1 rounded-lg border text-[14px] font-bold ${i === q ? 'border-comp bg-comp text-white' : 'border-studio-600 bg-white text-ink-dim'}`}>問い {i + 1}{ans[i] ? ' ✓' : ''}</button>
-        ))}
-      </div>
-      <p className="jp-text text-[18px] font-bold leading-[1.7]">{z.q}</p>
-      <p className="text-[14px] text-ink-dim">どの要素で解きますか。選ぶと、その要素の答えが図に出ます。</p>
-      <div className="grid grid-cols-3 gap-2">
-        {(['beam', 'shell', 'solid'] as const).map((k) => (
-          <button key={k} data-pick={k} onClick={() => onPick(k)} aria-pressed={a === k} className={`min-h-[52px] rounded-xl border-2 text-[16px] font-bold ${a === k ? (k === z.ok ? 'border-comp bg-comp text-white' : 'border-yield bg-white text-yield') : 'border-studio-600 bg-white text-ink'}`}>{k === 'beam' ? '梁' : k === 'shell' ? 'シェル' : 'ソリッド'}</button>
-        ))}
-      </div>
-      {a && (
-        <div key={`${q}${a}`} className={`telop rounded-2xl border-2 bg-white p-4 ${good ? 'border-comp' : 'border-yield'}`} aria-live="polite">
-          <p className={`text-[17px] font-bold ${good ? 'text-comp' : 'text-yield'}`}>{NAME[a]}: {z.say[a][0]}</p>
-          <p className="jp-text mt-1 text-[16px] leading-[1.75]">{nb(z.say[a][1])}</p>
-          {!good && <p className="mt-2 text-[14px] text-ink-dim">ほかの要素も選んでみてください。</p>}
-        </div>
-      )}
-      {good && q < QUIZ.length - 1 && <button onClick={() => onNext(q + 1)} className="h-12 w-full rounded-xl border border-comp bg-white text-[15px] font-bold text-comp">問い {q + 2} へ ▶</button>}
-    </>
-  );
+  return <Table names={Object.values(NAME)} short={Object.values(SHORT)} rows={rows} hot={1} cards={cards} />;
 }
 
 function Report({ ask }: { ask: (h: How) => void }) {
   return (
-    <div className="space-y-3 px-3 pt-5 sm:px-4">
-      <section className="rounded-2xl border border-studio-600 bg-white p-4 sm:p-6">
-        <h2 className="jp text-[20px] font-bold">報告書で要素の種類を見たら、3つ聞く</h2>
-        <ol className="mt-2 list-decimal space-y-2 pl-6 text-[16.5px] leading-[1.75]">
-          <li><b>この解析で、何を知りたかったのか。</b>たわみなのか、板の曲がりなのか、溶接のすみなのか。</li>
-          <li><b>それは、選んだ要素で出る答えか。</b>梁の要素の報告書に、板の曲がりの心配は書かれていません。書かれていないことに気づくのは、読む側の仕事です。</li>
-          <li><b>出ない分は、どうやって確かめたか。</b>手計算、別の細かい模型、補強など。</li>
-        </ol>
-      </section>
+    <Asks title="報告書で要素の種類を見たら、3つ聞く" items={[
+      ['この解析で、何を知りたかったのか。', 'たわみなのか、板の曲がりなのか、溶接のすみなのか。'],
+      ['それは、選んだ要素で出る答えか。', '梁の要素の報告書に、板の曲がりの心配は書かれていません。書かれていないことに気づくのは、読む側の仕事です。'],
+      ['出ない分は、どうやって確かめたか。', '手計算、別の細かい模型、補強など。'],
+    ]}>
       <Fold title="計算の確かめと、入れていないこと">
         <ul className="list-disc space-y-2 pl-5">
           <li>シェルとソリッドは、このページの中で本当に解いています。真ん中の下がりは、シェル {f(shell(0).mid, 2)} mm、ソリッド {SOLID_MID} mm。要素の大きさを半分にしても、変わりは 0.01 mm 以内です。</li>
@@ -404,6 +231,6 @@ function Report({ ask }: { ask: (h: How) => void }) {
         <p className="font-bold">入れていないこと: 桁の自重、降伏、溶接で残る応力、板の座屈。</p>
         <button onClick={() => ask(hShell(1))} className="border-b border-dotted border-comp font-bold text-comp">シェルの 3.3 mm の求め方</button>
       </Fold>
-    </div>
+    </Asks>
   );
 }
