@@ -87,6 +87,32 @@ export function gmniaP(lam: number, e0: number, w: number, rs = 0): number {
   return (lo + hi) / 2;
 }
 
+/**
+ * gmniaP と同じ釣り合いを、軸のひずみ1つを未知数にして解く(100 倍ほど速い。つかんで動かす図で使う)。
+ * 曲率を決めると、軸のひずみが大きいほど押す力は増え、断面が出せる曲げは減るので、釣り合う所は1つ。
+ */
+export function columnState(lam: number, e0: number, w: number, rs = 0): { P: number; eps0: number; kappa: number } {
+  const L = lengthOf(lam);
+  const kappa = (Math.PI / L) ** 2 * w * L;
+  const arm = (e0 + w) * L;
+  let lo = 0;
+  let hi = EY * (1.05 + rs) + (kappa * B) / 2;
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const eps0 = (lo + hi) / 2;
+    n = 0;
+    let m = 0;
+    for (const f of FIBS) {
+      const s = sig(eps0 + kappa * f.x + residual(f, rs) * EY) * f.a;
+      n += s;
+      m += s * f.x;
+    }
+    if (n * arm < m) lo = eps0;
+    else hi = eps0;
+  }
+  return { P: n / AREA, eps0: (lo + hi) / 2, kappa };
+}
+
 /** 座屈の力(Py を 1)= 1/λ̄² */
 export const peOf = (lam: number) => 1 / (lam * lam);
 

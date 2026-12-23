@@ -4,16 +4,21 @@ import { useSyncExternalStore } from 'react';
  * 画面の行き先は URL の # で表す(場面ごとに共有・しおりができ、ブラウザの「戻る」も効く)。
  *  #top          トップ(# なしも同じ)
  *  #start-3      はじめて の場面 3
+ *  #more-buckling-2  くわしく の題(座屈の2つ目の図)
  *  #ch-8-10      章の映像(8章の10場面目)
  *  #doc-点検表    補足のタブ
  * 埋め込みのページでは「/」の入った # が使えないので、「-」でつなぐ。
  */
-export type Route = { page: 'top' } | { page: 'start'; scene: number } | { page: 'ch'; ch: number; scene: number } | { page: 'doc'; tab: string };
+export type Route = { page: 'top' } | { page: 'start'; scene: number } | { page: 'more'; topic: string; fig: number } | { page: 'ch'; ch: number; scene: number } | { page: 'doc'; tab: string };
+
+/** くわしく の題(新しい形に組み直したもの) */
+const TOPICS = ['buckling'];
 
 export function parseRoute(hash: string): Route {
   const [page, a, b] = hash.replace(/^#/, '').split('-');
   const num = (s: string | undefined, d: number) => (s !== undefined && /^\d+$/.test(s) ? Number(s) : d);
   if (page === 'start') return { page, scene: Math.max(1, Math.min(8, num(a, 1))) };
+  if (page === 'more' && a && TOPICS.includes(a)) return { page, topic: a, fig: Math.max(1, Math.min(3, num(b, 1))) };
   if (page === 'ch') return { page, ch: Math.max(0, Math.min(16, num(a, 0))), scene: Math.max(1, num(b, 1)) };
   if (page === 'doc') {
     try {

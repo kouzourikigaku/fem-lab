@@ -1,13 +1,6 @@
+import type { How } from '../ui/fig.tsx';
 import { ALLOW, FY, LOAD, P_ULT, P_YIELD, SEC_I, SEC_Z, SPAN_M, balance, maxStress, meshCount, moments, plateStep, pushBack, stressAt } from './model.ts';
 
-/** 図の中の数値を押したときに出す「求め方」。記号は使わず、言葉と数だけで書く */
-export interface How {
-  title: string;
-  /** 与えた値(計算していない値)か */
-  given?: boolean;
-  steps: [string, string][];
-  note?: string;
-}
 const f = (x: number, d = 0) => x.toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
 const Z6 = f(SEC_Z / 1e6, 2);
 

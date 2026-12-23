@@ -198,3 +198,63 @@ mark.key {
   .start-page > section { grid-column: 2; grid-row: 2; display: block; overflow-y: auto; padding-inline: 12px; }
   .start-page > section p { min-height: 0; }
 }
+
+/* くわしく: 図・問い・図の切り替え・文。PC は図の右に文、スマホは縦に並べて1画面に収める */
+.topic {
+  display: grid;
+  grid-template: 'qa' auto 'tabs' auto 'fig' minmax(280px, 1fr) 'text' auto / minmax(0, 1fr);
+  gap: 8px;
+  min-height: calc(100dvh - 52px);
+}
+.topic-qa { grid-area: qa; }
+.topic-tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.topic-fig { grid-area: fig; }
+.topic-text { grid-area: text; }
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) {
+  .topic {
+    grid-template: 'fig qa' auto 'fig tabs' auto 'fig text' 1fr / minmax(0, 1fr) minmax(300px, 390px);
+    column-gap: 24px;
+    row-gap: 14px;
+    padding: 0 16px;
+    min-height: 0;
+  }
+  .topic-fig { height: calc(100dvh - 48px - 60px); min-height: 300px; }
+}
+@media (min-width: 1024px) {
+  .topic-tabs { grid-template-columns: 1fr; align-content: start; }
+}
+
+/* 背の低い画面: 見出しは選んでいる札と同じなので省き、図と文を1画面に入れる */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .topic { gap: 6px; }
+  .topic-head { display: none; }
+  .topic-say { min-height: 4.7em; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .topic { row-gap: 8px; }
+  .topic-bar { height: 36px; }
+  .topic-q { font-size: 17px; }
+  .topic-qa p, .topic-say { font-size: 14px; }
+  .topic-text [data-next] { height: 40px; }
+  .topic-fig { height: calc(100dvh - 44px); min-height: 260px; }
+}
+
+/* 押すと説明が出る記号 */
+/* 分数の分母などは、数式の部品の透明な箱が上に重なる。押せるのは記号だけにする */
+.sym-tex .katex * { pointer-events: none; }
+.sym-tex .katex [data-sym],
+.sym-tex .katex [data-sym]::after { pointer-events: auto; }
+.sym-tex [data-sym] {
+  position: relative;
+  cursor: pointer;
+  color: var(--color-comp);
+}
+.sym-tex [data-sym]::after {
+  content: '';
+  position: absolute;
+  inset: -4px -3px;
+  border-radius: 6px;
+}
+.sym-tex [data-sym]:is(:hover, :focus-visible)::after {
+  background: rgb(11 111 194 / 0.14);
+}

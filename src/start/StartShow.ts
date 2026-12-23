@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { writeStressColor } from '../three/common.ts';
-import { ShowBase, arrow, line, ramp, setArrow, setLine, smooth, tintArrow } from '../three/kit.ts';
+import { FigShow } from '../three/fig.ts';
+import { arrow, line, ramp, setArrow, setLine, smooth, tintArrow } from '../three/kit.ts';
 import { C, fade } from '../three/parts.ts';
 import { ALLOW, FY, LOAD, WEB_N, balance, deflAt, firstNode, maxStress, plasticShape, plateStep, pushBack, stressAt } from './model.ts';
 
@@ -54,15 +55,6 @@ export interface Values {
   q: number | null;
 }
 export const VALUES0: Values = { pick: null, nx: 2, v: 0, u: 0.12, seen: null, r: 0, m: 0, zoom: false, P: LOAD, q: null };
-
-export interface Handle {
-  a: THREE.Vector3;
-  b: THREE.Vector3;
-  /** a〜b のどこか(0〜1) */
-  t: number;
-  /** 点を描く所(a〜b の線から少し外れるとき) */
-  p?: THREE.Vector3;
-}
 
 type Shape = { d: (u: number) => number; s: (u: number) => number; stress: (u: number) => number };
 
@@ -136,11 +128,8 @@ class Girder {
 const box = (w: number, h: number, d: number, color: string, metal = 0.2) =>
   new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: 0.6 }));
 
-export class StartShow extends ShowBase {
+export class StartShow extends FigShow {
   v: Values = { ...VALUES0 };
-  /** 札・印を置く所(画面の側が HTML を重ねる) */
-  anchors: Record<string, THREE.Vector3> = {};
-  handle: Handle | null = null;
   /** 場面3: 指を離すと、つり合う所へ戻る */
   released = false;
   private vel = 0;
@@ -389,24 +378,11 @@ export class StartShow extends ShowBase {
     }
   }
 
-  private static P3 = new THREE.Vector3();
-  /** 3D の点が画面のどこに映るか(キャンバスの左上から px)。カメラの後ろなら null */
-  toScreen(p: THREE.Vector3): { x: number; y: number } | null {
-    const q = StartShow.P3.copy(p).project(this.camera);
-    if (q.z > 1) return null;
-    return { x: ((q.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - q.y) / 2) * this.canvas.clientHeight };
-  }
-
-  private at(id: string, x: number, y: number, z = 0) {
-    (this.anchors[id] ??= new THREE.Vector3()).set(x, y, z);
-  }
-
   protected tick(dt: number) {
     const s = this.sceneIndex;
     const v = this.v;
     const narrow = this.aspect < 1.1;
-    this.anchors = {};
-    this.handle = null;
+    this.clearMarks();
 
     // 場面ごとの目標へ、なめらかに寄せる
     const to = (key: keyof StartShow['k'], goal: number, rate = 5) => {
@@ -509,7 +485,7 @@ export class StartShow extends ShowBase {
     if (on6) {
       this.buildPlate(v.m);
       const yF = -HH / 2 - dMid + TF;
-      const near = this.camera.position.distanceTo(StartShow.P3.set(0, yF, ZC));
+      const near = this.camera.position.distanceTo(this.tmp.set(0, yF, ZC));
       (this.plateLines.material as THREE.LineBasicMaterial).opacity = ramp(2.2 - near, 0, 1.2) * (v.m >= 4 ? 0.3 : 0.7);
       this.edge.visible = near > 1.4;
       if (!v.zoom) {

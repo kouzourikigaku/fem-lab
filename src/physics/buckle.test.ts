@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { R, elasticW, gmniaCurve, gmniaP, lengthOf, peOf, perry, sectionM } from './buckle.ts';
+import { R, columnState, elasticW, gmniaCurve, gmniaP, lengthOf, peOf, perry, sectionM } from './buckle.ts';
 
 test('断面: 断面二次半径は約 76 mm、λ̄ = 1 の長さは約 7 m', () => {
   assert.ok(R > 74 && R < 78, `${R}`);
@@ -41,4 +41,8 @@ test('残留応力: 力の合計 0、入れると耐力が下がる', () => {
   const a = gmniaCurve(1, 0.001, 60, 0.02).peak;
   const b = gmniaCurve(1, 0.001, 60, 0.02, 0.3).peak;
   assert.ok(b < a - 0.05, `${a} ${b}`);
+});
+
+test('速い解き方は、もとの解き方と同じ答え', () => {
+  for (const lam of [0.6, 1, 1.5]) for (const e0 of [0.0003, 0.001, 0.004]) for (const w of [0.0005, 0.003, 0.01]) for (const rs of [0, 0.3]) assert.ok(Math.abs(columnState(lam, e0, w, rs).P - gmniaP(lam, e0, w, rs)) < 1e-4, `${lam} ${e0} ${w} ${rs}`);
 });

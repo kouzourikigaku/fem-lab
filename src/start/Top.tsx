@@ -31,7 +31,7 @@ export default function Top() {
             構造の FEM 解析を頼む人・受け取る人のための教材です。ソフトの操作は扱いません。1本の桁を自分の手で動かして、答えがどんな仮定で変わるかをつかみます。
           </p>
         </div>
-        <div className="relative h-[210px] overflow-hidden rounded-2xl border border-studio-600 sm:h-[280px] lg:order-2">
+        <div className="relative h-[210px] overflow-hidden rounded-2xl border border-studio-600 sm:h-[268px] lg:order-2">
           <Suspense fallback={null}>
             <Hero />
           </Suspense>
@@ -61,8 +61,9 @@ export default function Top() {
         <article className="flex flex-col rounded-2xl border border-studio-600 bg-white p-5">
           <h2 className="text-[20px] font-bold">くわしく</h2>
           <p className="mt-1 text-[15px] leading-relaxed">座屈・メッシュ・揺れなど、気になったことを引く所です。順に読む必要はありません。</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink-dim">いまは 0〜15 章の映像と補足です。引きやすい形に組み直しています。</p>
-          <div className="mt-auto pt-4">
+          <p className="mt-2 text-[14px] leading-relaxed text-ink-dim">新しい形は「座屈」から。ほかは 0〜15 章の映像です。</p>
+          <div className="mt-auto space-y-2 pt-4">
+            <button onClick={() => go('more-buckling-1')} className="min-h-[48px] w-full rounded-xl bg-comp px-4 text-[16px] font-bold text-white">座屈を見る</button>
             <button onClick={() => go('ch-1-1')} className="min-h-[48px] w-full rounded-xl border border-comp px-4 text-[16px] font-bold text-comp">章から選ぶ</button>
           </div>
         </article>
