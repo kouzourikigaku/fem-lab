@@ -186,7 +186,7 @@ export function Key({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         p.startsWith('「') && p.endsWith('」') ? (
-          <mark key={i} className="key">
+          <mark key={i} className="key" style={p.length <= 11 ? { whiteSpace: 'nowrap' } : undefined}>
             {p.slice(1, -1)}
           </mark>
         ) : (

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { writeStressColor } from '../three/common.ts';
-import { FigShow } from '../three/fig.ts';
 import { arrow, line, placeArrow, setArrow, setLine, smooth } from '../three/kit.ts';
 import { C } from '../three/parts.ts';
+import { TopicShow } from './kit3d.ts';
 import { ALPHA, E0_MAX, I_WEAK, AREA, LEN, PREF, SIDE, SY, curve, real, sideDefl, sideShape, strainAt } from './buckling-model.ts';
 
 /**
@@ -32,8 +32,10 @@ export interface Values {
   broken: boolean;
   /** 図3: はじめの曲がり(mm) */
   e0: number;
+  /** グラフ用: 触ったことのある、いちばん大きい値(図1 は荷重、図3 は曲がり) */
+  top: number;
 }
-export const VALUES0: Values = { P: 0, broken: false, e0: 0 };
+export const VALUES0: Values = { P: 0, broken: false, e0: 0, top: 0 };
 
 const mat = (color: string, metal = 0.25, rough = 0.6) => new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
 const box = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -111,8 +113,7 @@ class Column {
   }
 }
 
-export class BucklingShow extends FigShow {
-  v: Values = { ...VALUES0 };
+export class BucklingShow extends TopicShow<Values> {
   /** 図2: 折れ曲がりの進み(0〜1) */
   fall = 0;
   private fallAt = 0;
@@ -124,7 +125,7 @@ export class BucklingShow extends FigShow {
   private axis = line('#6d28d9', true);
 
   constructor(c: HTMLCanvasElement) {
-    super(c);
+    super(c, VALUES0);
     this.addFloor(FLOOR);
     this.scene.fog = new THREE.Fog('#eef2f8', 34, 90);
     const frame = mat('#8b99af');
@@ -165,9 +166,10 @@ export class BucklingShow extends FigShow {
   }
 
   protected onScene() {
-    this.fall = 0;
+    this.fall = this.live = 0;
   }
 
+  protected draw() {}
   protected tick() {
     const s = this.sceneIndex;
     const v = this.v;
@@ -178,6 +180,7 @@ export class BucklingShow extends FigShow {
       if (this.fall === 0) this.fallAt = performance.now();
       this.fall = Math.max(1e-4, Math.min(1, (performance.now() - this.fallAt) / 1000 / FALL));
     } else this.fall = 0;
+    this.live = this.fall;
     const f = smooth(this.fall);
 
     const sine = (x: number) => Math.sin(Math.PI * x);

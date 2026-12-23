@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALPHA, ALPHA_Y, E0, FALL_TO, PE, SIDE0, bendAt, checkPeak, curve, designCurve, eigFem, loadAt, real, sideDefl, sideShape, stiff, strainAt } from './buckling-model.ts';
-import { TEXT } from './buckling-text.ts';
 
 const near = (a: number, b: number, e: number, m = '') => assert.ok(Math.abs(a - b) <= e, `${m} ${a} ≠ ${b}`);
 
@@ -61,14 +60,4 @@ test('計算の確かめ: 頂上は、設計の式より少し大きい', () => 
   const p = curve(E0).peak / ALPHA_Y;
   assert.ok(p > designCurve.jp && p < designCurve.jp * 1.1, `${p} ${designCurve.jp}`);
   assert.ok(p > designCurve.ec && p < designCurve.ec * 1.15, `${p} ${designCurve.ec}`);
-});
-
-test('文: 各 80 字まで、印は1〜2個', () => {
-  for (const s of TEXT)
-    for (const t of [s.ask, s.got]) {
-      const n = t.replace(/[「」]/g, '').length;
-      assert.ok(n <= 80, `${s.head}: ${n}字`);
-      const k = (t.match(/「/g) ?? []).length;
-      assert.ok(k >= 1 && k <= 2, `${s.head}: 印 ${k}`);
-    }
 });

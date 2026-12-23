@@ -96,8 +96,13 @@ export function Grip(p: { show: RefObject<FigShow | null>; vertical?: boolean; l
     if (!a || !b) return;
     const vx = b.x - a.x;
     const vy = b.y - a.y;
-    const t = d.t + ((e.clientX - d.x) * vx + (e.clientY - d.y) * vy) / Math.max(1, vx * vx + vy * vy);
-    p.onMove(Math.max(0, Math.min(1, t)));
+    // 画面で短い線は、指を 90 px 動かして端まで。細かく合わせられるようにする
+    const len = Math.max(1, Math.hypot(vx, vy));
+    const reach = Math.max(90, len);
+    const t = d.t + ((e.clientX - d.x) * vx + (e.clientY - d.y) * vy) / (len * reach);
+    // 端の 5 px は、端に合わせる
+    const near = 5 / reach;
+    p.onMove(t < near ? 0 : t > 1 - near ? 1 : t);
   };
   const end = () => {
     if (!drag.current) return;

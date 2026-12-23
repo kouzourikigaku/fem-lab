@@ -207,7 +207,7 @@ mark.key {
   min-height: calc(100dvh - 52px);
 }
 .topic-qa { grid-area: qa; }
-.topic-tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.topic-tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr)); gap: 6px; }
 .topic-fig { grid-area: fig; }
 .topic-text { grid-area: text; }
 @media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) {

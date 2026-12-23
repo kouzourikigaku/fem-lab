@@ -60,11 +60,11 @@ export default function Top() {
         </article>
         <article className="flex flex-col rounded-2xl border border-studio-600 bg-white p-5">
           <h2 className="text-[20px] font-bold">くわしく</h2>
-          <p className="mt-1 text-[15px] leading-relaxed">座屈・メッシュ・揺れなど、気になったことを引く所です。順に読む必要はありません。</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink-dim">新しい形は「座屈」から。ほかは 0〜15 章の映像です。</p>
+          <p className="mt-1 text-[15px] leading-relaxed">座屈・メッシュ・揺れなど、18 の問いから、気になったものを引く所です。順に読む必要はありません。</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-ink-dim">1つの問いに、答えと動く図、報告書で見る所を付けています。</p>
           <div className="mt-auto space-y-2 pt-4">
-            <button onClick={() => go('more-buckling-1')} className="min-h-[48px] w-full rounded-xl bg-comp px-4 text-[16px] font-bold text-white">座屈を見る</button>
-            <button onClick={() => go('ch-1-1')} className="min-h-[48px] w-full rounded-xl border border-comp px-4 text-[16px] font-bold text-comp">章から選ぶ</button>
+            <button onClick={() => go('more')} className="min-h-[48px] w-full rounded-xl bg-comp px-4 text-[16px] font-bold text-white">問いから選ぶ</button>
+            <button onClick={() => go('ch-1-1')} className="min-h-[48px] w-full rounded-xl border border-comp px-4 text-[16px] font-bold text-comp">前の形の映像(0〜15章)</button>
           </div>
         </article>
         <article className="flex flex-col rounded-2xl border border-studio-600 bg-white p-5">

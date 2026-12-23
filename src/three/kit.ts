@@ -123,6 +123,8 @@ export abstract class ShowBase {
   /** 一時停止中は場面の時計と動きを止める(カメラの操作は効く) */
   paused = false;
   private view = { ...VIEW };
+  /** 絵を収める範囲(画面の割合。左上から)。グラフなどを重ねる図で使う。無ければ画面全体 */
+  protected region: { x: number; y: number; w: number; h: number } | null = null;
   /** 映像の上に重ねた見出しの高さ(px)。その分、絵を下へずらす */
   private hdr = 0;
 
@@ -251,14 +253,16 @@ export abstract class ShowBase {
     this.occ += (occ - this.occ) * (this.first2 ? 1 : 1 - Math.exp(-dt * 3));
     this.first2 = false;
     const sx = this.occ * 0.5;
-    if ((Math.abs(shift) > 0.5 || sx > 0.5) && h) this.camera.setViewOffset(w, h, -sx, -shift, w, h);
+    const rg = this.region;
+    if (rg && h) this.camera.setViewOffset(w, h, (0.5 - rg.x - rg.w / 2) * w, (0.5 - rg.y - rg.h / 2) * h, w, h);
+    else if ((Math.abs(shift) > 0.5 || sx > 0.5) && h) this.camera.setViewOffset(w, h, -sx, -shift, w, h);
     else this.camera.clearViewOffset();
     const fit = h ? 1 + (0.6 * (free + bot)) / h : 1;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const aspectFree = h ? Math.max(0.3, (w - this.occ * 0.85) / h) : this.aspect;
     // 縦長の画面(スマホ)は、横の余白を少し詰めて物を大きく映す(はみ出しそうな札は minLabels が内側へ寄せる)
     const hwK = this.aspect < 1.2 ? 0.9 : 1;
-    const dist = Math.max((vw.hh * fit) / tan, (vw.hw * hwK) / (tan * aspectFree));
+    const dist = rg ? Math.max(vw.hh / rg.h, vw.hw / (rg.w * this.aspect)) / tan : Math.max((vw.hh * fit) / tan, (vw.hw * hwK) / (tan * aspectFree));
     const az = THREE.MathUtils.degToRad(c.az + Math.sin(this.time * 0.25) * 1.5);
     const el = THREE.MathUtils.degToRad(wrapRot(this.rot, c));
     const tz = vw.tz + c.cz;

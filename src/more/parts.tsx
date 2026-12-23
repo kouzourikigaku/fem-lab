@@ -1,8 +1,11 @@
 import katex from 'katex';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect } from 'react';
 import type { How } from '../ui/fig.tsx';
 
 /** くわしく の題で共通の部品 */
+
+/** 図とグラフの色: 圧縮・操作 = 青、引張 = 橙、限界 = 赤、つかむ点・目印 = 紫 */
+export const COL = { comp: '#0b6fc2', tens: '#c2410c', red: '#e11d48', gold: '#6d28d9', dim: '#94a3b8' };
 
 /** 数と単位のあいだで改行しないようにする */
 export const nb = (t: string) => t.replace(/(\d) (?=倍|mm|kN|m\b)/g, '$1\u00a0').replace(/約 (?=\d)/g, '約\u00a0');
@@ -11,7 +14,11 @@ export const nb = (t: string) => t.replace(/(\d) (?=倍|mm|kN|m\b)/g, '$1\u00a0'
 export const s = (name: string, tex: string) => String.raw`\htmlData{sym=${name}}{${tex}}`;
 export function SymTex({ tex, syms, ask }: { tex: string; syms: Record<string, How>; ask: (h: How) => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => katex.renderToString(tex, { displayMode: false, throwOnError: false, strict: false, trust: (c) => c.command === '\\htmlData' }), [tex]);
+  // \qquad で並べた式は、狭い画面では1つずつ改行する。1つの式の途中では折らない
+  const html = useMemo(() => {
+    const one = (t: string) => katex.renderToString(t, { displayMode: false, throwOnError: false, strict: false, trust: (c) => c.command === '\\htmlData' });
+    return tex.split('\\qquad').map((t) => `<span class="inline-block whitespace-nowrap px-3 py-1">${one(t)}</span>`).join('');
+  }, [tex]);
   useEffect(() => {
     for (const el of ref.current?.querySelectorAll<HTMLElement>('[data-sym]') ?? []) {
       el.setAttribute('role', 'button');
@@ -27,7 +34,7 @@ export function SymTex({ tex, syms, ask }: { tex: string; syms: Record<string, H
   return (
     <div
       ref={ref}
-      className="sym-tex my-2 overflow-x-auto rounded-xl bg-studio-800 px-4 py-3 text-center text-[21px]"
+      className="sym-tex my-2 overflow-x-auto rounded-xl bg-studio-800 px-1 py-2 text-center text-[19px] sm:text-[21px]"
       onClick={open}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -59,9 +66,22 @@ export interface GraphLine {
   dash?: string;
   opacity?: number;
 }
+/** グラフの札。右ぞろえ・左ぞろえで置いて、左右へはみ出す分は内へ戻す */
+function Placed({ x, y, right, w, children }: { x: number; y: number; right: boolean; w: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const n = el.offsetWidth;
+    el.style.left = `${Math.max(3, Math.min(w - n - 3, right ? x - n : x))}px`;
+  });
+  return <div ref={ref} className="absolute whitespace-nowrap" style={{ top: y }}>{children}</div>;
+}
 /** 図の右に重ねるグラフ。縦・横の題には、押せる数値を置ける */
 export function Graph(p: {
   xMax: number;
+  /** 横軸・縦軸の始まり(既定 0) */
+  xMin?: number;
+  yMin?: number;
   yMax: number;
   xTicks: [number, string][];
   yTicks: [number, string][];
@@ -81,13 +101,17 @@ export function Graph(p: {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [l, r, t, b] = [34, 14, 44, 64];
-  const X = (x: number) => l + (x / p.xMax) * (w - l - r);
-  const Y = (y: number) => h - b - (y / p.yMax) * (h - t - b);
+  // 横長の所では、値を左の列に置いて、線の図を高く使う
+  const wide = w > h * 1.7;
+  const col = wide ? Math.min(210, Math.max(136, w * 0.33)) : 0;
+  const [l, r, t, b] = wide ? [col + 36, 16, 14, 26] : [34, 14, 44, 64];
+  const [x0, y0] = [p.xMin ?? 0, p.yMin ?? 0];
+  const X = (x: number) => l + ((x - x0) / (p.xMax - x0)) * (w - l - r);
+  const Y = (y: number) => h - b - ((y - y0) / (p.yMax - y0)) * (h - t - b);
   const clip = `g${p.label.length}`;
   return (
     <div ref={ref} className="absolute inset-0">
-      {w > 60 && h > 120 && (
+      {w > 60 && h > 100 && (
         <svg width={w} height={h} className="block" role="img" aria-label={p.label}>
           <clipPath id={clip}>
             <rect x={l - 6} y={t - 6} width={w - l - r + 12} height={h - t - b + 12} />
@@ -112,14 +136,18 @@ export function Graph(p: {
           ))}
         </svg>
       )}
-      <div className="absolute left-1 top-1.5">{p.yTitle}</div>
-      <div className="absolute bottom-1.5 right-2">{p.xTitle}</div>
+      <div className={wide ? 'absolute left-1.5 top-2.5 flex flex-col items-start gap-1.5 whitespace-nowrap' : 'contents'} style={wide ? { width: col } : undefined}>
+        <div className={wide ? '' : 'absolute left-1 top-1.5'}>{p.yTitle}</div>
+        <div className={wide ? '' : 'absolute bottom-1.5 right-2'}>{p.xTitle}</div>
+      </div>
       {w > 60 &&
-        p.marks?.map((m, i) => (
-          <div key={i} className="absolute whitespace-nowrap" style={{ left: X(m.at[0]) + (m.dx ?? 0), top: Y(m.at[1]) + ((h - t - b < 130 ? m.dyLow : undefined) ?? m.dy ?? 0), transform: m.right ? 'translateX(-100%)' : undefined }}>
-            {m.node}
-          </div>
-        ))}
+        p.marks?.map((m, i) => {
+          const right = m.right ?? X(m.at[0]) > l + 0.55 * (w - l - r);
+          const dy = (h - t - b < 130 ? m.dyLow : undefined) ?? m.dy ?? 0;
+          return (
+            <Placed key={i} x={X(m.at[0]) + (right && !m.right ? -(m.dx ?? 0) : (m.dx ?? 0))} y={Math.max(2, Y(m.at[1]) + dy)} right={right} w={w}>{m.node}</Placed>
+          );
+        })}
     </div>
   );
 }
