@@ -45,6 +45,13 @@ function Shelves() {
       </header>
       <h1 className="text-[24px] font-bold sm:text-[30px]">くわしく</h1>
       <p className="mt-1 text-[16px] text-ink-dim">気になった問いを選んでください。どれも、動く図で確かめられます。順番はありません。</p>
+      <button onClick={() => go('pick-elem-1')} className="mt-4 flex min-h-[64px] w-full items-center gap-3 rounded-2xl border-2 border-gold bg-white px-4 py-2 text-left">
+        <span className="flex-1">
+          <span className="block text-[13px] font-bold text-gold">新しい形の試作</span>
+          <span className="jp block text-[18px] font-bold leading-snug">同じ桁を、梁・シェル・ソリッドで解き比べる</span>
+        </span>
+        <span aria-hidden className="text-gold">▶</span>
+      </button>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {[[0, 3], [1, 2]].map((col) => (
           <div key={col[0]} className="space-y-4">

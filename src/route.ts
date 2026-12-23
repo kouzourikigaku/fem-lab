@@ -7,11 +7,12 @@ import { ORDER, TOPICS, type TopicId } from './more/topics.ts';
  *  #start-3      はじめて の場面 3
  *  #more         くわしく の一覧
  *  #more-buckling-2  くわしく の題(座屈の2つ目の図)
+ *  #pick-elem-2  くわしく の選択肢の題(試作。どの要素で解くかの2段目)
  *  #ch-8-10      章の映像(8章の10場面目)
  *  #doc-点検表    補足のタブ
  * 埋め込みのページでは「/」の入った # が使えないので、「-」でつなぐ。
  */
-export type Route = { page: 'top' } | { page: 'start'; scene: number } | { page: 'more'; topic?: TopicId; fig: number } | { page: 'ch'; ch: number; scene: number } | { page: 'doc'; tab: string };
+export type Route = { page: 'top' } | { page: 'start'; scene: number } | { page: 'more'; topic?: TopicId; fig: number } | { page: 'pick'; step: number } | { page: 'ch'; ch: number; scene: number } | { page: 'doc'; tab: string };
 
 
 export function parseRoute(hash: string): Route {
@@ -22,6 +23,7 @@ export function parseRoute(hash: string): Route {
     const topic = ORDER.find((x) => x === a);
     return topic ? { page, topic, fig: Math.max(1, Math.min(TOPICS[topic].figs.length, num(b, 1))) } : { page, fig: 1 };
   }
+  if (page === 'pick') return { page, step: Math.max(1, Math.min(5, num(b, 1))) };
   if (page === 'ch') return { page, ch: Math.max(0, Math.min(16, num(a, 0))), scene: Math.max(1, num(b, 1)) };
   if (page === 'doc') {
     try {

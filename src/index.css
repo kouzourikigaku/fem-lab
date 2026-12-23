@@ -239,6 +239,20 @@ mark.key {
   .topic-fig { height: calc(100dvh - 44px); min-height: 260px; }
 }
 
+/* 選択肢の題: 図は動かさず、文だけを読み進める */
+.pick-left { display: contents; }
+.pick-wide { display: none; }
+.pick-fig { position: sticky; top: 0; z-index: 10; height: 42dvh; min-height: 250px; }
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) {
+  .pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); column-gap: 24px; padding: 0 16px; align-items: start; }
+  .pick-left { display: block; position: sticky; top: 8px; }
+  .pick-wide { display: block; }
+  .pick-narrow { display: none; }
+  .pick-fig { position: relative; top: auto; height: calc(100dvh - 72px); }
+  .pick-left[data-under='1'] { position: static; }
+  .pick-left[data-under='1'] .pick-fig { height: max(300px, calc(100dvh - 392px)); }
+}
+
 /* 押すと説明が出る記号 */
 /* 分数の分母などは、数式の部品の透明な箱が上に重なる。押せるのは記号だけにする */
 .sym-tex .katex * { pointer-events: none; }

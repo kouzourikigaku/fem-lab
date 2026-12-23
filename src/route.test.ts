@@ -12,6 +12,8 @@ test('URL の # から行き先を読む。範囲の外や読めない値は、�
   assert.deepEqual(parseRoute('#more-buckling'), { page: 'more', topic: 'buckling', fig: 1 });
   assert.deepEqual(parseRoute('#more-buckling-9'), { page: 'more', topic: 'buckling', fig: 3 });
   assert.deepEqual(parseRoute('#more-xxx-1'), { page: 'more', fig: 1 });
+  assert.deepEqual(parseRoute('#pick-elem-3'), { page: 'pick', step: 3 });
+  assert.deepEqual(parseRoute('#pick-elem-9'), { page: 'pick', step: 5 });
   assert.deepEqual(parseRoute('#ch-8-10'), { page: 'ch', ch: 8, scene: 10 });
   assert.deepEqual(parseRoute('#ch-40'), { page: 'ch', ch: 16, scene: 1 });
   assert.deepEqual(parseRoute('#doc-%E7%82%B9%E6%A4%9C%E8%A1%A8'), { page: 'doc', tab: '点検表' });
