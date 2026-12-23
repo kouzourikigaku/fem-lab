@@ -22,6 +22,7 @@ import type { ComponentType } from 'react';
 import { CHAPTERS, FIELDS, INTRO } from './chapters.ts';
 import { CourseBar } from './ui/CourseBar.tsx';
 import { COURSE_STEPS } from './course.ts';
+import { go, mark, type Route } from './route.ts';
 
 /** 章の中身(章の映像の部品)。start は最初に開く場面(補足のリンクから途中の場面へ飛ぶとき) */
 const PARTS: Record<number, ComponentType<{ start?: number }>> = {
@@ -82,15 +83,15 @@ function saveBest(v: Record<number, number>) {
 }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export default function App() {
+export default function App({ route }: { route: Extract<Route, { page: 'ch' | 'doc' }> }) {
   // メインは映像。「式と Q&A」は補足として開き、閉じると映像の同じ場面・同じ位置へ戻る
-  const [view, setView] = useState<'movie' | 'doc'>('movie');
-  // 0章(全体像)を見終えるまでは、0章から開く
-  const [stage, setStage] = useState(() => ((loadBest()[0] ?? 0) >= 1 ? 1 : 0));
+  const [view, setView] = useState<'movie' | 'doc'>(route.page === 'doc' ? 'doc' : 'movie');
+  // 開く章と場面は URL から
+  const [stage, setStage] = useState(route.page === 'ch' ? route.ch : 1);
   /** 章の中の部品(前半・後半)。補足のリンクから後半を開くときに使う */
-  const [part, setPart] = useState({ no: 0, n: 0 });
-  const [tab, setTab] = useState({ name: '知識体系の地図', n: 0 });
-  const [cur, setCur] = useState({ scene: 0, total: 1 });
+  const [part, setPart] = useState({ no: route.page === 'ch' ? route.scene - 1 : 0, n: 0 });
+  const [tab, setTab] = useState({ name: (route.page === 'doc' && route.tab) || '知識体系の地図', n: 0 });
+  const [cur, setCur] = useState({ scene: part.no, total: 1 });
   const [best, setBest] = useState<Record<number, number>>(loadBest);
   const navRef = useRef<HTMLElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -127,6 +128,21 @@ export default function App() {
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 120);
   };
   const back = () => openStage(stageRef.current);
+  // いまの章・場面(補足ならタブ)を URL に書く。場面ごとに共有・しおりができる
+  useEffect(() => {
+    if (view === 'doc') mark(`doc-${encodeURIComponent(tab.name)}`);
+    else if (cur.total > 0) mark(`ch-${stage}-${cur.scene + 1}`);
+  }, [view, tab, stage, cur]);
+  // URL の側が変わったとき(戻る・進む、リンク)は、そこを開く
+  const at = route.page === 'doc' ? `d${route.tab}` : `c${route.ch}/${route.scene}`;
+  const firstAt = useRef(at);
+  useEffect(() => {
+    if (firstAt.current === at) return;
+    firstAt.current = at;
+    if (route.page === 'doc') openDoc(route.tab || undefined);
+    else openStage(route.ch, route.scene - 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at]);
   // 要点コース: いまの場面の番号(null = コースの外)。この端末に残す
   const [course, setCourse] = useState<number | null>(() => {
     try {
@@ -208,7 +224,11 @@ export default function App() {
     <div className={`mx-auto max-w-7xl px-3 pb-12 sm:px-4 ${course !== null ? 'in-course' : ''}`}>
       <header className="pt-3 pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="whitespace-nowrap text-lg font-bold tracking-wide sm:text-xl">FEMラボ</h1>
+          <h1 className="whitespace-nowrap text-lg font-bold tracking-wide sm:text-xl">
+            <button onClick={() => go('top')} className="font-bold" title="トップへ">
+              <span className="mr-1 text-comp">◀</span>FEMラボ
+            </button>
+          </h1>
           <button
             onClick={() => openStage(stage)}
             aria-current={movie ? 'page' : undefined}

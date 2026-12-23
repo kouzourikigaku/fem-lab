@@ -180,3 +180,21 @@ mark.key {
 .in-course [data-where] {
   display: none;
 }
+
+/* 「はじめて」: 押す所の合図。動きを減らす設定では動かさない */
+@keyframes pick-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(109 40 217 / 0.45); }
+  50% { box-shadow: 0 0 0 9px rgb(109 40 217 / 0); }
+}
+.pick-pulse { animation: pick-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pick-pulse { animation: none; }
+}
+.jp-text { word-break: auto-phrase; }
+/* 横向きのスマホ: 図の右に文と操作を並べる */
+@media (max-height: 520px) and (min-width: 600px) {
+  .start-page { display: grid; grid-template: 44px 1fr / minmax(0, 1fr) 310px; }
+  .start-page > header { grid-column: 1 / -1; }
+  .start-page > section { grid-column: 2; grid-row: 2; display: block; overflow-y: auto; padding-inline: 12px; }
+  .start-page > section p { min-height: 0; }
+}
