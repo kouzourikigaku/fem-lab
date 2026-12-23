@@ -7,6 +7,10 @@ const S4 = SCENES4;
 const S6 = SCENES6;
 const C4 = '片持ちの柱の二次解析の式(変形後の釣り合い、傾きは小さいとする)。弾性、降伏は入れていない';
 const C6 = '簡略 GMNIA(真ん中の断面を繊維で解く)';
+const C6_COL = '両端ピンの鋼の柱(H形の弱い向き)。曲がりは誇張';
+const C6_LIN = '線形(弾性・微小変形)の応力だけ。座屈は計算に入っていない';
+const C6_EIG = 'まっすぐで降伏しない理想の柱の計算。座屈の形の大きさは任意';
+const C6_IMP = '弾性・大変形。はじめの曲がりは長さの 1/1000、残留応力は 0.3σy。曲がりは誇張';
 
 const note = (t: string) => <p className="rounded-xl bg-studio-800 px-3 py-2 text-[12.5px] leading-snug">{t}</p>;
 
@@ -37,21 +41,21 @@ const scenes: ChapterScene[] = [
       </div>
     ),
   },
-  { text: S6[0], seg: 1, at: 0, cond: C6 },
-  { text: S6[1], seg: 1, at: 1, cond: C6 },
-  { text: S6[2], seg: 1, at: 2, cond: C6 },
+  { text: S6[0], seg: 1, at: 0, cond: C6_COL },
+  { text: S6[1], seg: 1, at: 1, cond: C6_COL },
+  { text: S6[2], seg: 1, at: 2, cond: C6_LIN },
   {
     text: S6[3],
     seg: 1,
     at: 3,
-    cond: C6,
+    cond: C6_EIG,
     side: note('線形固有値座屈の倍率は、理想化した模型(まっすぐ・弾性)で座屈が始まる倍率です。耐力でも、安全率でもなく、耐力の上限とも限りません(薄い板は座屈が始まった後も耐えることがある)。'),
   },
   {
     text: S6[4],
     seg: 1,
     at: 4,
-    cond: C6,
+    cond: C6_IMP,
     side: (
       <div className="rounded-xl border border-studio-600 bg-white px-3 py-2 text-[12.5px] leading-snug">
         <p className="font-bold">初期不整で聞くこと</p>

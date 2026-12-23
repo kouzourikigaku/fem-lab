@@ -167,7 +167,7 @@ const scenes: ChapterScene[] = [
     },
     seg: 1,
     at: 2,
-    cond: '模式図',
+    cond: '模式図。変形は誇張',
     side: <Triage />,
   },
 ];

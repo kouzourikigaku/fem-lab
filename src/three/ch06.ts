@@ -333,7 +333,8 @@ export class Ch06Show extends ShowBase {
       else this.look(0, 0.1, 2.0, 1.2, 0, 4);
     } else {
       this.hg.visible = true;
-      const w = phase === 1 ? 0.18 * Math.sin(t * 2.2) * ramp(t, 11.5, 13) : 0;
+      // 1辺 0.45 に対して 0.09 まで(大きくすると四角い要素が三角に見える)
+      const w = phase === 1 ? 0.09 * Math.sin(t * 2.2) * ramp(t, 11.5, 13) : 0;
       const nx = 6;
       const ny = 3;
       const pos: number[] = [];
